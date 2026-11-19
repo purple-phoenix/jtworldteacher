@@ -43,7 +43,7 @@ Accept only `uploader_id=McCarthy_JT` and a `release_timestamp` that lands on a 
 d=~/peak-mind-scratch/<YYYY-MM-DD>; mkdir -p "$d"
 yt-dlp --no-warnings -o "$d/source.m4a" "https://x.com/i/spaces/<ID>"
 ffmpeg -y -hide_banner -loglevel error -i "$d/source.m4a" -ar 16000 -ac 1 -c:a pcm_s16le "$d/source.wav"
-whisper-cli -m ~/.whisper-models/ggml-large-v3-turbo.bin -f "$d/source.wav" -ovtt -otxt -of "$d/source" --print-progress
+whisper-cli -m ~/.whisper-models/ggml-large-v3-turbo.bin -f "$d/source.wav" -mc 0 -ovtt -otxt -of "$d/source" --print-progress
 rm "$d/source.wav"
 ```
 

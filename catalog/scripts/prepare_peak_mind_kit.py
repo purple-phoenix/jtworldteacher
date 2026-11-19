@@ -240,6 +240,11 @@ def transcribe_source(source: Path, prefix: Path) -> int:
                 str(MODEL),
                 "-f",
                 str(wav),
+                # No text context between windows: with the default, X's hold
+                # music can lock Whisper into "We'll be right back" for the
+                # whole Space (2026-11-18 recording).
+                "-mc",
+                "0",
                 "-ovtt",
                 "-of",
                 str(prefix),
