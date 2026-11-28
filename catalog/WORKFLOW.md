@@ -139,6 +139,92 @@ rm audio/YYYY-MM-DD-slug.wav
 
 Keep both generated files as `transcripts/YYYY-MM-DD-slug.txt` and `transcripts/YYYY-MM-DD-slug.vtt`. Record the Space metadata and links in the matching `posts/YYYY-MM-DD-slug-space.md` catalog entry.
 
+### Automated intake and failures
+
+Run `bash catalog/scripts/parallel-pipeline.sh catalog/spaces/queue.txt` for
+parallel downloads and sequential transcription, or run
+`bash catalog/scripts/transcribe-pending.sh` for one transcription pass.
+`--watch` runs a pass every 10 seconds until
+`catalog/spaces/audio/.stop-transcriber` exists, then runs a final pass and
+removes the flag. Set that flag only after all downloads or other audio
+writers have finished. The final pass processes fresh `.m4a` files too;
+regular watch passes defer files modified within five seconds. A one-shot
+pass reports such a file as unfinished and exits nonzero.
+
+Fresh whisper output counts only when both its `.txt` and `.vtt` are
+nonempty. The transcriber checks the exit status of the conversion and of
+whisper, and checks the output files, so whisper returning success without
+writing output is a failure. A failed file is tried once per invocation,
+remembered across watcher passes, and listed with the failed step at the end.
+Other files still run. A pass or watcher with failures exits nonzero, and the
+pipeline then exits nonzero without printing completion. A failed downloader
+also stops and waits for the watcher. Fix the reported cause and rerun to
+retry; an episode whose `.txt` and `.vtt` are both regular files is skipped.
+A `.wav` already beside the audio is left alone: the script writes its WAV in
+the run's work folder (below).
+
+#### Saving transcripts
+
+When `<slug>.txt` or `<slug>.vtt` is already a regular file, empty or not,
+the transcriber leaves it in place and makes only the missing one, so a
+hand-edited TXT can sit beside a machine VTT. An empty file is kept and
+listed under "Notices" at the end of the run as "empty, not replaced: remove
+it to have it transcribed"; a notice does not make the run fail. To have a
+file transcribed again, delete it (emptying it is not enough). A final name
+that is not a regular file when the episode is checked (a directory, a
+symlink of any kind, a FIFO) is a failure: that episode is not transcribed
+and the run exits nonzero.
+
+How: each attempt works in a new folder
+`catalog/spaces/transcripts/.work/<pid>.XXXXXX` (hidden, ignored by git),
+which holds the WAV and whisper's output. A missing final file is added with
+a plain hard link (`ln`, not `ln -f`), which does not replace a file that
+already has that name. After each link the final name is checked again: the
+run's own file counts as added; a regular file someone saved meanwhile (a
+person or another run) is kept, with the empty-file notice if it is empty;
+anything else is a saving failure. The run then removes its work folder by
+its path, after checking that the folder has the device and inode it had
+when it was made and that neither it nor `.work` is a symlink; if that check
+fails it removes nothing and reports it. "done" is printed after that
+removal. Other entries in `.work` are left, and a `.work` that is a symlink
+is refused. A run stopped by `kill -9` leaves its folder behind: when no run
+is going, you can empty `catalog/spaces/transcripts/.work/` by hand. The
+transcripts folder must allow hard links (any normal Mac disk does); if it
+does not, the run reports a saving failure.
+
+The tests cover, among others: each start of the pair (TXT and VTT each
+missing, empty or holding content) against success, each ffmpeg or whisper
+failure, and TERM or KILL at each step (144 cases), checking that files
+present at the start are byte-identical afterwards; a file saved by hand, or
+by a second run, while a run is paused at its link; final names that are a
+directory, a symlink (to a file or dangling) or a FIFO; `.work` or the
+attempt's folder swapped while whisper runs; and hand-made entries and a
+killed run's folder in `.work`.
+
+#### Limits
+
+- Each check is made at one moment. Something else changing a path between
+  a check and the link or removal that follows (for example a work folder
+  swapped after the clean-up check) is not covered.
+- If a directory appears at a final transcript name while the run is
+  linking, `ln` puts a stray file inside that directory and the run fails.
+- A run that fails or is stopped between its two links can leave one new
+  file of the pair; the next run adds the other.
+- An empty transcript file is kept; delete it to have it made again.
+
+For isolated tooling, `WHISPER_MODEL` overrides the usual model file.
+Normal runs keep the existing default. The hermetic tests require Python
+3.10 or newer and use fake tools, audio, and a model placeholder:
+
+```bash
+python3 -m unittest discover -s catalog/scripts/tests -v
+```
+
+Run these tests on macOS, where the scripts' BSD `stat` and `date` commands are.
+The `catalog-tests` GitHub workflow that runs them for pull requests is added
+by pull request #26, not by this change. No media tools or model downloads
+are needed for tests.
+
 ### Speeding it up
 
 Whisper-cpp uses Metal automatically on Apple Silicon. For a 90-min Space on an M1/M2/M3, expect:

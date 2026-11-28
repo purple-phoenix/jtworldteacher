@@ -81,7 +81,7 @@ Two-track repo:
 When JT does a new X Space:
 
 1. Add the tweet URL to `catalog/spaces/queue.txt`.
-2. Run `bash catalog/scripts/parallel-pipeline.sh catalog/spaces/queue.txt [PARALLELISM]`. It downloads the audio and writes the catalog stub post (`download-space.sh`), then transcribes it to `.txt` + `.vtt` (`transcribe-pending.sh`, which converts to WAV first).
+2. Run `bash catalog/scripts/parallel-pipeline.sh catalog/spaces/queue.txt [PARALLELISM]`. It downloads the audio and writes the catalog stub post (`download-space.sh`), then transcribes it to `.txt` + `.vtt` (`transcribe-pending.sh`, which converts to WAV first). It makes a transcript file that is missing and leaves one that is already a regular file in place, even an empty one (an empty one is reported as a notice; delete it to have it made again). Conversion, transcription, or missing-output failures are listed by file and step, tried once per invocation, and cause a nonzero exit. The watcher keeps processing other files, then reports failures when `.stop-transcriber` requests its final pass. The final pass includes fresh downloads; a one-shot pass reports files still being written as unfinished. Set the stop flag only after audio writers finish. The pipeline exits nonzero instead of printing completion; after fixing the reported cause, rerun to retry failed files. Details and limits: `catalog/WORKFLOW.md`, "Automated intake and failures".
 3. Trim the audio to the show and shift the transcript to match (see AGENTS.md, "Episodes are edited to the show").
 4. Run `bash catalog/scripts/generate-episode-pages.sh` to create the stub site episode page. It never overwrites an existing page.
 5. For full show notes, dispatch an agent to read the transcript and write the notes in the convention described in AGENTS.md.
@@ -138,7 +138,7 @@ jtworldteacher/
     └── scripts/
         ├── parallel-pipeline.sh  # parallel download + sequential transcribe
         ├── download-space.sh     # single-URL download
-        ├── transcribe-pending.sh # transcribe any m4a lacking a .txt
+        ├── transcribe-pending.sh # add a missing .txt/.vtt; leaves existing ones in place
         ├── process-spaces.sh     # older sequential script (still works)
         ├── generate-episode-pages.sh  # generate stub site episode pages
         ├── prepare_peak_mind_kit.py   # Peak Mind Spotify kit (local only; never uploads)
