@@ -151,36 +151,39 @@ fresh `.m4a` files too; regular watch passes defer files modified within five
 seconds. A one-shot pass reports such a file as unfinished and exits nonzero,
 so it cannot silently claim success.
 
-A transcript is complete only when both `.txt` and `.vtt` are nonempty.
+Whisper's output counts only when both its `.txt` and `.vtt` are nonempty.
 The transcriber checks conversion and transcription exit statuses and output
 files, including whisper returning success without writing output. Each failed
 file is tried once per invocation, remembered across watcher passes, and listed
 with the failed step at the end. Other files still run. A pass or watcher with
 failures exits nonzero, and the pipeline does too, without printing completion.
 A failed downloader also stops and joins the watcher. Fix the reported cause
-and rerun to retry; complete transcript pairs are skipped. A `.wav` already
-beside the audio is never touched: the working WAV lives in the run's work
-folder (below).
+and rerun to retry; episodes whose two transcript files both exist are
+skipped. A `.wav` already beside the audio is never touched: the working WAV
+lives in the run's work folder (below).
 
 #### Saving transcripts safely
 
 The transcriber never replaces, truncates, moves or deletes a `<slug>.txt` or
-`<slug>.vtt` that has content; it only creates one that is missing or empty,
-and leaves the other exactly as it is. So a hand-edited TXT or VTT is always
-kept, and an episode with only one of the two gets just the missing one, which
-can mean a hand-edited TXT beside a machine VTT. To have an episode
-transcribed again, delete or empty the file you want remade yourself.
+`<slug>.vtt` that exists, empty or not: it only creates a name that does not
+exist yet. An episode is done when both names exist; if only one exists, just
+the other is made (so a hand-edited TXT can sit beside a machine VTT). An empty
+file is left as it is and listed under "Notices" at the end of the run as
+"empty, not replaced: remove it to have it transcribed"; a notice does not make
+the run fail. To have a file transcribed again, delete it yourself.
 
 How: each attempt works in a new folder `catalog/spaces/transcripts/.work/<pid>.XXXXXX`
 (hidden, ignored by git, holding the WAV and whisper's output), and a missing
-file is added with a hard link (`ln`), which either makes the whole file
-appear under its final name or does nothing; an empty one is replaced with
-`ln -f`. A failed or interrupted run leaves every saved file as it was, and
-the next run deletes work folders whose run has stopped. A run that starts
-while another is transcribing the same episode does the work again and keeps
-whichever file was saved first. The transcripts folder must allow hard links
-(any normal Mac disk does); if it does not, the run reports a saving failure
-and changes nothing.
+file is added with a plain hard link (`ln`, never `ln -f`), which either makes
+the whole file appear under its final name or, if a person or another run has
+saved that name meanwhile, does nothing and keeps theirs. A failed or
+interrupted run leaves every saved file as it was. The run removes only the
+work folder it made, by its exact path, when it ends; it never touches anything
+else in `.work`, and refuses to work if `.work` is a symlink. A run stopped by
+`kill -9` leaves its folder behind: when no run is going, you can empty
+`catalog/spaces/transcripts/.work/` by hand. The transcripts folder must allow
+hard links (any normal Mac disk does); if it does not, the run reports a saving
+failure and changes nothing.
 
 `bash catalog/scripts/generate-episode-pages.sh` preserves existing pages by
 matching the catalog post's `space_id` to page `spaceId`, then by exact filename.

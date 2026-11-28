@@ -42,7 +42,7 @@ fi
 [[ "$MODE" == whisper-vtt-only ]] || echo "transcript${RUN:+ $RUN}" > "$output.txt"
 [[ "${KILL_AT:-}" != whisper ]] || kill -"$SIG" "$PPID"
 [[ "$MODE" != whisper-txt-only ]] || exit 0
-echo WEBVTT > "$output.vtt"
+echo "WEBVTT${RUN:+ $RUN}" > "$output.vtt"
 [[ "$MODE" != whisper-empty-vtt ]] || : > "$output.vtt"'''
 
 
@@ -236,10 +236,14 @@ echo WEBVTT > "$output.vtt"''')
         self.assert_saved(slug, txt=self.TXT, vtt=self.VTT)
 
     # --- Saved transcripts are never replaced -------------------------------
-    # The rule under test: a TXT or VTT with content under its final name is
-    # never replaced, truncated, moved or deleted. Only a missing or empty
-    # one is created. Each test notes what main does in the same case; run
-    # with INTAKE_SCRIPTS_SOURCE=<main checkout>/catalog/scripts to see it.
+    # The rule under test: a TXT or VTT that exists under its final name,
+    # empty or not, is never replaced, truncated, moved or deleted. Only a
+    # name that does not exist is created, with ln (never ln -f). An empty
+    # one is reported as a notice, which does not fail the run. Each test
+    # notes what main does in the same case; run with
+    # INTAKE_SCRIPTS_SOURCE=<checkout>/catalog/scripts to see main or e76a495.
+
+    EMPTY_NOTICE = '{}.{} is empty, not replaced: remove it to have it transcribed'
 
     TXT = 'transcript\n'
     VTT = 'WEBVTT\n'
@@ -295,22 +299,99 @@ echo WEBVTT > "$output.vtt"''')
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assert_saved(slug, txt=self.TXT, vtt=self.HAND_VTT)
 
-    def test_both_empty_are_created(self):
-        # Main: an empty TXT counts as done, so nothing is made.
+    def test_both_empty_are_left_and_reported(self):
+        # Main: an empty TXT counts as done; nothing is made, nothing said.
+        # Now: same files, nothing transcribed, both reported once, exit 0.
+        # (e76a495 replaced both empty files.)
         slug = self.input()
         self.saved(slug, txt='', vtt='')
         result = self.run_script('transcribe-pending.sh')
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assert_saved(slug, txt=self.TXT, vtt=self.VTT)
+        self.assertEqual(self.attempts('ffmpeg'), 0)
+        for ext in ('txt', 'vtt'):
+            self.assertEqual(result.stderr.count(self.EMPTY_NOTICE.format(slug, ext)), 2)
+        self.assert_saved(slug, txt='', vtt='')
 
-    def test_lone_txt_with_empty_vtt_keeps_txt(self):
-        # Main: skips (TXT exists); the empty VTT stays empty.
+    def test_txt_with_empty_vtt_is_left_and_reported(self):
+        # Main: skips (TXT exists); the empty VTT stays empty, nothing said.
+        # Now: the same, plus a notice. (e76a495 replaced the empty VTT.)
         slug = self.input()
         self.saved(slug, txt='partial', vtt='')
         result = self.run_script('transcribe-pending.sh')
         self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.attempts('whisper'), 0)
+        self.assertIn(self.EMPTY_NOTICE.format(slug, 'vtt'), result.stderr)
+        self.assert_saved(slug, txt='partial', vtt='')
+
+    def test_empty_txt_without_vtt_gets_only_vtt(self):
+        # Main: skips (TXT exists): the TXT stays empty and no VTT is made.
+        # Now: the empty TXT is kept as it is and reported, the missing VTT
+        # is created, exit 0. (e76a495 also replaced the empty TXT.)
+        slug = self.input()
+        self.saved(slug, txt='')
+        for _ in range(2):  # the second run has nothing left to do
+            result = self.run_script('transcribe-pending.sh')
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn(self.EMPTY_NOTICE.format(slug, 'txt'), result.stderr)
+            self.assert_saved(slug, txt='', vtt=self.VTT)
         self.assertEqual(self.attempts('whisper'), 1)
-        self.assert_saved(slug, txt='partial', vtt=self.VTT)
+
+    def pause_at_link(self):
+        # The next external ln waits at entry until the file 'lngo' exists.
+        self.command('ln', '''echo "$*" >> "$FIXTURE_ROOT/links.log"
+if [[ -e "$FIXTURE_ROOT/lnpause" ]]; then
+  rm "$FIXTURE_ROOT/lnpause"; : > "$FIXTURE_ROOT/lnpaused"
+  while [[ ! -e "$FIXTURE_ROOT/lngo" ]]; do /bin/sleep 0.02; done
+fi
+exec /bin/ln "$@"''')
+        (self.root / 'lnpause').touch()
+
+    def no_forced_links(self):
+        log = (self.root / 'links.log').read_text().splitlines()
+        self.assertTrue(log)
+        self.assertEqual([line for line in log if line.startswith('-')], [])
+
+    def test_hand_save_into_empty_txt_while_paused_at_link_survives(self):
+        # Recheck finding 1 exactly. Run A starts with an empty TXT and no
+        # VTT, is paused at entry to its first ln, HAND is saved into the TXT,
+        # then ln runs. Main: skips the episode, HAND survives. e76a495: its
+        # ln -f puts transcript A over HAND. Now: the TXT is never linked
+        # (it exists), only the VTT is added, HAND survives.
+        slug = self.input()
+        self.saved(slug, txt='')
+        self.pause_at_link()
+        self.env['RUN'] = 'A'
+        run_a = self.start_script('transcribe-pending.sh')
+        self.wait_for(self.root / 'lnpaused')
+        self.path(slug, 'txt').write_bytes(self.HAND)
+        (self.root / 'lngo').touch()
+        out_a, err_a = run_a.communicate(timeout=10)
+        self.assertEqual(run_a.returncode, 0, out_a + err_a)
+        self.assert_saved(slug, txt=self.HAND, vtt='WEBVTT A\n')
+        self.no_forced_links()
+
+    def test_second_run_finishing_while_first_is_paused_at_link_is_kept(self):
+        # Recheck finding 1, second part. Run B starts and finishes while A
+        # is paused at its first ln. Main: both skip (TXT exists). e76a495:
+        # B fills the empty TXT, then A's ln -f replaces B's TXT. Now: the
+        # empty TXT is left by both, B adds the VTT, A's ln finds it and
+        # keeps B's.
+        slug = self.input()
+        self.saved(slug, txt='')
+        self.pause_at_link()
+        self.env['RUN'] = 'A'
+        run_a = self.start_script('transcribe-pending.sh')
+        self.wait_for(self.root / 'lnpaused')
+        self.env['RUN'] = 'B'
+        result_b = self.run_script('transcribe-pending.sh')
+        self.assertEqual(result_b.returncode, 0, result_b.stdout + result_b.stderr)
+        (self.root / 'lngo').touch()
+        out_a, err_a = run_a.communicate(timeout=10)
+        self.assertEqual(run_a.returncode, 0, out_a + err_a)
+        self.assertIn('kept the file saved meanwhile for vtt', out_a)
+        self.assertEqual(self.attempts('whisper'), 2)
+        self.assert_saved(slug, txt='', vtt='WEBVTT B\n')
+        self.no_forced_links()
 
     def kill_after_link(self, n, sig):
         """Stop the script with signal sig right after its n-th ln."""
@@ -340,7 +421,9 @@ exit $status''')
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                 self.assertEqual(self.path(slug, 'txt').read_bytes(), self.HAND)
                 self.assertEqual(self.path(slug, 'vtt').read_text(), self.VTT)
-                self.assert_no_work_left()
+                # TERM runs the exit trap; KILL leaves its folder, which the
+                # rerun does not remove.
+                self.assertEqual(len(self.work_left()), 0 if sig == 'TERM' else 1)
 
     def test_hand_edit_while_whisper_runs_survives(self):
         # A file a person creates after the run found it missing.
@@ -385,10 +468,13 @@ exit $status''')
     def test_every_saved_file_survives_every_outcome(self):
         """Property: for every start (TXT and VTT each missing, empty or
         holding marker bytes) and every outcome (success, each failure, killed
-        by TERM or KILL at each step), each file that began non-empty is
-        byte-identical afterwards, a failed run changes no final file, no
-        final file is ever partial, and a clean rerun completes the pair.
-        Main fails this for a lone hand-made VTT (issue #28)."""
+        by TERM or KILL at each step), each file that existed at the start,
+        empty or not, is still there and byte-identical afterwards, an empty
+        one is reported, a failed run changes no final file, no final file is
+        ever partial, the attempt's work folder is gone unless KILL stopped
+        it, and a clean rerun adds only what is missing. Main fails this for
+        a lone hand-made VTT (issue #28); e76a495 fails it for any empty
+        start."""
         marks = {'txt': self.HAND, 'vtt': self.HAND_VTT}
         whole = {'txt': self.TXT.encode(), 'vtt': self.VTT.encode()}
         slug = self.input("Sam's \"odd\"  ep")
@@ -414,54 +500,140 @@ exit $status''')
                         self.env.pop('KILL_AT', None)
                         (self.bin / 'ln').unlink(missing_ok=True)
                         output = result.stdout + result.stderr
+                        to_add = [e for e in ('txt', 'vtt') if start[e] is None]
+                        # A kill at ln2 needs two files to add; otherwise the
+                        # run never gets there and simply finishes.
+                        killed = bool(kill and to_add and (kill[1] != 'ln2' or len(to_add) == 2))
                         for ext in ('txt', 'vtt'):
                             path = self.path(slug, ext)
                             now = path.read_bytes() if path.exists() else None
-                            if start[ext]:
+                            if start[ext] is not None:
                                 self.assertEqual(now, start[ext], f'{ext} changed. {output}')
+                                if not start[ext]:
+                                    self.assertIn(self.EMPTY_NOTICE.format(slug, ext), output)
                             elif mode != 'good':
-                                self.assertEqual(now, start[ext], f'failed run changed {ext}')
+                                self.assertEqual(now, None, f'failed run changed {ext}')
                             else:
-                                self.assertIn(now, (start[ext], whole[ext]), f'partial {ext}')
-                        complete_at_start = bool(start['txt'] and start['vtt'])
-                        if complete_at_start or (mode == 'good' and not kill):
+                                self.assertIn(now, (None, whole[ext]), f'partial {ext}')
+                        if not to_add or (mode == 'good' and not killed):
                             self.assertEqual(result.returncode, 0, output)
-                            self.assert_no_work_left()
-                        elif kill is None or kill[1] != 'ln2':
-                            # (Only one file to add means no second ln to stop at.)
+                        else:
                             self.assertNotEqual(result.returncode, 0, output)
-                        # A clean rerun finishes the pair and still keeps the marks.
+                        left = self.work_left()
+                        self.assertEqual(len(left), 1 if killed and kill[0] == 'KILL' else 0)
+                        # A clean rerun adds what is missing, keeps everything
+                        # that existed, and leaves the killed run's folder.
                         self.env.update(MODE='good', SIG='TERM')
                         result = self.run_script('transcribe-pending.sh')
                         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                         for ext in ('txt', 'vtt'):
                             self.assertEqual(self.path(slug, ext).read_bytes(),
-                                             start[ext] or whole[ext], ext)
-                        self.assert_no_work_left()
+                                             whole[ext] if start[ext] is None else start[ext], ext)
+                        self.assertEqual(self.work_left(), left)
                         checked += 1
         self.assertEqual(checked, 9 * len(cases))
 
-    def test_sigkill_leaves_work_folder_that_next_run_removes(self):
+    # --- Clean-up removes only this attempt's folder ------------------------
+    # Main has no .work folder at all, so it never removes anything there.
+
+    def test_attempt_folder_removed_after_success_failure_and_term(self):
+        # The attempt's own folder goes on success, on failure and on TERM
+        # (the exit trap). KILL skips the trap and leaves it; the next run
+        # leaves it too. e76a495: the next run deleted the killed folder.
+        slug = self.input()
+        (self.transcripts / '.work').mkdir()
+        (self.transcripts / '.work' / 'keep').write_text('hand-made\n')
+        for mode, kill in (('good', None), ('whisper-fail', None),
+                           ('good', ('TERM', 'whisper')), ('good', ('KILL', 'whisper'))):
+            with self.subTest(mode=mode, kill=kill):
+                for ext in ('txt', 'vtt'):
+                    self.path(slug, ext).unlink(missing_ok=True)
+                self.env['MODE'] = mode
+                self.env.pop('KILL_AT', None)
+                if kill:
+                    self.env.update(SIG=kill[0], KILL_AT=kill[1])
+                result = self.run_script('transcribe-pending.sh')
+                self.assertEqual(result.returncode != 0, mode != 'good' or bool(kill))
+                left = self.work_left()
+                if kill and kill[0] == 'KILL':
+                    self.assertEqual(len(left), 2)
+                    self.assertIn('keep', left)
+                    self.env.pop('KILL_AT')
+                    self.env['MODE'] = 'good'
+                    for ext in ('txt', 'vtt'):
+                        self.path(slug, ext).unlink(missing_ok=True)
+                    result = self.run_script('transcribe-pending.sh')
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(self.work_left(), left)
+                else:
+                    self.assertEqual(left, ['keep'])
+        self.assertEqual((self.transcripts / '.work' / 'keep').read_text(), 'hand-made\n')
+
+    def test_hand_made_entries_in_work_folder_survive(self):
+        # Recheck finding 2. e76a495 deleted 999999.notes (no such process)
+        # before any audio was processed. Now nothing but the attempt's own
+        # folder is ever removed.
+        work = self.transcripts / '.work'
+        (work / '999999.notes').mkdir(parents=True)
+        (work / '999999.notes' / 'draft.txt').write_bytes(self.HAND)
+        (work / '424242.ABCDEF').write_bytes(self.HAND_VTT)
+        slug = self.input()
+        result = self.run_script('transcribe-pending.sh')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((work / '999999.notes' / 'draft.txt').read_bytes(), self.HAND)
+        self.assertEqual((work / '424242.ABCDEF').read_bytes(), self.HAND_VTT)
+        self.assertEqual(self.work_left(), ['424242.ABCDEF', '999999.notes'])
+        self.assertEqual(self.path(slug, 'vtt').read_text(), self.VTT)
+
+    def test_work_folder_named_for_another_users_process_survives(self):
+        # Recheck finding 2. Process 1 is alive but owned by root, so a
+        # signal probe answers "Operation not permitted"; e76a495 took that
+        # as stopped and deleted 1.ABCDEF. Now the name is never looked at.
+        probe = subprocess.run(['bash', '-c', 'kill -0 1'], capture_output=True, text=True)
+        self.assertNotEqual(probe.returncode, 0)
+        folder = self.transcripts / '.work' / '1.ABCDEF'
+        folder.mkdir(parents=True)
+        (folder / 'out.txt').write_bytes(self.HAND)
+        self.input()
+        result = self.run_script('transcribe-pending.sh')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((folder / 'out.txt').read_bytes(), self.HAND)
+        self.assertEqual(self.work_left(), ['1.ABCDEF'])
+
+    def test_sigkill_leaves_work_folder_that_next_run_keeps(self):
+        # e76a495: the next run removed it. Now it stays until a person
+        # empties .work (catalog/WORKFLOW.md).
         slug = self.input()
         self.saved(slug, txt=self.HAND)
         self.env.update(KILL_AT='whisper', SIG='KILL')
         result = self.run_script('transcribe-pending.sh')
         self.assertNotEqual(result.returncode, 0)
-        self.assertEqual(len(self.work_left()), 1)  # SIGKILL skips the EXIT trap
+        left = self.work_left()
+        self.assertEqual(len(left), 1)  # SIGKILL skips the EXIT trap
         self.assertEqual(self.path(slug, 'txt').read_bytes(), self.HAND)
         self.env.pop('KILL_AT')
         result = self.run_script('transcribe-pending.sh')
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assert_saved(slug, txt=self.HAND, vtt=self.VTT)
+        self.assertEqual(self.work_left(), left)
+        self.assertEqual(self.path(slug, 'txt').read_bytes(), self.HAND)
+        self.assertEqual(self.path(slug, 'vtt').read_text(), self.VTT)
 
-    def test_symlinked_work_folder_is_not_cleaned(self):
-        # Clean-up only removes stopped runs' folders inside a real .work.
+    def test_symlinked_work_folder_is_not_used(self):
+        # A .work that is a symlink is refused: nothing is written or removed
+        # through it, the failure is reported and saved files are unchanged.
+        # e76a495 worked through it.
         elsewhere = self.root / 'elsewhere'
         (elsewhere / '1.keepme').mkdir(parents=True)
         (self.transcripts / '.work').symlink_to(elsewhere)
-        self.input()
-        self.run_script('transcribe-pending.sh')
-        self.assertTrue((elsewhere / '1.keepme').is_dir())
+        slug = self.input()
+        self.saved(slug, txt=self.HAND)
+        result = self.run_script('transcribe-pending.sh')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(f'{slug}: transcripts/.work is a symlink', result.stderr)
+        self.assertEqual(self.attempts('ffmpeg'), 0)
+        self.assertEqual(sorted(p.name for p in elsewhere.iterdir()), ['1.keepme'])
+        self.assertEqual(self.path(slug, 'txt').read_bytes(), self.HAND)
+        self.assertFalse(self.path(slug, 'vtt').exists())
 
     def test_move_tool_is_never_used(self):
         # An earlier recheck's case: a copy-style mv that leaves a partial
@@ -490,7 +662,7 @@ exit $status''')
         out_a, err_a = run_a.communicate(timeout=10)
         self.assertEqual(run_a.returncode, 0, out_a + err_a)
         self.assertEqual(self.attempts('whisper'), 2)
-        self.assert_saved(slug, txt='transcript B\n', vtt=self.VTT)
+        self.assert_saved(slug, txt='transcript B\n', vtt='WEBVTT B\n')
 
     def test_names_with_spaces_and_quotes(self):
         good, bad = 'Ep "one" it\'s here', "Sam's  two"
