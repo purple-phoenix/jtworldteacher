@@ -30,8 +30,10 @@ scratch="$(mktemp -d)"; cd "$scratch" && grok --cwd "$scratch" --no-memory --no-
 Verify every candidate yourself (Grok is a lead, not evidence):
 
 ```bash
-yt-dlp --skip-download --no-warnings --print 'id=%(id)s|upload_date=%(upload_date)s|release_ts=%(release_timestamp)s|title=%(title)s|uploader_id=%(uploader_id)s' "https://x.com/i/spaces/<ID>"
+yt-dlp --skip-download --no-warnings --ignore-no-formats-error --print 'id=%(id)s|upload_date=%(upload_date)s|release_ts=%(release_timestamp)s|title=%(title)s|uploader_id=%(uploader_id)s' "https://x.com/i/spaces/<ID>"
 ```
+
+`--ignore-no-formats-error` keeps a Space whose replay is disabled or not ready verifiable. If yt-dlp still cannot verify a Wednesday candidate, the `yt_dlp` block in its live backup's `status.json` (recorded from X while the Space was live) is the identity evidence; see §2.
 
 **14-character Space IDs:** since Nov 2026 X issues 14-character IDs (e.g. `1gqvzmLkLrWvnV`), and yt-dlp 2026.08.19 only matches 13, failing with "Twitter Space not found" on a truncated ID. Put the wrapper first on PATH for every yt-dlp call, including `prepare_peak_mind_kit.py`: `PATH=~/peak-mind-scratch/bin:$PATH` (`~/peak-mind-scratch/bin/yt-dlp` widens the pattern for its own process only). Retire it once Homebrew's yt-dlp accepts the ID.
 
@@ -49,7 +51,7 @@ rm "$d/source.wav"
 
 Run the transcription in the background; it takes ~5–10 min per 2–3 h Space on this Mac.
 
-**Live backup (since 2 Dec 2026).** A Wednesday job on this mini records the live Space into `~/peak-mind-live/<date>-<ID>/` (`status.json` lists the parts, gaps and final state; see `catalog/PEAK_MIND_SPOTIFY.md`, "Backup recording and Matt's local track"). Use X's replay when it holds the full show. If the replay download fails, or `source.m4a` is more than two minutes shorter than the backup's parts together, use the backup instead: rebuild `$d/source.m4a` from its playable parts in order (one part: copy `part-01.m4a`; several: ffmpeg's concat demuxer with `-c copy`, the same join the kit makes), transcribe that, pass `--live-backup ~/peak-mind-live/<date>-<ID>` to `prepare` in §6, and say in the review notes that the audio came from the backup and where any reconnect gaps fall.
+**Live backup (since 2 Dec 2026).** A Wednesday job on this mini records the live Space into `~/peak-mind-live/<date>-<ID>/` (`status.json` lists the parts, gaps and final state; see `catalog/PEAK_MIND_SPOTIFY.md`, "Backup recording and Matt's local track"). Use X's replay when it holds the full show. If the replay download fails, or `source.m4a` is more than two minutes shorter than the backup's parts together, use the backup instead: `python3.13 catalog/scripts/prepare_peak_mind_kit.py join-backup ~/peak-mind-live/<date>-<ID> "https://x.com/i/spaces/<ID>" "$d/source.m4a"` (it joins exactly the parts the kit will use, skipping any part that never became playable), transcribe that, pass `--live-backup ~/peak-mind-live/<date>-<ID>` to `prepare` in §6, and say in the review notes that the audio came from the backup and where any reconnect gaps fall.
 
 ## 3. Choose cuts (judgment gate 2)
 
@@ -85,7 +87,7 @@ python3.13 catalog/scripts/prepare_peak_mind_kit.py prepare "https://x.com/i/spa
 
 Confirm the checkpoint `draft.vtt` matches the scratch VTT and rerun `$R check` against the checkpoint files. Make the review clips: `$R clips <audio> <start> <end> ~/Downloads/peak-mind-spotify/review-clips <date>-<short>`.
 
-**Matt's clean mic (optional).** If `~/peak-mind-local/<date>/matt-*.flac` exists (Matt records his own mic on the MacBook with `catalog/scripts/record_local_mic.sh`; use the largest file if there are several), run `python3.13 catalog/scripts/prepare_peak_mind_kit.py review-local ~/Downloads/peak-mind-spotify/.checkpoints/<date>-<slug> --local-track <file>` and save the printed token in `~/peak-mind-scratch/<date>/local-mix-token`. Add both A/B clips to the Studio review's `clips`: `{"id": "mic-before", "label": "Matt's voice, before: X's Space audio", "media": "kits/.checkpoints/<date>-<slug>/local-mix-review/space-only.wav"}` and `{"id": "mic-after", "label": "Matt's voice, after: his own clean recording", "media": "kits/.checkpoints/<date>-<slug>/local-mix-review/improved.wav"}`, and put this in the review notes: "Approving uses Matt's clean recording. To keep X's audio, request changes and say no mic mix." If `review-local` refuses (alignment not confident, or a backup with reconnects), skip the clips and say why in the notes; the episode goes ahead with the Space audio.
+**Matt's clean mic (optional).** First delete any old `~/peak-mind-scratch/<date>/local-mix-token`. Then, if `~/peak-mind-local/<date>/matt-*.flac` exists (Matt records his own mic on the MacBook with `catalog/scripts/record_local_mic.sh`; use the largest file if there are several), run `python3.13 catalog/scripts/prepare_peak_mind_kit.py review-local ~/Downloads/peak-mind-spotify/.checkpoints/<date>-<slug> --local-track <file>` and save the printed token in `~/peak-mind-scratch/<date>/local-mix-token`. Add both A/B clips to the Studio review's `clips`: `{"id": "mic-before", "label": "Matt's voice, before: X's Space audio", "media": "kits/.checkpoints/<date>-<slug>/local-mix-review/space-only.wav"}` and `{"id": "mic-after", "label": "Matt's voice, after: his own clean recording", "media": "kits/.checkpoints/<date>-<slug>/local-mix-review/improved.wav"}`, and add this to the review's `flags` (Studio shows flags above the decision buttons): "Approving uses Matt's clean recording. To keep X's audio, request changes and say no mic mix." If `review-local` refuses (alignment not confident, or a backup with reconnects), skip the clips, say why in `flags`, and leave no token; the episode goes ahead with the Space audio.
 
 ## 7. Review in Peak Mind Studio (stop here)
 
@@ -99,8 +101,8 @@ Write the review into the Studio, not as a long chat message. Matt reads and app
 ## 8. After "approved"
 
 0. The approval arrives as a T3 message: `approved <cover>` followed by `Sent from Peak Mind Studio by Matt McCarthy (...)`, or Matt types "approved" himself. Before acting, run `$S get <date>` and confirm `approval.decision` is `approved`, `approval.by` is Matt's login, the cover matches, and status is `approved` (for a typed reply there is no Studio record; that's fine). A `changes requested` message carries Matt's note: apply it (step 1), then `$S put-review` again, which reopens the review.
-1. Apply any requested changes first (title/copy/cut changes mean: delete the checkpoint, update the manifest, rerun §6, re-send the review).
-2. `python3.13 catalog/scripts/prepare_peak_mind_kit.py resume ~/Downloads/peak-mind-spotify/.checkpoints/<date>-<slug> --attest-cleanup`. If `~/peak-mind-scratch/<date>/local-mix-token` exists and Matt did not say "no mic mix", append `--approve-local-mix <token>`.
+1. Apply any requested changes first (title/copy/cut changes mean: delete the checkpoint and `~/peak-mind-scratch/<date>/local-mix-token`, update the manifest, rerun §6, re-send the review).
+2. `python3.13 catalog/scripts/prepare_peak_mind_kit.py resume ~/Downloads/peak-mind-spotify/.checkpoints/<date>-<slug> --attest-cleanup`. If `~/peak-mind-scratch/<date>/local-mix-token` exists, the checkpoint's `local-mix-review/REVIEW.json` has that SHA-256 (`shasum -a 256`), and Matt did not say "no mic mix", append `--approve-local-mix <token>`. Otherwise resume without it (Space audio).
 3. Copy the chosen cover draft to `~/Downloads/peak-mind-spotify/episode-thumbnails/<date>-<slug>.jpg` and append its entry to that folder's `manifest.json` (title, slug, outputFilename, dimensions, byteSize, sha256, sitePath `episodes/<file>`, siteStatus `not-wired-spotify-only`).
 4. Upload (§9). After publishing, confirm the Spotify embed's latest entity title matches.
 5. Mark it published in the Studio: `$S patch <date> '{"status":"published","title":"<final title>"}'`. Update the status section of memory `peak_mind_podcast.md`, and `PushNotification` that it's live.

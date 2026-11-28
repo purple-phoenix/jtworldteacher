@@ -748,6 +748,19 @@ def read_checkpoint(
     return checkpoint, manifest, source, draft_vtt, source_probe
 
 
+def join_backup(args: argparse.Namespace) -> tuple[Path, list[str]]:
+    """Write the same joined audio that `prepare --live-backup` would use."""
+    match = SPACE_RE.match(args.space_url)
+    if not match:
+        raise KitError("Space URL must be https://x.com/i/spaces/<id>")
+    output = args.output.expanduser().resolve()
+    if output.suffix != ".m4a" or output.exists():
+        raise KitError("Output must be a new .m4a path")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    _, record = use_live_backup(args.backup, output, args.space_url, match.group(1))
+    return output, [part["filename"] for part in record["parts"] if part.get("duration_seconds")]
+
+
 def managed_checkpoint(path: Path, root: Path) -> Path:
     checkpoint_dir = path.expanduser().resolve()
     if checkpoint_dir.parent != root:
@@ -1181,6 +1194,13 @@ def parser() -> argparse.ArgumentParser:
 
     prepare_parser.add_argument("--live-backup", type=Path, help="finished live capture folder in lieu of replay")
 
+    join_parser = subparsers.add_parser(
+        "join-backup", help="write a finished live capture's playable parts as one file, as prepare --live-backup does",
+    )
+    join_parser.add_argument("backup", type=Path)
+    join_parser.add_argument("space_url")
+    join_parser.add_argument("output", type=Path)
+
     review_parser = subparsers.add_parser("review-local", help="prepare a local mic A/B for listening approval")
     review_parser.add_argument("checkpoint", type=Path)
     review_parser.add_argument("--local-track", type=Path, required=True)
@@ -1209,6 +1229,9 @@ def main(argv: list[str] | None = None) -> int:
             result = prepare(args)
             print(f"Draft checkpoint ready: {result}")
             print((result / "NEXT-STEPS.txt").read_text(encoding="utf-8"), end="")
+        elif args.command == "join-backup":
+            output, used = join_backup(args)
+            print(f"Joined {', '.join(used)} into {output}")
         elif args.command == "review-local":
             review, token = review_local(args)
             print(f"Listen to {review / 'space-only.wav'} and {review / 'improved.wav'}.")

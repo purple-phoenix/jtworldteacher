@@ -97,6 +97,16 @@ class CaptureTests(unittest.TestCase):
         self.assertEqual(len(evidence["parts"]), 2)
         self.assertAlmostEqual(capture.probe_duration(scratch), 1.0, delta=0.1)
 
+        # join-backup skips a part that never became playable, as the kit does.
+        status_path = next(self.root.glob("*/status.json"))
+        status = json.loads(status_path.read_text())
+        status["parts"][0]["duration_seconds"] = None
+        status_path.write_text(json.dumps(status))
+        joined = self.root / "joined.m4a"
+        with mock.patch("sys.stdout"):
+            self.assertEqual(kit.main(["join-backup", str(status_path.parent), URL, str(joined)]), 0)
+        self.assertAlmostEqual(capture.probe_duration(joined), 0.5, delta=0.05)
+
     def test_wrong_host_refused_without_creating_audio(self):
         self.sequence("is_live", host="SomeoneElse")
         self.assertEqual(self.run_capture(), 1)
@@ -164,6 +174,38 @@ class CaptureTests(unittest.TestCase):
         label = f"com.peakmind.live.{SPACE_ID}"
         self.assertEqual(command[command.index("-l") + 1], label)
         self.assertEqual(command[command.index("--launchd-label") + 1], label)
+
+    def test_launchd_run_keeps_the_active_job_when_the_lock_is_held(self):
+        # A second invocation must not remove the job that is recording.
+        self.sequence("is_live")
+        with capture.space_lock(self.root, SPACE_ID), mock.patch.object(capture, "retire_job") as retire:
+            self.assertEqual(capture.main([
+                URL, "--out-root", str(self.root), "--yt-dlp", str(self.fake),
+                "--launchd-label", f"com.peakmind.live.{SPACE_ID}",
+            ]), 1)
+        retire.assert_not_called()
+
+    def test_unexpected_crash_leaves_the_job_for_launchd_to_restart(self):
+        self.sequence("is_live")
+        with mock.patch.object(capture, "capture", side_effect=RuntimeError("boom")), \
+                mock.patch.object(capture, "retire_job") as retire:
+            with self.assertRaises(RuntimeError):
+                capture.main([
+                    URL, "--out-root", str(self.root), "--yt-dlp", str(self.fake),
+                    "--launchd-label", f"com.peakmind.live.{SPACE_ID}",
+                ])
+        retire.assert_not_called()
+
+    def test_repeated_crashes_stop_after_the_start_limit(self):
+        (self.root / f".{SPACE_ID}.launchd-starts").write_text(str(capture.MAX_LAUNCHD_STARTS))
+        self.sequence("is_live")
+        with mock.patch.object(capture, "retire_job") as retire:
+            self.assertEqual(capture.main([
+                URL, "--out-root", str(self.root), "--yt-dlp", str(self.fake),
+                "--launchd-label", f"com.peakmind.live.{SPACE_ID}",
+            ]), 1)
+        retire.assert_called_once()
+        self.assertFalse((self.root / "count").exists())
 
     def test_launchd_label_must_match_the_space(self):
         with self.assertRaises(SystemExit):

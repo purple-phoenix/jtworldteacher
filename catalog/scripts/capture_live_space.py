@@ -364,9 +364,36 @@ def main(argv: list[str] | None = None) -> int:
 
     os.umask(0o077)
     root = args.out_root.expanduser().resolve()
+    job = {"owned": False}
+    # Unexpected exceptions propagate on purpose: launchd then restarts the job
+    # and the capture recovers its interrupted part. Every handled outcome of the
+    # job that owns this Space's lock removes the job, so it does not rerun.
+    code = run(args, root, job)
+    if job["owned"]:
+        sys.stdout.flush()
+        retire_job(args.launchd_label)
+    return code
+
+
+MAX_LAUNCHD_STARTS = 40
+
+
+def run(args: argparse.Namespace, root: Path, job: dict) -> int:
     try:
         root.mkdir(parents=True, exist_ok=True)
+        if args.launchd_label:
+            starts = root / f".{args.space_id}.launchd-starts"
+            try:
+                count = int(starts.read_text()) + 1
+            except (OSError, ValueError):
+                count = 1
+            starts.write_text(str(count))
+            if count > MAX_LAUNCHD_STARTS:
+                # A crash that repeats on every start would otherwise loop forever.
+                job["owned"] = True
+                raise CaptureError(f"Stopped after {MAX_LAUNCHD_STARTS} launchd starts")
         with space_lock(root, args.space_id):
+            job["owned"] = bool(args.launchd_label)
             existing = any((folder / "status.json").is_file() for folder in root.glob(f"????-??-??-{args.space_id}"))
             info = None if existing and not args.detach else metadata(args)
             folder = capture_folder(root, args.space_id, info or {})
@@ -390,10 +417,6 @@ def main(argv: list[str] | None = None) -> int:
     except (CaptureError, OSError, ValueError, subprocess.SubprocessError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
-    finally:
-        if args.launchd_label:
-            sys.stdout.flush()
-            retire_job(args.launchd_label)
 
 
 if __name__ == "__main__":
