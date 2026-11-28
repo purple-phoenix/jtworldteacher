@@ -220,10 +220,10 @@ Normal runs keep the existing default. The hermetic tests require Python
 python3 -m unittest discover -s catalog/scripts/tests -v
 ```
 
-The `catalog-tests` workflow runs these tests and the site checks on macOS
-for pull requests, matching the scripts' BSD `stat` and `date` commands, and
-can also be started by hand. No media tools or model downloads are needed
-for tests.
+Run these tests on macOS, where the scripts' BSD `stat` and `date` commands are.
+The `catalog-tests` GitHub workflow that runs them for pull requests is added
+by pull request #26, not by this change. No media tools or model downloads
+are needed for tests.
 
 ### Speeding it up
 
