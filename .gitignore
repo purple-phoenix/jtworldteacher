@@ -1,6 +1,8 @@
 # X Spaces audio — large binary files, not tracked
 catalog/spaces/audio/*
 !catalog/spaces/audio/.gitkeep
+# Transcriber work files (staged output, previous copies, locks); see catalog/WORKFLOW.md
+catalog/spaces/transcripts/.*
 
 # macOS
 .DS_Store

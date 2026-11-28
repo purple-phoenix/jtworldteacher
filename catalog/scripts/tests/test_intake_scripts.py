@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 import subprocess
 import tempfile
+import time
 import unittest
 
 SCRIPTS = Path(__file__).resolve().parents[1]
@@ -53,7 +54,7 @@ while (( $# )); do
 done
 [[ "$MODE" != whisper-fail ]] || { echo partial > "$output.txt"; exit 4; }
 [[ "$MODE" != whisper-empty ]] || exit 0
-echo transcript > "$output.txt"
+echo "transcript${RUN:+ $RUN}" > "$output.txt"
 [[ "$MODE" != whisper-txt-only ]] || exit 0
 echo WEBVTT > "$output.vtt"
 [[ "$MODE" != whisper-empty-vtt ]] || : > "$output.vtt"''')
@@ -83,6 +84,19 @@ if (( count >= 3 )); then touch "$FIXTURE_ROOT/catalog/spaces/audio/.stop-transc
     def run_script(self, name, *args):
         return subprocess.run(['bash', str(self.scripts / name), *map(str, args)],
                               env=self.env, capture_output=True, text=True, timeout=10)
+
+    def start_script(self, name, *args):
+        proc = subprocess.Popen(['bash', str(self.scripts / name), *map(str, args)],
+                                env=dict(self.env), stdout=subprocess.PIPE,
+                                stderr=subprocess.PIPE, text=True)
+        self.addCleanup(lambda: proc.poll() is None and proc.kill())
+        return proc
+
+    def wait_for(self, path, seconds=10):
+        deadline = time.monotonic() + seconds
+        while not path.exists():
+            self.assertLess(time.monotonic(), deadline, f'timed out waiting for {path}')
+            time.sleep(0.02)
 
     def attempts(self, name):
         log = self.root / 'attempts'
@@ -160,7 +174,7 @@ while (( $# )); do
   if [[ "$1" == -of ]]; then shift; output="$1"; fi
   shift
 done
-[[ "$output" != *first ]] || exit 1
+[[ "$output" != *first* ]] || exit 1
 echo transcript > "$output.txt"
 echo WEBVTT > "$output.vtt"''')
         result = self.run_script('transcribe-pending.sh', '--watch')
@@ -209,15 +223,17 @@ echo WEBVTT > "$output.vtt"''')
             if text is not None:
                 (self.transcripts / f'{slug}.{ext}').write_text(text)
 
-    def assert_saved(self, slug, txt=None, vtt=None):
-        for ext, text in (('txt', txt), ('vtt', vtt)):
-            path = self.transcripts / f'{slug}.{ext}'
+    def assert_saved(self, slug, txt=None, vtt=None, old_txt=None, old_vtt=None):
+        files = {f'{slug}.txt': txt, f'{slug}.vtt': vtt,
+                 f'.{slug}.old.txt': old_txt, f'.{slug}.old.vtt': old_vtt}
+        for name, text in files.items():
+            path = self.transcripts / name
             if text is None:
                 self.assertFalse(path.exists(), path)
             else:
                 self.assertEqual(path.read_text(), text, path)
-        # No scratch output is left next to the saved transcripts.
-        expected = [f'{slug}.{e}' for e, t in (('txt', txt), ('vtt', vtt)) if t is not None]
+        # Nothing else (staged output, markers, locks) is left beside them.
+        expected = [name for name, text in files.items() if text is not None]
         self.assertEqual(sorted(p.name for p in self.transcripts.iterdir()), sorted(expected))
         self.assertEqual([p.name for p in self.audio.iterdir() if p.name.startswith('.')], [])
 
@@ -245,17 +261,26 @@ echo WEBVTT > "$output.vtt"''')
         self.assertIn(f'{slug}: whisper-cli output', result.stderr)
         self.assert_saved(slug, txt='saved transcript\n', vtt='')
 
-    def test_failed_second_replacement_restores_first(self):
+    def test_failed_second_rename_finished_by_next_run(self):
         slug = self.input()
         self.saved(slug, txt='saved transcript\n', vtt='')
-        # Both new files are complete, but moving the new VTT into place fails.
+        # Both new files are complete, but renaming the new VTT into place fails.
         self.command('mv', 'for target; do :; done\n'
-                           '[[ "$target" != *.vtt || "$*" == *saved.vtt* ]] || exit 1\n'
+                           '[[ "$target" != */"$SLUG.vtt" ]] || exit 1\n'
                            'exec /bin/mv "$@"')
+        self.env['SLUG'] = slug
         result = self.run_script('transcribe-pending.sh')
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn(f'{slug}: saving TXT/VTT', result.stderr)
-        self.assert_saved(slug, txt='saved transcript\n', vtt='')
+        self.assertIn(f'{slug}: saving TXT/VTT (rename failed; the next run finishes', result.stderr)
+        # Still an empty VTT, so the saved names never look like a complete pair.
+        self.assertEqual((self.transcripts / f'{slug}.vtt').read_text(), '')
+        self.assertTrue((self.transcripts / f'.{slug}.commit').exists())
+        (self.bin / 'mv').unlink()
+        result = self.run_script('transcribe-pending.sh')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('finished saving', result.stdout)
+        self.assertEqual(self.attempts('whisper'), 1)
+        self.assert_saved(slug, txt='transcript\n', vtt='WEBVTT\n', old_txt='saved transcript\n')
 
     def test_successful_retry_replaces_both(self):
         slug = self.input()
@@ -263,7 +288,234 @@ echo WEBVTT > "$output.vtt"''')
         result = self.run_script('transcribe-pending.sh')
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn(f'[{slug}] done', result.stdout)
+        # The replaced hand-made TXT is kept as the previous copy.
+        self.assert_saved(slug, txt='transcript\n', vtt='WEBVTT\n', old_txt='saved transcript\n')
+
+    # --- Interrupted, failed and concurrent saves ------------------------
+
+    ORIGINAL = 'hand-edited é transcript 7f3c\n'
+
+    def hand_made(self, slug="Sam's test"):
+        self.input(slug)
+        self.saved(slug, txt=self.ORIGINAL)
+        wav = self.audio / f'{slug}.wav'
+        wav.write_bytes(b'hand-made wav')
+        return slug, wav
+
+    def assert_recovered(self, slug, wav):
+        """A clean follow-up run leaves a complete new pair and the original copy."""
+        (self.bin / 'mv').unlink(missing_ok=True)
+        result = self.run_script('transcribe-pending.sh')
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(wav.read_bytes(), b'hand-made wav')
+        wav.unlink()  # assert_saved checks the audio folder for leftovers
+        self.assert_saved(slug, txt='transcript\n', vtt='WEBVTT\n', old_txt=self.ORIGINAL)
+        return result
+
+    def original_still_on_disk(self):
+        return any(p.read_text() == self.ORIGINAL
+                   for p in self.transcripts.iterdir() if p.is_file())
+
+    def test_sigterm_after_first_txt_move_keeps_original(self):
+        # Recheck reproduction 1: the run is stopped right after its first
+        # move onto a .txt name, with no saved VTT and a hand-made WAV.
+        slug, wav = self.hand_made()
+        self.command('mv', '/bin/mv "$@"\n[[ "${3:-}" != *.txt ]] || kill -TERM "$PPID"')
+        result = self.run_script('transcribe-pending.sh')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertTrue(self.original_still_on_disk(), 'original TXT bytes were lost')
+        self.assertEqual(wav.read_bytes(), b'hand-made wav')
+        self.assert_recovered(slug, wav)
+
+    def interrupted_between_renames(self, sig):
+        slug, wav = self.hand_made()
+        # Stop the run right after the new TXT takes the saved name.
+        self.command('mv', '/bin/mv "$@"\nname="${3##*/}"\n'
+                           f'[[ "$name" == .* || "$name" != *.txt ]] || kill -{sig} "$PPID"')
+        result = self.run_script('transcribe-pending.sh')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual((self.transcripts / f'{slug}.txt').read_text(), 'transcript\n')
+        # The VTT slot is still empty, so the pair cannot pass as complete.
+        self.assertFalse((self.transcripts / f'{slug}.vtt').exists())
+        self.assertTrue((self.transcripts / f'.{slug}.commit').exists())
+        self.assertEqual((self.transcripts / f'.{slug}.old.txt').read_text(), self.ORIGINAL)
+        result = self.assert_recovered(slug, wav)
+        self.assertIn('finished saving', result.stdout)
+        self.assertEqual(self.attempts('whisper'), 1)
+        return result
+
+    def test_sigterm_between_renames_next_run_finishes(self):
+        self.interrupted_between_renames('TERM')
+
+    def test_sigkill_between_renames_next_run_finishes(self):
+        result = self.interrupted_between_renames('KILL')
+        # SIGKILL skips every trap, so the next run had to reclaim the lock.
+        self.assertIn('took over', result.stdout)
+
+    def test_partial_destination_vtt_is_not_complete(self):
+        # Recheck reproduction 2: a copy-style move leaves a partial VTT under
+        # the saved name, keeps the source and fails.
+        slug = self.input()
+        self.saved(slug, txt=self.ORIGINAL)
+        self.command('mv', 'if [[ "${3:-}" == *.vtt ]]; then printf partial > "$3"; exit 1; fi\n'
+                           'exec /bin/mv "$@"')
+        result = self.run_script('transcribe-pending.sh')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(f'{slug}: saving TXT/VTT', result.stderr)
+        self.assertTrue(self.original_still_on_disk())
+        (self.bin / 'mv').unlink()
+        result = self.run_script('transcribe-pending.sh')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assert_saved(slug, txt='transcript\n', vtt='WEBVTT\n', old_txt=self.ORIGINAL)
+
+    def test_second_run_cannot_interleave(self):
+        # Recheck reproduction 3: run A is paused after its backup and before
+        # its first move onto a saved name; run B starts; A's move then fails.
+        slug = self.input()
+        self.saved(slug, txt=self.ORIGINAL)
+        pause, go = self.root / 'paused', self.root / 'go'
+        self.command('mv', f'''name="${{3##*/}}"
+if [[ -e "$FIXTURE_ROOT/armed" && "$name" != .* && "$name" == *.txt ]]; then
+  /bin/rm "$FIXTURE_ROOT/armed"; : > "{pause}"
+  while [[ ! -e "{go}" ]]; do /bin/sleep 0.02; done
+  exit 1
+fi
+exec /bin/mv "$@"''')
+        (self.root / 'armed').touch()
+        self.env['RUN'] = 'A'
+        run_a = self.start_script('transcribe-pending.sh')
+        self.wait_for(pause)
+        self.env['RUN'] = 'B'
+        result_b = self.run_script('transcribe-pending.sh')
+        self.assertNotEqual(result_b.returncode, 0)
+        self.assertIn(f'{slug}: in use by another run (pid={run_a.pid})', result_b.stderr)
+        self.assertEqual(self.attempts('whisper'), 1)
+        go.touch()
+        _, err_a = run_a.communicate(timeout=10)
+        self.assertNotEqual(run_a.returncode, 0)
+        self.assertIn(f'{slug}: saving TXT/VTT (rename failed', err_a)
+        # A's first rename failed, so the saved names still hold the old file.
+        self.assertEqual((self.transcripts / f'{slug}.txt').read_text(), self.ORIGINAL)
+        self.assertFalse((self.transcripts / f'{slug}.vtt').exists())
+        (self.bin / 'mv').unlink()
+        self.env['RUN'] = 'C'
+        result = self.run_script('transcribe-pending.sh')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.attempts('whisper'), 1)
+        self.assert_saved(slug, txt='transcript A\n', vtt='WEBVTT\n', old_txt=self.ORIGINAL)
+
+    def lock(self, slug, owner):
+        (self.transcripts / f'.{slug}.lock').symlink_to(owner)
+
+    def test_stale_lock_from_dead_process_is_reclaimed(self):
+        slug = self.input()
+        dead = subprocess.Popen(['/usr/bin/true'])
+        dead.wait()
+        self.lock(slug, f'pid={dead.pid} start=Thu Jan 1 00:00:00 1970')
+        result = self.run_script('transcribe-pending.sh')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('took over', result.stdout)
         self.assert_saved(slug, txt='transcript\n', vtt='WEBVTT\n')
+
+    def test_reclaim_guard_fresh_waits_and_stale_is_cleared(self):
+        slug = self.input()
+        dead = subprocess.Popen(['/usr/bin/true'])
+        dead.wait()
+        self.lock(slug, f'pid={dead.pid} start=Thu Jan 1 00:00:00 1970')
+        guard = self.transcripts / f'.{slug}.lock.reclaim'
+        guard.mkdir()
+        # A fresh guard means another run is taking over right now.
+        result = self.run_script('transcribe-pending.sh')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(f'{slug}: in use by another run (it is taking over', result.stderr)
+        self.assertEqual(self.attempts('ffmpeg'), 0)
+        # A guard older than a minute was left by a killed run.
+        os.utime(guard, (time.time() - 120, time.time() - 120))
+        result = self.run_script('transcribe-pending.sh')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assert_saved(slug, txt='transcript\n', vtt='WEBVTT\n')
+
+    def live_lock(self, slug):
+        holder = subprocess.Popen(['/bin/sleep', '30'])
+        self.addCleanup(lambda: (holder.kill(), holder.wait()))
+        start = subprocess.run(['ps', '-o', 'lstart=', '-p', str(holder.pid)],
+                               capture_output=True, text=True, check=True,
+                               env=dict(os.environ, LC_ALL='C', TZ='UTC0')).stdout
+        self.lock(slug, f'pid={holder.pid} start={" ".join(start.split())}')
+        return holder
+
+    def test_live_lock_skips_episode_and_reports(self):
+        slug = self.input()
+        other = self.input('2026-01-02-other', 'other')
+        self.saved(slug, txt=self.ORIGINAL)
+        holder = self.live_lock(slug)
+        result = self.run_script('transcribe-pending.sh')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(f'{slug}: in use by another run (pid={holder.pid})', result.stderr)
+        self.assertIn(f'[{other}] done', result.stdout)
+        self.assertEqual(self.attempts('whisper'), 1)
+        self.assertEqual((self.transcripts / f'{slug}.txt').read_text(), self.ORIGINAL)
+        self.assertTrue((self.transcripts / f'.{slug}.lock').is_symlink())
+        # Once the holder has gone, the next run takes the lock over.
+        holder.kill()
+        holder.wait()
+        result = self.run_script('transcribe-pending.sh')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((self.transcripts / f'{slug}.vtt').read_text(), 'WEBVTT\n')
+        self.assertFalse((self.transcripts / f'.{slug}.lock').is_symlink())
+
+    def test_watch_defers_locked_episode_then_reports_it(self):
+        slug = self.input()
+        self.live_lock(slug)
+        result = self.run_script('transcribe-pending.sh', '--watch')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('skipping this pass', result.stdout)
+        self.assertIn(f'{slug}: in use by another run', result.stderr)
+        self.assertEqual(self.attempts('ffmpeg'), 0)
+
+    def test_mismatched_commit_record_is_left_for_a_person(self):
+        slug = self.input()
+        self.saved(slug, txt=self.ORIGINAL)
+        (self.transcripts / f'.{slug}.commit').write_text('0 0\n0 0\n')
+        result = self.run_script('transcribe-pending.sh')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(f'{slug}: saving TXT/VTT (files do not match', result.stderr)
+        self.assertEqual(self.attempts('ffmpeg'), 0)
+        self.assertEqual((self.transcripts / f'{slug}.txt').read_text(), self.ORIGINAL)
+        self.assertTrue((self.transcripts / f'.{slug}.commit').exists())
+
+    def test_names_with_spaces_and_quotes(self):
+        good, bad = 'Ep "one" it\'s here', "Sam's  two"
+        self.input(good, 'one')
+        self.input(bad, 'two')
+        self.saved(bad, txt=self.ORIGINAL)
+        self.command('whisper-cli', '''echo whisper >> "$FIXTURE_ROOT/attempts"
+while (( $# )); do
+  if [[ "$1" == -of ]]; then shift; output="$1"; fi
+  shift
+done
+[[ "$output" != *two* ]] || { echo partial > "$output.txt"; exit 4; }
+echo transcript > "$output.txt"
+echo WEBVTT > "$output.vtt"''')
+        result = self.run_script('transcribe-pending.sh')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(f'{bad}: whisper-cli transcription', result.stderr)
+        self.assertEqual((self.transcripts / f'{good}.vtt').read_text(), 'WEBVTT\n')
+        self.assertEqual((self.transcripts / f'{bad}.txt').read_text(), self.ORIGINAL)
+        self.assertEqual(sorted(p.name for p in self.transcripts.iterdir()),
+                         sorted([f'{good}.txt', f'{good}.vtt', f'{bad}.txt']))
+
+    def test_read_only_transcripts_folder_changes_nothing(self):
+        slug = self.input()
+        self.saved(slug, txt=self.ORIGINAL)
+        self.transcripts.chmod(0o555)
+        self.addCleanup(self.transcripts.chmod, 0o755)
+        result = self.run_script('transcribe-pending.sh')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(f'{slug}: could not create', result.stderr)
+        self.assertEqual(self.attempts('whisper'), 0)
+        self.transcripts.chmod(0o755)
+        self.assert_saved(slug, txt=self.ORIGINAL)
 
     def test_existing_wav_next_to_audio_is_kept(self):
         slug = self.input()

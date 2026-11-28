@@ -158,11 +158,79 @@ file is tried once per invocation, remembered across watcher passes, and listed
 with the failed step at the end. Other files still run. A pass or watcher with
 failures exits nonzero, and the pipeline does too, without printing completion.
 A failed downloader also stops and joins the watcher. Fix the reported cause
-and rerun to retry; complete transcript pairs are skipped. Each attempt writes
-its WAV, TXT and VTT to a hidden scratch folder under `catalog/spaces/audio/`
-and replaces saved transcripts only after both new files are complete, so a
-failed or partial retry leaves any saved `.txt` or `.vtt` as it was. A
-`.wav` already beside the audio is never touched.
+and rerun to retry; complete transcript pairs are skipped. A `.wav` already
+beside the audio is never touched: the working WAV is
+`catalog/spaces/audio/.<slug>.transcribe.wav`. How saved transcripts are kept
+safe is described next.
+
+#### Saving transcripts safely
+
+A pair is complete only when `<slug>.txt` and `<slug>.vtt` both exist under
+those names, are both nonempty, and no `.<slug>.commit` file exists. Anything
+else is retried, without deleting what is there. For each episode the
+transcriber uses these names, all in `catalog/spaces/transcripts/` so that the
+last step is always a rename within one folder on one disk (a partial file can
+never carry a saved name). Hidden names in that folder are ignored by git, and
+nothing in `site/` reads them.
+
+| Name | What it is |
+|---|---|
+| `<slug>.txt`, `<slug>.vtt` | The saved pair |
+| `.<slug>.new.txt`, `.<slug>.new.vtt` | This attempt's output; whisper writes straight to these names |
+| `.<slug>.old.txt`, `.<slug>.old.vtt` | The last saved TXT or VTT that a new one replaced. Kept permanently, one copy each; the next replacement of that file overwrites it |
+| `.<slug>.commit` | Checksums (`cksum`) of the new pair; exists only while the save is under way |
+| `.<slug>.lock` | Symlink naming the run working on the episode (`pid=N start=TIME`) |
+| names ending `.tmp` | A copy or marker being written; renamed into place only when complete |
+
+Only `.new` files, `.tmp` files, the working WAV and a run's own lock are ever
+deleted, and only by the run holding the lock. Saved files and `.old` copies
+are never deleted by a trap or clean-up; they are only replaced by a rename.
+
+**One run per episode.** A run takes the lock before checking the episode and
+holds it until the save ends. Creating a symlink fails if one exists, so two
+runs cannot both take it. A lock is stale when no running process has the pid
+and start time it names (from `ps -o lstart=` in the C locale and UTC; pid
+alone can be reused). A
+stale lock, for example after SIGKILL or power loss, is taken over inside a
+short-lived `.<slug>.lock.reclaim` folder, so two runs cannot both take over.
+A reclaim folder older than a minute is itself stale. If a live run holds the
+lock, a one-shot pass reports the episode as in use and exits nonzero; the
+watcher skips it until its final pass, which reports it.
+
+**The save.** After whisper, both `.new` files must be nonempty. Then:
+
+1. Each nonempty saved file is copied to `.old.*.tmp`, checked with `cmp`,
+   renamed to `.old.*` and checked again. A failure here stops the save with
+   nothing saved changed.
+2. The checksums of the new pair are written to `.commit.tmp` and renamed to
+   `.commit`, with `sync` before and after. From here the save only goes
+   forward.
+3. The new files are renamed over the saved names. The file whose saved copy
+   is nonempty goes first and the empty or missing one last (the transcriber
+   only replaces an incomplete pair, so one of them always is). Until the last
+   rename the saved names never look like a complete pair.
+4. The saved pair is checked against `.commit`, then `sync`, then `.commit` is
+   removed.
+
+**What the next run finds after an interruption, and what it does** (it holds
+the lock while it does this):
+
+| Found | Meaning | Next run |
+|---|---|---|
+| Lock whose run is not running | Run was killed | Takes the lock over |
+| `.new` files, no `.commit` | Stopped while transcribing or before step 2; saved pair untouched | Deletes `.new` and `.tmp` files, transcribes again |
+| `.old.*.tmp`, no `.commit` | Stopped while copying in step 1; saved pair untouched | Deletes the `.tmp`, transcribes again |
+| `.commit` and both `.new` files | Stopped before the first rename; saved pair is the old one | Does both renames and step 4, no new transcription |
+| `.commit` and one `.new` file | Stopped between the renames; one saved name holds the new file, the other is still empty or missing | Does the remaining rename and step 4 |
+| `.commit`, no `.new` files | Stopped before removing `.commit`; new pair in place | Checks and removes `.commit` |
+| `.commit` whose checksums do not match | Something changed a file during the save | Reports "check by hand" and changes nothing |
+| A rename in step 3 or the recovery fails | Folder not writable, or similar | Reports it; `.commit` stays so a later run finishes the save |
+
+To resolve "check by hand", compare `<slug>.txt` and `<slug>.vtt` with the
+`.old` copies, keep the right ones under the saved names, and delete
+`.<slug>.commit`. `sync` is the strongest flush a shell script has on macOS,
+so after a power cut the `.commit` checksums are what tell a good pair from a
+damaged one.
 
 `bash catalog/scripts/generate-episode-pages.sh` preserves existing pages by
 matching the catalog post's `space_id` to page `spaceId`, then by exact filename.
