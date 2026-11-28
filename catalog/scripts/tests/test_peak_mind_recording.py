@@ -120,6 +120,55 @@ class CaptureTests(unittest.TestCase):
         self.assertEqual(self.run_capture(), 1)
         self.assertEqual(self.status()["final_state"], "ended_no_audio")
 
+    def test_launchd_run_removes_its_own_job_when_finished(self):
+        # launchctl submit restarts a job on every exit; only a crash should rely on that.
+        self.sequence("is_live", "was_live")
+        self.drop = False
+        label = f"com.peakmind.live.{SPACE_ID}"
+        with mock.patch.object(capture, "record_part", side_effect=self.record_fixture), \
+                mock.patch.object(capture, "retire_job") as retire, \
+                mock.patch.object(capture.signal, "signal"):
+            self.assertEqual(capture.main([
+                URL, "--out-root", str(self.root), "--yt-dlp", str(self.fake),
+                "--poll-seconds", "0.01", "--launchd-label", label,
+            ]), 0)
+        retire.assert_called_once_with(label)
+        self.assertEqual(self.status()["final_state"], "ended")
+
+    def test_launchd_run_removes_its_own_job_after_a_refusal(self):
+        self.sequence("is_live", host="SomeoneElse")
+        with mock.patch.object(capture, "retire_job") as retire:
+            self.assertEqual(capture.main([
+                URL, "--out-root", str(self.root), "--yt-dlp", str(self.fake),
+                "--launchd-label", f"com.peakmind.live.{SPACE_ID}",
+            ]), 1)
+        retire.assert_called_once()
+
+    def test_detach_submits_a_job_that_removes_itself(self):
+        self.sequence("is_upcoming", released=time.time() + 600)
+        real_run = capture.subprocess.run
+        submitted = []
+
+        def run(command, *args, **kwargs):
+            if command[0] == "/bin/launchctl":
+                submitted.append(command)
+                return capture.subprocess.CompletedProcess(command, 0)
+            return real_run(command, *args, **kwargs)
+
+        with mock.patch.object(capture.subprocess, "run", side_effect=run):
+            self.assertEqual(capture.main([
+                URL, "--out-root", str(self.root), "--yt-dlp", str(self.fake), "--detach",
+            ]), 0)
+        self.assertEqual(len(submitted), 1)
+        command = submitted[0]
+        label = f"com.peakmind.live.{SPACE_ID}"
+        self.assertEqual(command[command.index("-l") + 1], label)
+        self.assertEqual(command[command.index("--launchd-label") + 1], label)
+
+    def test_launchd_label_must_match_the_space(self):
+        with self.assertRaises(SystemExit):
+            capture.main([URL, "--launchd-label", "com.peakmind.live.SomethingElse"])
+
 
 class AlignmentTests(unittest.TestCase):
     def setUp(self):

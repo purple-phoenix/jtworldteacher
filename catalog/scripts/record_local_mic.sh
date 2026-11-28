@@ -113,6 +113,7 @@ partial="$scratch/recording.flac"
 
 printf '%s\n' 'Wear headphones so Space audio stays out of the mic.' \
     'Keep this running for the whole show. Press Ctrl-C when it ends.' \
+    'Keep the MacBook open (and plugged in if you can). It will not idle-sleep while this records.' \
     'The first run asks for microphone permission for your terminal.'
 if [[ -n "$test_source" ]]; then
     input=(-re -f lavfi -i "$test_source" -t 3)
@@ -132,6 +133,9 @@ trap stop_recording INT TERM
 "$ffmpeg" -nostdin -hide_banner -loglevel warning "${input[@]}" \
     -map 0:a:0 -ac 1 -ar 48000 -c:a flac -n "$partial" &
 ffmpeg_pid=$!
+# A MacBook left idle during a two-hour show would otherwise sleep and cut the
+# recording. caffeinate exits by itself when ffmpeg does.
+/usr/bin/caffeinate -i -s -w "$ffmpeg_pid" >/dev/null 2>&1 &
 if $stopped; then stop_recording; fi
 rc=0
 wait "$ffmpeg_pid" || rc=$?

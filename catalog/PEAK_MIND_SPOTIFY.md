@@ -174,7 +174,7 @@ Pass the verified Wednesday show's URL as the first argument of the scheduled jo
 
 For a manual run, substitute the exact `https://x.com/i/spaces/SPACE_ID` URL for `"$1"`. The mini's existing shim uses the Homebrew yt-dlp distribution and handles longer Space IDs. Capture waits until the Space starts, up to two hours after the scheduled time. `launchd` keeps the recorder running after the launcher exits.
 
-Look in `~/peak-mind-live/YYYY-MM-DD-SPACE_ID/` for `part-01.m4a` and subsequent parts. `status.json` records the final state, durations and reconnect gaps. `capture.log` holds detached output. The reported wall-clock gaps measure reconnect timing. Listen around part joins to check what aired, since the live playlist may overlap or omit audio. To stop a detached capture cleanly, send `launchctl kill SIGTERM "gui/$(id -u)/com.peakmind.live.SPACE_ID"` from the mini and check the final state. If restarting an exited job with the same ID, first remove its launchd entry with `launchctl bootout "gui/$(id -u)/com.peakmind.live.SPACE_ID"`.
+Look in `~/peak-mind-live/YYYY-MM-DD-SPACE_ID/` for `part-01.m4a` and subsequent parts. `status.json` records the final state, durations and reconnect gaps. `capture.log` holds detached output. The reported wall-clock gaps measure reconnect timing. Listen around part joins to check what aired, since the live playlist may overlap or omit audio. `launchctl submit` restarts a job every time it exits, so the capture removes its own launchd entry when it finishes, is stopped or refuses. Only a crash mid-show leaves the entry in place; launchd then restarts the capture, which recovers the interrupted part and continues in a new one. To stop a capture early, send `launchctl kill SIGTERM "gui/$(id -u)/com.peakmind.live.SPACE_ID"` from the mini and check the final state. If `launchctl list | grep com.peakmind.live` ever shows a leftover entry after a show, remove it with `launchctl remove com.peakmind.live.SPACE_ID`. Running the same command again for a Space that is already being captured is safe: the second run stops at the lock.
 
 Use the replay when it contains the full show. If it is missing or shorter, inspect the backup and approve a cut against the backup's timeline. Prepare the kit with:
 
@@ -193,7 +193,7 @@ Before the show, run this in Terminal. Wear headphones and press Ctrl-C after th
 /Users/mattmccarthy/github/jtworldteacher/catalog/scripts/record_local_mic.sh
 ```
 
-The first run asks for microphone permission. Use `--list` to see devices or `--device INDEX` to choose one. The recording lands in `~/peak-mind-local/YYYY-MM-DD/matt-HHMM.flac` and the script copies it to the same dated folder on the mini. It verifies the SHA-256 after the copy and prints a retry command if the transfer fails.
+The first run asks for microphone permission. Keep the MacBook open while it records (plugged in if you can); the script stops it from idle-sleeping. Use `--list` to see devices or `--device INDEX` to choose one. The recording lands in `~/peak-mind-local/YYYY-MM-DD/matt-HHMM.flac` and the script copies it to the same dated folder on the mini. It verifies the SHA-256 after the copy and prints a retry command if the transfer fails.
 
 After preparing the kit checkpoint on the mini, run:
 

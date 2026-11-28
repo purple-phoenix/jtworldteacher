@@ -313,6 +313,24 @@ def capture(args: argparse.Namespace, folder: Path, info: dict | None) -> str:
         save(folder, status)
 
 
+def retire_job(label: str) -> None:
+    # `launchctl submit` restarts a job whenever it exits, so a finished or
+    # stopped capture removes its own entry. Only a crash leaves it to launchd,
+    # which restarts the capture and recovers the interrupted part.
+    with suppress(OSError, subprocess.SubprocessError):
+        subprocess.run(["/bin/launchctl", "remove", label], capture_output=True, timeout=10)
+
+
+def submit_command(args: argparse.Namespace, root: Path, label: str, log: Path) -> list[str]:
+    return [
+        "/bin/launchctl", "submit", "-l", label, "-o", str(log), "-e", str(log), "--",
+        sys.executable, str(Path(__file__).resolve()), args.url, "--out-root", str(root),
+        "--expect-host", args.expect_host, "--max-hours", str(args.max_hours),
+        "--yt-dlp", str(Path(args.yt_dlp).resolve()), "--poll-seconds", str(args.poll_seconds),
+        "--launchd-label", label,
+    ]
+
+
 def pause(seconds: float, stopping) -> None:
     deadline = time.monotonic() + seconds
     while not stopping() and time.monotonic() < deadline:
@@ -328,6 +346,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--detach", action="store_true")
     parser.add_argument("--yt-dlp", default=str(TOOLS / "yt-dlp"), help="path to yt-dlp or the mini's existing longer-ID shim")
     parser.add_argument("--poll-seconds", type=float, default=15, help=argparse.SUPPRESS)
+    parser.add_argument("--launchd-label", help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
     match = re.fullmatch(r"https://(?:x\.com|twitter\.com)/i/spaces/([A-Za-z0-9]+)", args.url)
     if not match:
@@ -338,6 +357,10 @@ def main(argv: list[str] | None = None) -> int:
     args.url = f"https://x.com/i/spaces/{args.space_id}"
     if not re.fullmatch(r"\w{1,15}", args.expect_host, re.ASCII):
         parser.error("Expected host must be an X handle without @")
+    if args.launchd_label is not None and (
+        args.detach or args.launchd_label != f"com.peakmind.live.{args.space_id}"
+    ):
+        parser.error("--launchd-label is set only by --detach for this Space")
 
     os.umask(0o077)
     root = args.out_root.expanduser().resolve()
@@ -361,18 +384,16 @@ def main(argv: list[str] | None = None) -> int:
 
         label = f"com.peakmind.live.{args.space_id}"
         log = folder / "capture.log"
-        subprocess.run(
-            ["/bin/launchctl", "submit", "-l", label, "-o", str(log), "-e", str(log), "--",
-             sys.executable, str(Path(__file__).resolve()), args.url, "--out-root", str(root),
-             "--expect-host", args.expect_host, "--max-hours", str(args.max_hours),
-             "--yt-dlp", str(Path(args.yt_dlp).resolve()), "--poll-seconds", str(args.poll_seconds)],
-            check=True,
-        )
+        subprocess.run(submit_command(args, root, label, log), check=True)
         print(f"Submitted {label}. Log: {log}")
         return 0
     except (CaptureError, OSError, ValueError, subprocess.SubprocessError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
+    finally:
+        if args.launchd_label:
+            sys.stdout.flush()
+            retire_job(args.launchd_label)
 
 
 if __name__ == "__main__":
