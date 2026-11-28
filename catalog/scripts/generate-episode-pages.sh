@@ -22,6 +22,40 @@ frontmatter_get() {
   grep -E "^${2}:" "$1" 2>/dev/null | head -1 | sed -E "s/^${2}:[[:space:]]*//; s/^\"//; s/\"$//"
 }
 
+# The one reader for a Space ID ($1 = file, $2 = key: spaceId on pages,
+# space_id on catalog posts). It reads only the YAML frontmatter: the block
+# from a first line that is exactly --- to the next line that is exactly ---.
+# Nothing after that block (the body, code fences, examples) is read. The
+# key must start its line; the value may be bare, 'single' or "double"
+# quoted, with spaces around it and an optional trailing # comment. A file
+# with no frontmatter, no closing ---, or no such key has no ID (prints
+# nothing).
+frontmatter_id() {
+  awk -v key="$2" '
+    { sub(/\r$/, "") }
+    NR == 1 { if ($0 != "---") exit; next }
+    $0 == "---" { if (found) print id; exit }
+    found { next }
+    index($0, key) == 1 {
+      v = substr($0, length(key) + 1)
+      if (v !~ /^[ \t]*:/) next
+      sub(/^[ \t]*:[ \t]*/, "", v)
+      q = substr(v, 1, 1)
+      if (q == "\"" || q == "\047") {
+        rest = substr(v, 2); e = index(rest, q)
+        if (e == 0) next
+        val = substr(rest, 1, e - 1); after = substr(rest, e + 1)
+      } else {
+        val = v; after = ""
+        sub(/[ \t]+#.*$/, "", val); sub(/[ \t]+$/, "", val)
+        if (val ~ /^#/ || val ~ /^[|>]/) val = ""
+      }
+      if (after !~ /^[ \t]*(#.*)?$/) next
+      if (val != "") { id = val; found = 1 }
+    }
+  ' "$1" 2>/dev/null || true
+}
+
 PATH="${EPISODE_TOOL_PATH:-/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin}"
 created=0
 skipped_existing=0
@@ -34,20 +68,26 @@ for m4a in "$AUDIO_DIR"/*.m4a; do
   episode_md="$EPISODES_DIR/${base}.md"
   stub="$POSTS_DIR/${base}-space.md"
 
-  # Identity takes precedence over the filename. Dates are not unique IDs.
+  # An existing page wins when it is this Space (same spaceId), has the exact
+  # filename, or has the same date and no spaceId we can read (it might be
+  # this Space, so it is kept, as before). Only when every same-day page
+  # names a different Space is a new page made, so two Spaces on one day can
+  # each have a page. Without a space_id to compare, any same-day page counts.
   space_id=""
-  [[ ! -f "$stub" ]] || space_id="$(frontmatter_get "$stub" 'space_id' || true)"
+  [[ ! -f "$stub" ]] || space_id="$(frontmatter_id "$stub" 'space_id')"
   matched=false
-  if [[ -n "$space_id" ]]; then
-    for existing in "$EPISODES_DIR"/*.md; do
-      [[ -f "$existing" ]] || continue
-      existing_id="$(frontmatter_get "$existing" 'spaceId' || true)"
-      if [[ "$existing_id" == "$space_id" ]]; then
-        matched=true
-        break
-      fi
-    done
-  fi
+  for existing in "$EPISODES_DIR"/*.md; do
+    [[ -f "$existing" ]] || continue
+    existing_id="$(frontmatter_id "$existing" 'spaceId')"
+    if [[ -n "$space_id" && "$existing_id" == "$space_id" ]]; then
+      matched=true
+      break
+    fi
+    if [[ "$(basename "$existing")" == "${date_iso}-"* && ( -z "$space_id" || -z "$existing_id" ) ]]; then
+      matched=true
+      break
+    fi
+  done
   if $matched || [[ -f "$episode_md" ]]; then
     skipped_existing=$((skipped_existing+1))
     continue
@@ -60,7 +100,6 @@ for m4a in "$AUDIO_DIR"/*.m4a; do
   fi
 
   title="$(frontmatter_get "$stub" 'space_title')"
-  space_id="$(frontmatter_get "$stub" 'space_id')"
   space_url="$(frontmatter_get "$stub" 'space_url')"
   bytes="$(stat -f "%z" "$m4a")"
   secs="$(ffprobe -i "$m4a" -show_entries format=duration -v quiet -of csv="p=0" 2>/dev/null | cut -d. -f1)"

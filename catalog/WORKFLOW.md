@@ -170,16 +170,22 @@ exist yet. An episode is done when both names exist; if only one exists, just
 the other is made (so a hand-edited TXT can sit beside a machine VTT). An empty
 file is left as it is and listed under "Notices" at the end of the run as
 "empty, not replaced: remove it to have it transcribed"; a notice does not make
-the run fail. To have a file transcribed again, delete it yourself.
+the run fail. A final name that is not a regular file (a directory, any
+symlink, a FIFO) is a failure: nothing is made for that episode and the run
+exits nonzero. To have a file transcribed again, delete it yourself.
 
 How: each attempt works in a new folder `catalog/spaces/transcripts/.work/<pid>.XXXXXX`
 (hidden, ignored by git, holding the WAV and whisper's output), and a missing
 file is added with a plain hard link (`ln`, never `ln -f`), which either makes
 the whole file appear under its final name or, if a person or another run has
-saved that name meanwhile, does nothing and keeps theirs. A failed or
-interrupted run leaves every saved file as it was. The run removes only the
-work folder it made, by its exact path, when it ends; it never touches anything
-else in `.work`, and refuses to work if `.work` is a symlink. A run stopped by
+saved that name meanwhile, does nothing and keeps theirs. After each link the
+final name is checked again: a regular file someone saved meanwhile is kept
+(with the empty-file notice if it is empty); anything else is a saving failure.
+A failed or interrupted run leaves every saved file as it was. The run removes
+only the work folder it made, by its exact path, when it ends, and only if it
+is still that folder (same device and inode, and neither it nor `.work` is now
+a symlink); otherwise it leaves everything and reports it. It never touches
+anything else in `.work`, and refuses to work if `.work` is a symlink. A run stopped by
 `kill -9` leaves its folder behind: when no run is going, you can empty
 `catalog/spaces/transcripts/.work/` by hand. The transcripts folder must allow
 hard links (any normal Mac disk does); if it does not, the run reports a saving
@@ -187,7 +193,11 @@ failure and changes nothing.
 
 `bash catalog/scripts/generate-episode-pages.sh` preserves existing pages by
 matching the catalog post's `space_id` to page `spaceId`, then by exact filename.
-It never uses the date alone, so two Spaces on one day can each have a page.
+Both IDs are read only from the YAML frontmatter at the top of the file (bare,
+single- or double-quoted, optional trailing comment), never from the body. A
+page with the same date and no readable `spaceId` is still kept, as before; a
+same-day page naming a different Space is not, so two Spaces on one day can
+each have a page.
 
 For isolated tooling, `WHISPER_MODEL` overrides the usual model file and
 `EPISODE_TOOL_PATH` overrides the generator's default tool search path. Normal

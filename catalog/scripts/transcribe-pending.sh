@@ -56,35 +56,73 @@ record_notice() {
 # Each episode attempt gets a new folder, .work/<pid>.XXXXXX, made by mktemp,
 # so whisper and ffmpeg never write into a file that already exists. It holds
 # the WAV and whisper's output. The attempt removes that one folder, by the
-# exact path mktemp gave it, when it ends or the script exits. Nothing else in
-# .work is ever removed, emptied or renamed, whatever its name: a folder left
-# by a run that was killed (SIGKILL skips the exit trap) stays until a person
-# empties .work. Removing our folder only removes names: a transcript already
-# linked into place keeps its contents.
+# exact path mktemp gave it, when it ends or the script exits, and only if it
+# is still the folder mktemp made: same device and inode as at creation, and
+# neither .work nor the folder is now a symlink. Otherwise everything is left
+# and the run reports it. rm -rf never follows a symlink inside the folder.
+# Nothing else in .work is ever removed, emptied or renamed, whatever its
+# name: a folder left by a run that was killed (SIGKILL skips the exit trap)
+# stays until a person empties .work. Removing our folder only removes names:
+# a transcript already linked into place keeps its contents.
+
+# Device and inode of a name, without following a final symlink (BSD or GNU).
+if stat -c '%d' / >/dev/null 2>&1; then
+  file_id() { stat -c '%d:%i' "$1" 2>/dev/null; }
+else
+  file_id() { stat -f '%d:%i' "$1" 2>/dev/null; }
+fi
 
 work=""
-trap '[[ -z "$work" ]] || rm -rf "$work"' EXIT
+work_id=""
+# Returns 1, removing nothing, when the folder is no longer the one we made.
+remove_work() {
+  local dir="$work" id="$work_id"
+  work=""
+  work_id=""
+  [[ -n "$dir" ]] || return 0
+  if [[ -L "$WORK_ROOT" || -L "$dir" || ! -d "$dir" || -z "$id" \
+        || "$(file_id "$dir" || true)" != "$id" ]]; then
+    echo "NOT REMOVED: $dir is no longer the work folder this run made; left as it is" >&2
+    return 1
+  fi
+  rm -rf "$dir"
+}
+trap 'remove_work || true' EXIT
 
 # --- Which final files an episode needs -------------------------------------
-# A final name that exists, empty or not, is never touched. Sets need to the
-# extensions whose final name does not exist. An empty one is reported as a
-# notice. Returns 1 when the episode must be left alone because a final name
-# is not a plain file.
+# A final name that exists, empty or not, is never touched. The type is
+# checked first: missing, a regular file with content, a regular empty file,
+# or anything else (a directory, a symlink of any kind, a FIFO, ...), which
+# is "bad" whether or not it has a size.
+final_state() {
+  if [[ -L "$1" ]]; then echo bad
+  elif [[ ! -e "$1" ]]; then echo missing
+  elif [[ ! -f "$1" ]]; then echo bad
+  elif [[ -s "$1" ]]; then echo full
+  else echo empty
+  fi
+}
+
+empty_notice() {
+  record_notice "$1 is empty, not replaced: remove it to have it transcribed"
+}
+
+# Sets need to the extensions whose final name does not exist. An empty one
+# is reported as a notice. Returns 1, linking nothing for the episode, when a
+# final name is not a regular file.
 need=""
 check_finals() {
   local base="$1" final="$TRANSCRIPT_DIR/$1" ext
   need=""
   for ext in txt vtt; do
-    if [[ ! -e "$final.$ext" && ! -L "$final.$ext" ]]; then
-      need="$need $ext"
-    elif [[ -s "$final.$ext" ]]; then
-      :  # has content: never touched
-    elif [[ -f "$final.$ext" && ! -L "$final.$ext" ]]; then
-      record_notice "$base.$ext is empty, not replaced: remove it to have it transcribed"
-    else
-      record_failure "$base" "$base.$ext is not a plain file; left as it is"
-      return 1
-    fi
+    case "$(final_state "$final.$ext")" in
+      missing) need="$need $ext" ;;
+      full) ;;  # has content: never touched
+      empty) empty_notice "$base.$ext" ;;
+      *)
+        record_failure "$base" "$base.$ext is not a regular file; left as it is"
+        return 1 ;;
+    esac
   done
 }
 
@@ -100,6 +138,7 @@ transcribe_one() {
     record_failure "$base" "could not create a work folder in transcripts/.work (is the transcripts folder writable?); saved files unchanged"
     return 0
   fi
+  work_id="$(file_id "$work" || true)"
 
   echo "[$base] converting to 16kHz mono WAV"
   if ! ffmpeg -y -loglevel error -i "$m4a" -ar 16000 -ac 1 -c:a pcm_s16le "$work/audio.wav"; then
@@ -115,24 +154,30 @@ transcribe_one() {
     else
       for ext in $need; do
         # Plain ln refuses an existing name, so a file made meanwhile (by a
-        # person or another run) is kept exactly as it is.
-        if ln "$work/out.$ext" "$final.$ext" 2>/dev/null; then
-          added="$added $ext"
-        elif [[ -e "$final.$ext" || -L "$final.$ext" ]]; then
-          kept="$kept $ext"
-        else
-          missing="$missing $ext"
-        fi
+        # person or another run) is kept exactly as it is. Whatever ln says,
+        # the final name is then checked the same way as at the start: our
+        # own file is "added", another regular file is "kept" (with the
+        # notice if empty), anything else is a failure.
+        ln "$work/out.$ext" "$final.$ext" 2>/dev/null || true
+        case "$(final_state "$final.$ext")" in
+          full|empty)
+            if [[ "$final.$ext" -ef "$work/out.$ext" ]]; then
+              added="$added $ext"
+            else
+              kept="$kept $ext"
+              [[ -s "$final.$ext" ]] || empty_notice "$base.$ext"
+            fi ;;
+          *) missing="$missing $ext" ;;
+        esac
       done
       if [[ -n "$missing" ]]; then
-        record_failure "$base" "saving TXT/VTT (could not add:$missing; saved files unchanged)"
+        record_failure "$base" "saving TXT/VTT (could not add:$missing as a regular file; saved files unchanged)"
       else
         echo "[$base] done: added${added:- nothing}${kept:+; kept the file saved meanwhile for$kept}"
       fi
     fi
   fi
-  rm -rf "$work"
-  work=""
+  remove_work || record_failure "$base" "work folder clean-up (the folder or .work changed during the run; left as it is)"
 }
 
 process_one() {

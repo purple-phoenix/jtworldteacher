@@ -152,6 +152,126 @@ if (( count >= 3 )); then touch "$FIXTURE_ROOT/catalog/spaces/audio/.stop-transc
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('created: 0', result.stdout)
 
+    # The Space ID is read only from the YAML frontmatter at the top of a
+    # page or catalog post, bare, 'single' or "double" quoted. Each test says
+    # what main (which matches by date prefix only) and 0e36835 (which read
+    # double-quoted IDs from anywhere in the file) did.
+
+    def fresh(self):
+        """Empty every fixture folder, so each subtest starts alone."""
+        for folder in (self.audio, self.posts, self.episodes, self.transcripts):
+            for path in folder.iterdir():
+                if path.is_dir() and not path.is_symlink():
+                    subprocess.run(['rm', '-rf', str(path)], check=True)
+                else:
+                    path.unlink()
+        for name in ('moved', 'target'):
+            subprocess.run(['rm', '-rf', str(self.root / name)], check=True)
+
+    def page(self, slug, text):
+        (self.episodes / f'{slug}.md').write_text(text)
+
+    def pages(self):
+        return sorted(p.stem for p in self.episodes.glob('*.md'))
+
+    def generate(self):
+        result = self.run_script('generate-episode-pages.sh')
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        return result
+
+    def test_renamed_same_day_page_with_single_quoted_id_is_kept(self):
+        # Recheck fixture 1. Main: keeps the one page (same date). 0e36835:
+        # read 'first' with its quotes and made a duplicate. Now: one page.
+        self.input()
+        self.page('2026-01-01-cleaner-name', "---\nspaceId: 'first'\n---\nHandwritten\n")
+        self.generate()
+        self.assertEqual(self.pages(), ['2026-01-01-cleaner-name'])
+
+    def test_id_in_page_body_is_not_read(self):
+        # Recheck fixture 2. Main: creates the page. 0e36835: matched the
+        # fenced example in the body and skipped the episode. Now: created.
+        slug = self.input()
+        self.page('2025-06-01-how-to', '---\ntitle: "How to"\n---\nExample:\n\n'
+                  '```yaml\nspaceId: "first"\n```\n\nspaceId: first\n')
+        result = self.generate()
+        self.assertIn('created: 1', result.stdout)
+        self.assertEqual(self.pages(), ['2025-06-01-how-to', slug])
+
+    def test_id_quoting_spaces_and_comment(self):
+        # Main: a different-date page is never matched, so it made a
+        # duplicate every time. 0e36835: matched only "first" and bare first
+        # with nothing after them. Now: every spelling is this Space.
+        for line in ('spaceId: first', 'spaceId: first   ', 'spaceId:first # note',
+                     "spaceId: 'first'", "spaceId:   'first'   # note",
+                     'spaceId: "first"', 'spaceId: "first"   ', 'spaceId: "first" # note',
+                     'spaceId : "first"'):
+            with self.subTest(line=line):
+                self.fresh()
+                self.input()
+                self.page('2025-12-31-renamed', f'---\ntitle: "T"\n{line}\n---\nBody\n')
+                self.generate()
+                self.assertEqual(self.pages(), ['2025-12-31-renamed'])
+
+    def test_quoted_stub_id_matches_and_is_written_clean(self):
+        # The catalog post's space_id is read the same way. Main and
+        # 0e36835 kept the quotes ("'first'"), so no page matched and the
+        # new page said spaceId: "'first'". Now: matched; a new page gets
+        # the bare ID.
+        slug = self.input()
+        stub = self.posts / f'{slug}-space.md'
+        stub.write_text(stub.read_text().replace('space_id: "first"', "space_id: 'first'  # x"))
+        self.episode('2025-12-31-renamed', 'first')
+        self.generate()
+        self.assertEqual(self.pages(), ['2025-12-31-renamed'])
+        (self.episodes / '2025-12-31-renamed.md').unlink()
+        self.generate()
+        self.assertIn('spaceId: "first"\n', (self.episodes / f'{slug}.md').read_text())
+
+    def test_page_without_frontmatter_has_no_id(self):
+        # A different-date page with an ID-like first line but no ---
+        # block. Main: creates the page. 0e36835: matched it and skipped.
+        # Now: created.
+        slug = self.input()
+        self.page('2025-06-01-notes', 'spaceId: "first"\nNotes\n')
+        self.generate()
+        self.assertEqual(self.pages(), ['2025-06-01-notes', slug])
+
+    def test_same_day_page_without_readable_id_is_kept(self):
+        # A same-date page whose ID cannot be read (no frontmatter, or not
+        # at the top, or no ID) might be this Space. Main: keeps it, makes
+        # nothing. 0e36835: made a duplicate. Now: as main.
+        for text in ('Notes only\n', 'spaceId: "first"\n',
+                     '\n---\nspaceId: "first"\n---\n', '---\ntitle: "T"\n---\n',
+                     '---\nspaceId: "first"\n'):
+            with self.subTest(text=text):
+                self.fresh()
+                self.input()
+                self.page('2026-01-01-handwritten', text)
+                self.generate()
+                self.assertEqual(self.pages(), ['2026-01-01-handwritten'])
+
+    def test_frontmatter_not_at_top_is_not_read(self):
+        # Frontmatter after a blank line or text is not frontmatter, so
+        # the page has no ID. Main: creates the page (different date).
+        # 0e36835: matched and skipped. Now: created.
+        for text in ('\n---\nspaceId: "first"\n---\n',
+                     'Intro\n---\nspaceId: "first"\n---\n'):
+            with self.subTest(text=text):
+                self.fresh()
+                slug = self.input()
+                self.page('2025-06-01-other', text)
+                self.generate()
+                self.assertEqual(self.pages(), ['2025-06-01-other', slug])
+
+    def test_same_day_page_for_another_space_gets_a_sibling(self):
+        # Main: any same-date page blocks, so the second Space gets no page.
+        # Now (and 0e36835): a same-day page naming a different Space does
+        # not block.
+        slug = self.input()
+        self.page('2026-01-01-other-space', "---\nspaceId: 'other' # hand\n---\n")
+        self.generate()
+        self.assertEqual(self.pages(), sorted(['2026-01-01-other-space', slug]))
+
     # --- Failure reporting --------------------------------------------------
 
     def assert_failure(self, mode, step, watch=False):
@@ -634,6 +754,146 @@ exit $status''')
         self.assertEqual(sorted(p.name for p in elsewhere.iterdir()), ['1.keepme'])
         self.assertEqual(self.path(slug, 'txt').read_bytes(), self.HAND)
         self.assertFalse(self.path(slug, 'vtt').exists())
+
+    # --- Final names that are not regular files -----------------------------
+    # Main skipped any episode whose TXT existed (-f follows symlinks), so a
+    # directory or symlink VTT beside a saved TXT went unnoticed, exit 0.
+    # 0e36835 accepted anything with a size before checking its type.
+
+    def test_final_name_that_is_not_a_regular_file_fails(self):
+        cases = ('vtt-dir', 'vtt-symlink-to-txt', 'vtt-fifo', 'txt-symlink', 'vtt-dangling')
+        for case in cases:
+            with self.subTest(case=case):
+                self.fresh()
+                slug = self.input(f'2026-01-01-{case}', case)
+                txt, vtt = self.path(slug, 'txt'), self.path(slug, 'vtt')
+                other = self.root / f'{case}.real'
+                other.write_bytes(self.HAND)
+                if case == 'txt-symlink':
+                    txt.symlink_to(other)
+                else:
+                    txt.write_bytes(self.HAND)
+                if case == 'vtt-dir':
+                    vtt.mkdir()
+                elif case == 'vtt-symlink-to-txt':
+                    vtt.symlink_to(txt)
+                elif case == 'vtt-fifo':
+                    os.mkfifo(vtt)
+                elif case == 'vtt-dangling':
+                    vtt.symlink_to(self.root / 'nowhere')
+                before = self.attempts('ffmpeg')
+                result = self.run_script('transcribe-pending.sh')
+                self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+                bad = 'txt' if case == 'txt-symlink' else 'vtt'
+                self.assertIn(f'{slug}: {slug}.{bad} is not a regular file', result.stderr)
+                self.assertEqual(self.attempts('ffmpeg'), before)  # nothing made or linked
+                self.assertEqual(other.read_bytes(), self.HAND)
+                if case == 'txt-symlink':
+                    self.assertTrue(txt.is_symlink())
+                    self.assertFalse(vtt.exists() or vtt.is_symlink())
+                else:
+                    self.assertEqual(txt.read_bytes(), self.HAND)
+                self.assertEqual(vtt.is_dir(), case == 'vtt-dir')
+                self.assertEqual(vtt.is_symlink(), case in ('vtt-symlink-to-txt', 'vtt-dangling'))
+                if case == 'vtt-dir':
+                    self.assertEqual(list(vtt.iterdir()), [])
+
+    def test_link_step_rechecks_what_appeared(self):
+        # Finding 4. The VTT's ln makes something at the final name, then
+        # either fails with an unrelated error or links. Main has no link
+        # step (whisper wrote the final names). 0e36835: called all of these
+        # "kept", exit 0, and gave no empty-file notice. Now: an empty
+        # regular file is kept with the notice; anything else is a failure.
+        for make, linked in (('empty', False), ('full', False), ('dir', False),
+                             ('dangling', False), ('dir', True)):
+            with self.subTest(make=make, linked=linked):
+                self.fresh()
+                slug = self.input(f'2026-01-01-{make}-{linked}', f'{make}{linked}')
+                vtt = self.path(slug, 'vtt')
+                last = ('exec /bin/ln "$@"' if linked
+                        else "echo 'ln: unrelated error' >&2; exit 1")
+                self.command('ln', f'''dest="${{@: -1}}"
+if [[ "$dest" == *.vtt ]]; then
+  case {make} in
+    empty) : > "$dest" ;;
+    full) printf hand > "$dest" ;;
+    dir) mkdir "$dest" ;;
+    dangling) /bin/ln -s "$FIXTURE_ROOT/nowhere" "$dest" ;;
+  esac
+  {last}
+fi
+exec /bin/ln "$@"''')
+                result = self.run_script('transcribe-pending.sh')
+                output = result.stdout + result.stderr
+                self.assertEqual(self.path(slug, 'txt').read_text(), self.TXT)
+                if make in ('empty', 'full'):
+                    self.assertEqual(result.returncode, 0, output)
+                    self.assertIn('kept the file saved meanwhile for vtt', output)
+                    self.assertEqual(self.EMPTY_NOTICE.format(slug, 'vtt') in output,
+                                     make == 'empty')
+                    self.assertEqual(vtt.read_bytes(), b'' if make == 'empty' else b'hand')
+                else:
+                    self.assertNotEqual(result.returncode, 0, output)
+                    self.assertIn(f'{slug}: saving TXT/VTT (could not add: vtt', output)
+                    self.assertNotIn('kept the file', output)
+                    if make == 'dir':
+                        self.assertTrue(vtt.is_dir())
+                        # A plain ln into a directory puts the link inside it.
+                        self.assertEqual([p.name for p in vtt.iterdir()],
+                                         ['out.vtt'] if linked else [])
+                    else:
+                        self.assertTrue(vtt.is_symlink())
+                self.assert_no_work_left()
+
+    def test_work_folder_swapped_mid_run_is_left_alone(self):
+        # Finding 5. While whisper runs, .work is moved aside and replaced
+        # by a symlink (to a folder holding a same-named folder, or not), or
+        # the attempt's folder itself is replaced. Main never removes
+        # anything under .work. 0e36835: rm -rf followed the new path, so
+        # the same-named folder behind the symlink was deleted, and nothing
+        # was reported. Now: nothing is removed, the run says so and fails.
+        for how in ('symlink', 'symlink-same-name', 'folder-replaced'):
+            with self.subTest(how=how):
+                self.fresh()
+                (self.root / 'target').mkdir()
+                (self.root / 'target' / 'hand.txt').write_bytes(self.HAND)
+                slug = self.input(f'2026-01-01-{how}', how)
+                self.saved(slug, txt=self.HAND)
+                self.command('whisper-cli', WHISPER_ARGS + f'''echo "WEBVTT" > "$output.vtt"
+echo "transcript" > "$output.txt"
+folder="$(dirname "$output")"; name="$(basename "$folder")"
+work="$(dirname "$folder")"
+case {how} in
+  symlink) /bin/mv "$work" "$FIXTURE_ROOT/moved"; /bin/ln -s "$FIXTURE_ROOT/target" "$work" ;;
+  symlink-same-name)
+    mkdir "$FIXTURE_ROOT/target/$name"; echo keep > "$FIXTURE_ROOT/target/$name/keep"
+    /bin/mv "$work" "$FIXTURE_ROOT/moved"; /bin/ln -s "$FIXTURE_ROOT/target" "$work" ;;
+  folder-replaced)
+    /bin/mv "$folder" "$work/moved.$name"; mkdir "$folder"; echo keep > "$folder/keep" ;;
+esac''')
+                result = self.run_script('transcribe-pending.sh')
+                output = result.stdout + result.stderr
+                self.assertNotEqual(result.returncode, 0, output)
+                self.assertIn('is no longer the work folder this run made', output)
+                self.assertIn(f'{slug}: work folder clean-up', output)
+                self.assertEqual(self.path(slug, 'txt').read_bytes(), self.HAND)
+                self.assertEqual((self.root / 'target' / 'hand.txt').read_bytes(), self.HAND)
+                if how == 'folder-replaced':
+                    work = self.transcripts / '.work'
+                    names = sorted(p.name for p in work.iterdir())
+                    self.assertEqual(len(names), 2)
+                    real = work / names[1]  # moved.<name>
+                    self.assertTrue(names[1].startswith('moved.'))
+                    self.assertEqual((work / names[0] / 'keep').read_text(), 'keep\n')
+                else:
+                    self.assertTrue((self.transcripts / '.work').is_symlink())
+                    [real] = list((self.root / 'moved').iterdir())
+                    if how == 'symlink-same-name':
+                        self.assertEqual((self.root / 'target' / real.name / 'keep').read_text(),
+                                         'keep\n')
+                # The attempt's real folder is intact, with what it wrote.
+                self.assertEqual(sorted(p.name for p in real.iterdir()),
+                                 ['audio.wav', 'out.txt', 'out.vtt'])
 
     def test_move_tool_is_never_used(self):
         # An earlier recheck's case: a copy-style mv that leaves a partial
