@@ -29,6 +29,8 @@ SPACE_RE = re.compile(r"^https://x\.com/i/spaces/([A-Za-z0-9]+)$")
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 SLUG_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 SHOW_TZ = ZoneInfo("America/New_York")
+LOCAL_REVIEW = "local-mix-review"
+LOCAL_OUTPUTS = ("space-only.wav", "improved.wav", "candidate.m4a")
 KIT_RE = re.compile(r"^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$")
 TIMING_RE = re.compile(
     r"^(?P<start>\d{2}:\d{2}:\d{2}\.\d{3})\s+-->\s+"
@@ -428,6 +430,7 @@ def write_upload_sheet(
     probe: dict[str, Any],
     audio_hash: str,
     transcript_method: str,
+    audio_edit: str = "ffmpeg stream copy (no re-encoding)",
 ) -> None:
     stream = audio_stream(probe)
     duration = media_duration(probe)
@@ -449,7 +452,7 @@ def write_upload_sheet(
         f"SHA-256: {audio_hash}\n\n"
         "EXACT EDITS:\n"
         f"Kept source audio from {manifest['cut_start_seconds']:.3f}s through "
-        f"{manifest['cut_end_seconds']:.3f}s using ffmpeg stream copy (no re-encoding).\n"
+        f"{manifest['cut_end_seconds']:.3f}s using {audio_edit}.\n"
         f"Rationale: {manifest['edit_rationale'].strip()}\n"
         f"Transcript method: {transcript_method}.\n",
         encoding="utf-8",
@@ -507,6 +510,56 @@ def recording_date(metadata: dict[str, Any]) -> Any:
     return metadata.get("upload_date")
 
 
+def use_live_backup(folder: Path, destination: Path, url: str, space_id: str) -> tuple[dict, dict]:
+    """Copy a finished capture into the checkpoint and preserve its part provenance."""
+    folder = folder.expanduser().resolve()
+    try:
+        status = json.loads((folder / "status.json").read_text(encoding="utf-8"))
+        if (
+            status["space_id"] != space_id or status["space_url"] != url
+            or status["final_state"] not in ("ended", "time_limit", "stopped", "failed")
+            or not status["actual_start_utc"]
+        ):
+            raise KitError("Backup must be a finished live capture for the selected Space")
+        metadata = {**status["yt_dlp"], "webpage_url": url}
+        metadata["release_timestamp"] = datetime.fromisoformat(status["actual_start_utc"]).timestamp()
+        parts = status["parts"]
+        if any(
+            part.get("filename") != f"part-{index:02d}.m4a"
+            for index, part in enumerate(parts, 1)
+        ):
+            raise KitError("Unexpected live backup part names")
+        usable = [part for part in parts if part.get("duration_seconds")]
+        if not usable:
+            raise KitError("Live backup has no playable parts")
+    except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
+        raise KitError(f"Invalid live backup status: {exc}") from exc
+
+    with tempfile.TemporaryDirectory(prefix="backup-", dir=destination.parent) as directory:
+        work = Path(directory)
+        for part in usable:
+            name = part["filename"]
+            try:
+                shutil.copyfile(folder / name, work / name)
+            except OSError as exc:
+                raise KitError(f"Cannot copy live backup part {name}: {exc}") from exc
+            part["sha256"] = sha256(work / name)
+        if len(usable) == 1:
+            (work / usable[0]["filename"]).rename(destination)
+        else:
+            listing = work / "parts.txt"
+            listing.write_text("".join(f"file {part['filename']}\n" for part in usable), encoding="utf-8")
+            run_command([
+                "ffmpeg", "-nostdin", "-v", "error", "-xerror", "-f", "concat",
+                "-i", str(listing), "-map", "0:a:0", "-c:a", "copy", "-movflags",
+                "+faststart", str(destination),
+            ], capture=True)
+    return metadata, {
+        "method": "live capture", "final_state": status["final_state"], "parts": parts,
+        "gaps": status.get("gaps", []), "errors": status.get("errors", []),
+    }
+
+
 def prepare(
     args: argparse.Namespace,
     *,
@@ -535,11 +588,17 @@ def prepare(
     checkpoint_root.chmod(0o700)
     stage = Path(tempfile.mkdtemp(prefix=f".{base}.work-", dir=checkpoint_root))
     try:
-        metadata = resolve_space(url)
-        validate_space_metadata(metadata, url, url_id, manifest)
-
         source = stage / "source.m4a"
-        download_source(url, source)
+        backup_path = getattr(args, "live_backup", None)
+        backup = {}
+        if backup_path:
+            metadata, capture_record = use_live_backup(backup_path, source, url, url_id)
+            backup["live_backup"] = capture_record
+        else:
+            metadata = resolve_space(url)
+        validate_space_metadata(metadata, url, url_id, manifest)
+        if not backup_path:
+            download_source(url, source)
 
         source_probe = probe_media(source)
         source_duration = media_duration(source_probe)
@@ -576,6 +635,7 @@ def prepare(
                 "duration_seconds": source_duration,
                 "probe": source_probe,
                 "yt_dlp": metadata,
+                **backup,
             },
             "draft": {
                 "filename": draft_vtt.name,
@@ -688,6 +748,137 @@ def read_checkpoint(
     return checkpoint, manifest, source, draft_vtt, source_probe
 
 
+def join_backup(args: argparse.Namespace) -> tuple[Path, list[str]]:
+    """Write the same joined audio that `prepare --live-backup` would use."""
+    match = SPACE_RE.match(args.space_url)
+    if not match:
+        raise KitError("Space URL must be https://x.com/i/spaces/<id>")
+    output = args.output.expanduser().resolve()
+    if output.suffix != ".m4a" or output.exists():
+        raise KitError("Output must be a new .m4a path")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    # Join inside a private temporary folder and rename only on success, so a
+    # failed join leaves nothing behind and never touches another file.
+    with tempfile.TemporaryDirectory(prefix=".join-backup-", dir=output.parent) as directory:
+        joined = Path(directory) / "joined.m4a"
+        _, record = use_live_backup(args.backup, joined, args.space_url, match.group(1))
+        if output.exists():
+            raise KitError("Output appeared while joining; not replacing it")
+        joined.rename(output)
+    return output, [part["filename"] for part in record["parts"] if part.get("duration_seconds")]
+
+
+def managed_checkpoint(path: Path, root: Path) -> Path:
+    checkpoint_dir = path.expanduser().resolve()
+    if checkpoint_dir.parent != root:
+        raise KitError(f"Checkpoint must be directly inside {root}")
+    if not KIT_RE.fullmatch(checkpoint_dir.name):
+        raise KitError("Checkpoint directory name must be <YYYY-MM-DD>-<slug>")
+    return checkpoint_dir
+
+
+def review_local(args: argparse.Namespace) -> tuple[Path, str]:
+    if __package__:
+        from .align_local_track import AlignmentError, align, mix
+    else:
+        from align_local_track import AlignmentError, align, mix
+
+    _, root = workflow_roots(None, None)
+    folder = managed_checkpoint(args.checkpoint, root)
+    require_dependencies(RESUME_TOOLS)
+    checkpoint, manifest, source, _, _ = read_checkpoint(folder)
+    backup = checkpoint["source"].get("live_backup")
+    if backup and len(backup["parts"]) > 1:
+        raise KitError("The mic mix requires a continuous Space timeline. Use the backup audio alone.")
+    review = folder / LOCAL_REVIEW
+    if review.exists():
+        raise KitError(f"Review already exists. Listen to the files in {review} or move that folder to regenerate.")
+    local = args.local_track.expanduser().resolve()
+    if not local.is_file():
+        raise KitError(f"Local track does not exist: {local}")
+    start, end = manifest["cut_start_seconds"], manifest["cut_end_seconds"]
+    with tempfile.TemporaryDirectory(prefix=".local-review-", dir=folder) as directory:
+        work = Path(directory)
+        stage = work / "preview"
+        stage.mkdir()
+        report_path = work / "alignment.json"
+        aligned = work / "aligned.flac"
+        candidate = stage / "candidate.m4a"
+        local_hash = sha256(local)
+        try:
+            alignment = align(source, local, aligned, report_path)
+            preview_length = min(75, end - start)
+            strongest = max(
+                (p for p in alignment["checkpoints"] if p["agrees"] and start <= p["space_seconds"] < end),
+                key=lambda p: p["correlation"], default=None,
+            )
+            if strongest is None:
+                raise KitError("Could not find matched mic speech inside the approved edit")
+            preview_start = max(start, min(strongest["space_seconds"] - 15, end - preview_length))
+            loudness = mix(source, aligned, work, candidate, start, end)
+        except AlignmentError as exc:
+            if report_path.is_file():
+                shutil.copyfile(report_path, folder / "local-alignment-attempt.json")
+            raise KitError(f"Local mix unavailable: {exc}. Resume without mix approval to use Space-only audio.") from exc
+        if sha256(local) != local_hash or sha256(source) != checkpoint["source"]["sha256"]:
+            raise KitError("A source track changed during local review preparation")
+        validate_final_probe(probe_media(candidate), end - start)
+        for track, offset, name in (
+            (source, preview_start, "space-only.wav"),
+            (candidate, preview_start - start, "improved.wav"),
+        ):
+            run_command([
+                "ffmpeg", "-nostdin", "-v", "error", "-xerror", "-ss", f"{offset:.6f}",
+                "-i", str(track), "-map", "0:a:0",
+                "-af", f"aresample=48000,apad,atrim=end_sample={round(preview_length * 48000)}",
+                "-c:a", "pcm_s16le", str(stage / name),
+            ], capture=True)
+        record = {
+            "source_sha256": checkpoint["source"]["sha256"],
+            "manifest_sha256": checkpoint["manifest_sha256"],
+            "local_track_sha256": local_hash, "alignment": alignment, "loudness": loudness,
+            "preview_source_start_seconds": preview_start, "preview_duration_seconds": preview_length,
+            "files": {name: sha256(stage / name) for name in LOCAL_OUTPUTS},
+        }
+        record_path = stage / "REVIEW.json"
+        record_path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+        token = sha256(record_path)
+        stage.rename(review)
+    return review, token
+
+
+def approved_mix(folder: Path, checkpoint: dict, token: str, destination: Path) -> dict:
+    review = folder / LOCAL_REVIEW
+    record_path = review / "REVIEW.json"
+    try:
+        payload = record_path.read_bytes()
+        if hashlib.sha256(payload).hexdigest() != token:
+            raise KitError("Local mix approval must match the exact A/B review token")
+        record = json.loads(payload)
+        if (
+            record["source_sha256"] != checkpoint["source"]["sha256"]
+            or record["manifest_sha256"] != checkpoint["manifest_sha256"]
+            or record["alignment"]["verdict"] != "accepted"
+        ):
+            raise KitError("Local mix review does not match this checkpoint")
+        for name in LOCAL_OUTPUTS:
+            if sha256(review / name) != record["files"][name]:
+                raise KitError(f"Local mix file changed since review: {name}")
+        shutil.copyfile(review / "candidate.m4a", destination)
+        if sha256(destination) != record["files"]["candidate.m4a"]:
+            raise KitError("Candidate changed during finalization")
+    except (OSError, ValueError, TypeError, KeyError) as exc:
+        raise KitError(f"Invalid or missing local mix review: {exc}") from exc
+    return {**record, "approved_review_sha256": token}
+
+
+def verify_existing_mix(folder: Path, token: str | None) -> None:
+    if token:
+        evidence = json.loads((folder / "SOURCE-EVIDENCE.json").read_text(encoding="utf-8"))
+        if evidence.get("local_mix", {}).get("approved_review_sha256") != token:
+            raise KitError("Existing kit does not match the requested local mix approval")
+
+
 def resume(
     args: argparse.Namespace,
     *,
@@ -697,16 +888,14 @@ def resume(
     if not args.attest_cleanup:
         raise KitError("Resume requires --attest-cleanup after audio/VTT review")
     output_root, checkpoint_root = workflow_roots(output_root, checkpoint_root)
-    checkpoint_dir = args.checkpoint.expanduser().resolve()
-    if checkpoint_dir.parent != checkpoint_root:
-        raise KitError(f"Checkpoint must be directly inside {checkpoint_root}")
-    if not KIT_RE.fullmatch(checkpoint_dir.name):
-        raise KitError("Checkpoint directory name must be <YYYY-MM-DD>-<slug>")
+    checkpoint_dir = managed_checkpoint(args.checkpoint, checkpoint_root)
+    token = getattr(args, "approve_local_mix", None)
     final_dir = output_root / checkpoint_dir.name
 
     if not checkpoint_dir.is_dir():
         if final_dir.is_dir():
             validate_kit(final_dir)
+            verify_existing_mix(final_dir, token)
             return final_dir
         raise KitError(f"Checkpoint directory does not exist: {checkpoint_dir}")
 
@@ -720,6 +909,7 @@ def resume(
             for field in ("space_url", "space_id", "sha256")
         ):
             raise KitError("Existing final kit does not match checkpoint provenance")
+        verify_existing_mix(final_dir, token)
         shutil.rmtree(checkpoint_dir)
         return final_dir
     output_root.mkdir(parents=True, exist_ok=True)
@@ -733,12 +923,22 @@ def resume(
         cut_start = manifest["cut_start_seconds"]
         cut_end = manifest["cut_end_seconds"]
         cue_count = clean_transcript(draft_vtt, final_vtt, final_txt, cut_start, cut_end)
-        trim_audio(source, final_audio, cut_start, cut_end)
+        local_mix = {}
+        audio_edit = "ffmpeg stream copy (no re-encoding)"
+        edit_method = "ffmpeg input seek and stream copy; no audio re-encoding"
+        if token:
+            local_mix["local_mix"] = approved_mix(checkpoint_dir, checkpoint, token, final_audio)
+            audio_edit = "the approved aligned local-mic mix"
+            edit_method = "sample-aligned local mic, sidechain ducking, source-matched loudness, AAC encoding"
+        else:
+            trim_audio(source, final_audio, cut_start, cut_end)
         final_probe = probe_media(final_audio)
         validate_final_probe(final_probe, cut_end - cut_start)
 
-        url = checkpoint["source"]["space_url"]
-        url_id = checkpoint["source"]["space_id"]
+        source_record = checkpoint["source"]
+        url = source_record["space_url"]
+        url_id = source_record["space_id"]
+        backup_evidence = {"live_backup": source_record["live_backup"]} if "live_backup" in source_record else {}
         audio_hash = sha256(final_audio)
         transcript_method = (
             "operator-reviewed the source-bound Whisper VTT for demonstrated hallucinations, "
@@ -755,7 +955,9 @@ def resume(
                 "byte_count": source.stat().st_size,
                 "sha256": checkpoint["source"]["sha256"],
                 "probe": source_probe,
+                **backup_evidence,
             },
+            **local_mix,
             "selection_evidence": manifest["selection_evidence"],
             "ruled_out_candidates": manifest["ruled_out_candidates"],
             "transcript_cleanup": {
@@ -767,7 +969,7 @@ def resume(
                 "start_seconds": cut_start,
                 "end_seconds": cut_end,
                 "rationale": manifest["edit_rationale"].strip(),
-                "method": "ffmpeg input seek and stream copy; no audio re-encoding",
+                "method": edit_method,
             },
             "final": {
                 "filename": audio_name,
@@ -799,6 +1001,7 @@ def resume(
             final_probe,
             audio_hash,
             transcript_method,
+            audio_edit,
         )
         checksum_files = sorted(
             path for path in stage.iterdir() if path.is_file() and path.name != "SHA256SUMS"
@@ -916,6 +1119,20 @@ def validate_kit(
         raise KitError("Audio byte count does not match SOURCE-EVIDENCE.json")
     if sha256(audio) != recorded_sha256:
         raise KitError("Audio SHA-256 does not match SOURCE-EVIDENCE.json")
+    if "local_mix" in evidence:
+        mix_record = evidence["local_mix"]
+        if (
+            not isinstance(mix_record, dict)
+            or mix_record.get("source_sha256") != source_record.get("sha256")
+            or mix_record.get("manifest_sha256") != sha256(kit_dir / "MANIFEST.json")
+            or not isinstance(mix_record.get("files"), dict)
+            or mix_record["files"].get("candidate.m4a") != recorded_sha256
+            or not re.fullmatch(r"[0-9a-f]{64}", str(mix_record.get("local_track_sha256", "")))
+            or not re.fullmatch(r"[0-9a-f]{64}", str(mix_record.get("approved_review_sha256", "")))
+            or not isinstance(mix_record.get("alignment"), dict)
+            or mix_record["alignment"].get("verdict") != "accepted"
+        ):
+            raise KitError("Local mix evidence does not match approved kit audio")
     run_command(
         [
             "ffmpeg",
@@ -982,6 +1199,19 @@ def parser() -> argparse.ArgumentParser:
     prepare_parser.add_argument("space_url", help="verified canonical X Space URL")
     prepare_parser.add_argument("--manifest", required=True, type=Path, help="editor-approved JSON manifest")
 
+    prepare_parser.add_argument("--live-backup", type=Path, help="finished live capture folder in lieu of replay")
+
+    join_parser = subparsers.add_parser(
+        "join-backup", help="write a finished live capture's playable parts as one file, as prepare --live-backup does",
+    )
+    join_parser.add_argument("backup", type=Path)
+    join_parser.add_argument("space_url")
+    join_parser.add_argument("output", type=Path)
+
+    review_parser = subparsers.add_parser("review-local", help="prepare a local mic A/B for listening approval")
+    review_parser.add_argument("checkpoint", type=Path)
+    review_parser.add_argument("--local-track", type=Path, required=True)
+
     resume_parser = subparsers.add_parser("resume", help="build a kit from a reviewed checkpoint")
     resume_parser.add_argument("checkpoint", type=Path)
     resume_parser.add_argument(
@@ -990,6 +1220,9 @@ def parser() -> argparse.ArgumentParser:
         required=True,
         help="attest that draft.vtt was reviewed against source.m4a",
     )
+
+    resume_parser.add_argument("--approve-local-mix", metavar="SHA256",
+                               help="approve the exact review token after listening to both clips")
 
     validate_parser = subparsers.add_parser("validate", help="validate an existing upload kit")
     validate_parser.add_argument("kit_dir", type=Path)
@@ -1003,6 +1236,14 @@ def main(argv: list[str] | None = None) -> int:
             result = prepare(args)
             print(f"Draft checkpoint ready: {result}")
             print((result / "NEXT-STEPS.txt").read_text(encoding="utf-8"), end="")
+        elif args.command == "join-backup":
+            output, used = join_backup(args)
+            print(f"Joined {', '.join(used)} into {output}")
+        elif args.command == "review-local":
+            review, token = review_local(args)
+            print(f"Listen to {review / 'space-only.wav'} and {review / 'improved.wav'}.")
+            print("After approval, append this to the checkpoint's resume command:")
+            print(f"--approve-local-mix {token}")
         elif args.command == "resume":
             result = resume(args)
             print(f"Prepared and validated: {result}")
