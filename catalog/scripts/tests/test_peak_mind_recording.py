@@ -1,5 +1,7 @@
 import argparse
 import json
+import os
+import signal
 import sys
 import tempfile
 import time
@@ -139,114 +141,37 @@ class CaptureTests(unittest.TestCase):
         self.assertEqual(self.run_capture(), 1)
         self.assertEqual(self.status()["final_state"], "ended_no_audio")
 
-    def test_launchd_run_removes_its_own_job_when_finished(self):
-        # launchctl submit restarts a job on every exit; only a crash should rely on that.
-        self.sequence("is_live", "was_live")
-        self.drop = False
-        label = f"com.peakmind.live.{SPACE_ID}"
-        with mock.patch.object(capture, "record_part", side_effect=self.record_fixture), \
-                mock.patch.object(capture, "retire_job") as retire, \
-                mock.patch.object(capture.signal, "signal"):
-            self.assertEqual(capture.main([
-                URL, "--out-root", str(self.root), "--yt-dlp", str(self.fake),
-                "--poll-seconds", "0.01", "--launchd-label", label,
-            ]), 0)
-        retire.assert_called_once_with(label)
-        self.assertEqual(self.status()["final_state"], "ended")
-
-    def test_launchd_run_removes_its_own_job_after_a_refusal(self):
-        self.sequence("is_live", host="SomeoneElse")
-        with mock.patch.object(capture, "retire_job") as retire:
-            self.assertEqual(capture.main([
-                URL, "--out-root", str(self.root), "--yt-dlp", str(self.fake),
-                "--launchd-label", f"com.peakmind.live.{SPACE_ID}",
-            ]), 1)
-        retire.assert_called_once()
-
-    def test_detach_submits_a_job_that_removes_itself(self):
+    def test_detach_starts_the_capture_without_detach_and_returns(self):
         self.sequence("is_upcoming", released=time.time() + 600)
-        real_run = capture.subprocess.run
-        submitted = []
-
-        def run(command, *args, **kwargs):
-            if command[0] == "/bin/launchctl":
-                submitted.append(command)
-                return capture.subprocess.CompletedProcess(command, 0)
-            return real_run(command, *args, **kwargs)
-
-        with mock.patch.object(capture.subprocess, "run", side_effect=run):
+        with mock.patch.object(capture, "start_detached", return_value=4242) as start, mock.patch("sys.stdout"):
             self.assertEqual(capture.main([
                 URL, "--out-root", str(self.root), "--yt-dlp", str(self.fake), "--detach",
             ]), 0)
-        self.assertEqual(len(submitted), 1)
-        command = submitted[0]
-        label = f"com.peakmind.live.{SPACE_ID}"
-        self.assertEqual(command[command.index("-l") + 1], label)
-        self.assertEqual(command[command.index("--launchd-label") + 1], label)
-        deadline = float(command[command.index("--job-deadline") + 1])
-        self.assertGreater(deadline, time.time() + 600 + 7200 + 6 * 3600)
+        command, log = start.call_args.args
+        self.assertNotIn("--detach", command)
+        self.assertEqual(command[command.index("--out-root") + 1], str(self.root))
+        self.assertEqual(log.name, "capture.log")
+        self.assertTrue(self.status()["scheduled_start_utc"])
 
-    def test_launchd_run_keeps_the_active_job_when_the_lock_is_held(self):
-        # A second invocation must not remove the job that is recording.
+    def test_detached_process_runs_in_its_own_session(self):
+        # A new session is what lets the capture outlive the thread that started it.
+        log = self.root / "detached.log"
+        pid = capture.start_detached([sys.executable, "-c", "import time; time.sleep(30)"], log)
+        try:
+            self.assertNotEqual(os.getsid(pid), os.getsid(0))
+            self.assertEqual(os.getsid(pid), pid)
+        finally:
+            os.kill(pid, signal.SIGTERM)
+            os.waitpid(pid, 0)
+
+    def test_detach_refuses_while_a_capture_holds_the_lock(self):
         self.sequence("is_live")
-        with capture.space_lock(self.root, SPACE_ID), mock.patch.object(capture, "retire_job") as retire:
+        with capture.space_lock(self.root, SPACE_ID), \
+                mock.patch.object(capture.subprocess, "Popen") as popen:
             self.assertEqual(capture.main([
-                URL, "--out-root", str(self.root), "--yt-dlp", str(self.fake),
-                "--launchd-label", f"com.peakmind.live.{SPACE_ID}",
+                URL, "--out-root", str(self.root), "--yt-dlp", str(self.fake), "--detach",
             ]), 1)
-        retire.assert_not_called()
-
-    def test_unexpected_crash_leaves_the_job_for_launchd_to_restart(self):
-        self.sequence("is_live")
-        with mock.patch.object(capture, "capture", side_effect=RuntimeError("boom")), \
-                mock.patch.object(capture, "retire_job") as retire:
-            with self.assertRaises(RuntimeError):
-                capture.main([
-                    URL, "--out-root", str(self.root), "--yt-dlp", str(self.fake),
-                    "--launchd-label", f"com.peakmind.live.{SPACE_ID}",
-                ])
-        retire.assert_not_called()
-
-    def test_restart_after_the_job_deadline_keeps_saved_parts_and_retires(self):
-        # A crash that repeats on every start stops at the deadline, and what was
-        # saved stays usable as a backup.
-        self.sequence("is_live")
-        folder = self.root / f"2026-12-02-{SPACE_ID}"
-        folder.mkdir()
-        aligner.ffmpeg("-v", "error", "-f", "lavfi", "-i", "sine=duration=0.5", "-c:a", "aac", str(folder / "part-01.m4a"))
-        status = {
-            "space_id": SPACE_ID, "space_url": URL, "title": "t", "host": "McCarthy_JT",
-            "scheduled_start_utc": None, "actual_start_utc": capture.utc(time.time() - 600),
-            "parts": [{"filename": "part-01.m4a", "started_utc": capture.utc(), "ended_utc": None,
-                       "duration_seconds": 0.5}],
-            "gaps": [], "errors": [], "state": "is_live", "final_state": None,
-            "yt_dlp": {"id": SPACE_ID, "title": "t", "uploader": "JT", "uploader_id": "McCarthy_JT",
-                       "release_timestamp": time.time() - 600, "upload_date": "20261202"},
-        }
-        capture.save(folder, status)
-        with mock.patch.object(capture, "retire_job") as retire:
-            self.assertEqual(capture.main([
-                URL, "--out-root", str(self.root), "--yt-dlp", str(self.fake),
-                "--launchd-label", f"com.peakmind.live.{SPACE_ID}", "--job-deadline", str(time.time() - 1),
-            ]), 1)
-        retire.assert_called_once()
-        self.assertEqual(json.loads((folder / "status.json").read_text())["final_state"], "failed")
-        kit.use_live_backup(folder, self.root / "kept.m4a", URL, SPACE_ID)
-        self.assertAlmostEqual(capture.probe_duration(self.root / "kept.m4a"), 0.5, delta=0.05)
-
-    def test_launchd_run_removes_its_job_after_an_error_before_the_lock(self):
-        blocker = self.root / "not-a-folder"
-        blocker.write_text("x")
-        with mock.patch.object(capture, "retire_job") as retire:
-            self.assertEqual(capture.main([
-                URL, "--out-root", str(blocker / "out"), "--yt-dlp", str(self.fake),
-                "--launchd-label", f"com.peakmind.live.{SPACE_ID}",
-            ]), 1)
-        retire.assert_called_once()
-
-    def test_launchd_label_must_match_the_space(self):
-        with self.assertRaises(SystemExit):
-            capture.main([URL, "--launchd-label", "com.peakmind.live.SomethingElse"])
+        popen.assert_not_called()
 
 
 class AlignmentTests(unittest.TestCase):

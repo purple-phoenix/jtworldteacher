@@ -757,15 +757,14 @@ def join_backup(args: argparse.Namespace) -> tuple[Path, list[str]]:
     if output.suffix != ".m4a" or output.exists():
         raise KitError("Output must be a new .m4a path")
     output.parent.mkdir(parents=True, exist_ok=True)
-    # Join into a hidden file and rename only on success, so a failed join never
-    # leaves a partial file that blocks the retry.
-    partial = output.with_name(f".{output.stem}.partial.m4a")
-    partial.unlink(missing_ok=True)
-    try:
-        _, record = use_live_backup(args.backup, partial, args.space_url, match.group(1))
-        partial.rename(output)
-    finally:
-        partial.unlink(missing_ok=True)
+    # Join inside a private temporary folder and rename only on success, so a
+    # failed join leaves nothing behind and never touches another file.
+    with tempfile.TemporaryDirectory(prefix=".join-backup-", dir=output.parent) as directory:
+        joined = Path(directory) / "joined.m4a"
+        _, record = use_live_backup(args.backup, joined, args.space_url, match.group(1))
+        if output.exists():
+            raise KitError("Output appeared while joining; not replacing it")
+        joined.rename(output)
     return output, [part["filename"] for part in record["parts"] if part.get("duration_seconds")]
 
 
