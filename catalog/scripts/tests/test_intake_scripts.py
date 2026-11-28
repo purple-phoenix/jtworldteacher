@@ -56,27 +56,19 @@ class IntakeTests(unittest.TestCase):
         self.audio = self.catalog / 'spaces/audio'
         self.transcripts = self.catalog / 'spaces/transcripts'
         self.posts = self.catalog / 'posts'
-        self.episodes = self.root / 'site/src/content/episodes'
         self.bin = self.root / 'bin'
         for folder in (self.scripts, self.audio, self.transcripts, self.posts,
-                       self.episodes, self.bin):
+                       self.bin):
             folder.mkdir(parents=True)
-        for name in ('transcribe-pending.sh', 'generate-episode-pages.sh', 'parallel-pipeline.sh'):
-            text = (SOURCE / name).read_text()
-            # Base script has no tool-path hook. Only adapt that hard-coded PATH
-            # in scratch copies so base regressions exercise identity, not tools.
-            text = text.replace('PATH=/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin',
-                                'PATH="$EPISODE_TOOL_PATH"')
-            (self.scripts / name).write_text(text)
+        for name in ('transcribe-pending.sh', 'parallel-pipeline.sh'):
+            (self.scripts / name).write_text((SOURCE / name).read_text())
         self.env = dict(os.environ, HOME=str(self.root),
                         PATH=f'{self.bin}:' + os.environ['PATH'],
-                        EPISODE_TOOL_PATH=f'{self.bin}:' + os.environ['PATH'],
                         FIXTURE_ROOT=str(self.root), MODE='good', SIG='TERM')
         model = self.root / '.whisper-models/ggml-large-v3-turbo.bin'
         model.parent.mkdir()
         model.write_text('fake model')
         self.env['WHISPER_MODEL'] = str(model)
-        self.command('ffprobe', 'echo 120.0')
         self.command('ffmpeg', FFMPEG)
         self.command('whisper-cli', WHISPER)
         self.command('sleep', '''count=0
@@ -90,9 +82,6 @@ if (( count >= 3 )); then touch "$FIXTURE_ROOT/catalog/spaces/audio/.stop-transc
         target = (directory or self.bin) / name
         target.write_text('#!/usr/bin/env bash\nset -eu\n' + body + '\n')
         target.chmod(0o755)
-
-    def episode(self, slug, identity):
-        (self.episodes / f'{slug}.md').write_text(f'---\nspaceId: "{identity}"\n---\nHandwritten\n')
 
     def input(self, slug='2026-01-01-first', identity='first'):
         audio = self.audio / f'{slug}.m4a'
@@ -123,44 +112,9 @@ if (( count >= 3 )); then touch "$FIXTURE_ROOT/catalog/spaces/audio/.stop-transc
         log = self.root / 'attempts'
         return log.read_text().splitlines().count(name) if log.exists() else 0
 
-    # --- Episode pages ------------------------------------------------------
-
-    def test_two_spaces_same_day(self):
-        self.input()
-        self.input('2026-01-01-second', 'second')
-        result = self.run_script('generate-episode-pages.sh')
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(len(list(self.episodes.glob('*.md'))), 2)
-
-    def test_renamed_page_matched_by_space_id(self):
-        self.input()
-        self.episode('2025-12-31-cleaner-name', 'first')
-        result = self.run_script('generate-episode-pages.sh')
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(len(list(self.episodes.glob('*.md'))), 1)
-
-    def test_exact_filename_preserved(self):
-        slug = self.input()
-        self.episode(slug, 'legacy')
-        before = (self.episodes / f'{slug}.md').read_bytes()
-        result = self.run_script('generate-episode-pages.sh')
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual((self.episodes / f'{slug}.md').read_bytes(), before)
-
-    def test_empty_audio_directory(self):
-        result = self.run_script('generate-episode-pages.sh')
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn('created: 0', result.stdout)
-
-    # The Space ID is read from the YAML frontmatter at the top of a page or
-    # catalog post (bare, 'single' or "double" quoted; the subset listed
-    # under Limits in catalog/WORKFLOW.md), not from the body. Each test says
-    # what main (which matches by date prefix only) and 0e36835 (which read
-    # double-quoted IDs from anywhere in the file) did.
-
     def fresh(self):
         """Empty every fixture folder, so each subtest starts alone."""
-        for folder in (self.audio, self.posts, self.episodes, self.transcripts):
+        for folder in (self.audio, self.posts, self.transcripts):
             for path in folder.iterdir():
                 if path.is_dir() and not path.is_symlink():
                     subprocess.run(['rm', '-rf', str(path)], check=True)
@@ -168,184 +122,6 @@ if (( count >= 3 )); then touch "$FIXTURE_ROOT/catalog/spaces/audio/.stop-transc
                     path.unlink()
         for name in ('moved', 'target'):
             subprocess.run(['rm', '-rf', str(self.root / name)], check=True)
-
-    def page(self, slug, text):
-        (self.episodes / f'{slug}.md').write_text(text)
-
-    def pages(self):
-        return sorted(p.stem for p in self.episodes.glob('*.md'))
-
-    def generate(self):
-        result = self.run_script('generate-episode-pages.sh')
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        return result
-
-    def test_renamed_same_day_page_with_single_quoted_id_is_kept(self):
-        # Recheck fixture 1. Main: keeps the one page (same date). 0e36835:
-        # read 'first' with its quotes and made a duplicate. Now: one page.
-        self.input()
-        self.page('2026-01-01-cleaner-name', "---\nspaceId: 'first'\n---\nHandwritten\n")
-        self.generate()
-        self.assertEqual(self.pages(), ['2026-01-01-cleaner-name'])
-
-    def test_id_in_page_body_is_not_read(self):
-        # Recheck fixture 2. Main: creates the page. 0e36835: matched the
-        # fenced example in the body and skipped the episode. Now: created.
-        slug = self.input()
-        self.page('2025-06-01-how-to', '---\ntitle: "How to"\n---\nExample:\n\n'
-                  '```yaml\nspaceId: "first"\n```\n\nspaceId: first\n')
-        result = self.generate()
-        self.assertIn('created: 1', result.stdout)
-        self.assertEqual(self.pages(), ['2025-06-01-how-to', slug])
-
-    def test_id_quoting_spaces_and_comment(self):
-        # Main: a different-date page is never matched, so it made a
-        # duplicate every time. 0e36835: matched only "first" and bare first
-        # with nothing after them. Now: each spelling listed is this Space.
-        for line in ('spaceId: first', 'spaceId: first   ', 'spaceId:first # note',
-                     "spaceId: 'first'", "spaceId:   'first'   # note",
-                     'spaceId: "first"', 'spaceId: "first"   ', 'spaceId: "first" # note',
-                     'spaceId : "first"'):
-            with self.subTest(line=line):
-                self.fresh()
-                self.input()
-                self.page('2025-12-31-renamed', f'---\ntitle: "T"\n{line}\n---\nBody\n')
-                self.generate()
-                self.assertEqual(self.pages(), ['2025-12-31-renamed'])
-
-    def test_quoted_stub_id_matches_and_is_written_clean(self):
-        # The catalog post's space_id is read the same way. Main and
-        # 0e36835 kept the quotes ("'first'"), so no page matched and the
-        # new page said spaceId: "'first'". Now: matched; a new page gets
-        # the bare ID.
-        slug = self.input()
-        stub = self.posts / f'{slug}-space.md'
-        stub.write_text(stub.read_text().replace('space_id: "first"', "space_id: 'first'  # x"))
-        self.episode('2025-12-31-renamed', 'first')
-        self.generate()
-        self.assertEqual(self.pages(), ['2025-12-31-renamed'])
-        (self.episodes / '2025-12-31-renamed.md').unlink()
-        self.generate()
-        self.assertIn('spaceId: "first"\n', (self.episodes / f'{slug}.md').read_text())
-
-    def test_page_without_frontmatter_has_no_id(self):
-        # A different-date page with an ID-like first line but no ---
-        # block. Main: creates the page. 0e36835: matched it and skipped.
-        # Now: created.
-        slug = self.input()
-        self.page('2025-06-01-notes', 'spaceId: "first"\nNotes\n')
-        self.generate()
-        self.assertEqual(self.pages(), ['2025-06-01-notes', slug])
-
-    def test_same_day_page_without_readable_id_is_kept(self):
-        # A same-date page whose ID cannot be read (no frontmatter, or not
-        # at the top, or no ID) might be this Space. Main: keeps it, makes
-        # nothing. 0e36835: made a duplicate. Now: as main.
-        for text in ('Notes only\n', 'spaceId: "first"\n',
-                     '\n---\nspaceId: "first"\n---\n', '---\ntitle: "T"\n---\n',
-                     '---\nspaceId: "first"\n'):
-            with self.subTest(text=text):
-                self.fresh()
-                self.input()
-                self.page('2026-01-01-handwritten', text)
-                self.generate()
-                self.assertEqual(self.pages(), ['2026-01-01-handwritten'])
-
-    def test_frontmatter_not_at_top_is_not_read(self):
-        # Frontmatter after a blank line or text is not frontmatter, so
-        # the page has no ID. Main: creates the page (different date).
-        # 0e36835: matched and skipped. Now: created.
-        for text in ('\n---\nspaceId: "first"\n---\n',
-                     'Intro\n---\nspaceId: "first"\n---\n'):
-            with self.subTest(text=text):
-                self.fresh()
-                slug = self.input()
-                self.page('2025-06-01-other', text)
-                self.generate()
-                self.assertEqual(self.pages(), ['2025-06-01-other', slug])
-
-    def test_same_day_page_for_another_space_gets_a_sibling(self):
-        # A same-day page with a different spaceId and no spaceUrl or
-        # audioUrl. Main: any same-date page blocks, so the second Space
-        # gets no page. Now (as 0e36835 and b47ea70): the readable ID is
-        # the only evidence and it names another Space, so a sibling is
-        # made. Real pages carry audioUrl (the site schema requires it), so
-        # this case does not arise on a page the site can build.
-        slug = self.input()
-        self.page('2026-01-01-other-space', "---\nspaceId: 'other' # hand\n---\n")
-        self.generate()
-        self.assertEqual(self.pages(), sorted(['2026-01-01-other-space', slug]))
-
-    def test_mistyped_id_with_this_recordings_url_is_kept(self):
-        # Recheck fixture: a renamed same-day page whose spaceId is
-        # mistyped (firts) while its spaceUrl, or its audioUrl, still points
-        # at this recording. Main: keeps the one page (same date). b47ea70:
-        # made a second page for the same recording. Now: kept, with a
-        # notice naming the page.
-        audio = 'https://media.jtworldteacher.com/episodes/2026-01-01-first.m4a'
-        for urls in ('spaceUrl: "https://x.com/i/spaces/first"',
-                     "spaceUrl: https://x.com/i/spaces/first/?s=20",
-                     f'audioUrl: "{audio}"',
-                     f'audioUrl: "{audio}"\nspaceUrl: "https://x.com/i/spaces/other"'):
-            with self.subTest(urls=urls):
-                self.fresh()
-                self.input()
-                text = f'---\ntitle: "Mine"\nspaceId: "firts"\n{urls}\n---\nMy notes\n'
-                self.page('2026-01-01-cleaner-name', text)
-                result = self.generate()
-                self.assertEqual(self.pages(), ['2026-01-01-cleaner-name'])
-                self.assertEqual((self.episodes / '2026-01-01-cleaner-name.md').read_text(), text)
-                self.assertIn('2026-01-01-cleaner-name.md is this recording', result.stderr)
-                self.assertIn('"firts"', result.stderr)
-
-    def test_same_day_space_with_other_urls_gets_a_sibling(self):
-        # A genuinely different Space on the same day: different spaceId,
-        # spaceUrl and audioUrl. Main: no page for the second Space. Now
-        # (as b47ea70): two pages, no notice.
-        slug = self.input()
-        self.page('2026-01-01-other-space',
-                  '---\nspaceId: "other"\nspaceUrl: "https://x.com/i/spaces/other"\n'
-                  'audioUrl: "https://media.jtworldteacher.com/episodes/2026-01-01-other-space.m4a"\n---\n')
-        result = self.generate()
-        self.assertEqual(self.pages(), sorted(['2026-01-01-other-space', slug]))
-        self.assertNotIn('NOTICE', result.stderr)
-
-    def test_unusable_entry_at_page_name_fails_that_episode_only(self):
-        # Something that is not a regular file sits at the exact page name
-        # of the first episode; two later episodes must still get pages.
-        # Main: treats the name as taken (date glob), skips it, exit 0.
-        # b47ea70: a directory stopped the run at "Is a directory" (exit 1,
-        # later pages missing); a dangling symlink was written through,
-        # creating its target; a FIFO blocked the run. Now: that episode is
-        # reported, nothing is written there or through it, later episodes
-        # are made, exit 1.
-        def directory(path):
-            path.mkdir()
-            (path / 'inside').write_text('kept')
-        def dangling(path):
-            path.symlink_to(self.root / 'target')
-        def to_file(path):
-            (self.root / 'moved').write_text('real page')
-            path.symlink_to(self.root / 'moved')
-        for name, make in (('directory', directory), ('dangling symlink', dangling),
-                           ('symlink to a file', to_file), ('fifo', os.mkfifo)):
-            with self.subTest(entry=name):
-                self.fresh()
-                first = self.input()
-                later = [self.input('2026-01-02-second', 'second'),
-                         self.input('2026-01-03-third', 'third')]
-                make(self.episodes / f'{first}.md')
-                result = self.run_script('generate-episode-pages.sh')
-                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
-                self.assertIn(f'{first}: {first}.md exists but is not a regular file', result.stderr)
-                self.assertIn('created: 2', result.stdout)
-                for slug in later:
-                    self.assertTrue((self.episodes / f'{slug}.md').is_file())
-                self.assertFalse((self.root / 'target').exists())
-                if name == 'directory':
-                    self.assertEqual(os.listdir(self.episodes / f'{first}.md'), ['inside'])
-                if name == 'symlink to a file':
-                    self.assertEqual((self.root / 'moved').read_text(), 'real page')
 
     # --- Failure reporting --------------------------------------------------
 

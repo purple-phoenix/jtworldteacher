@@ -201,58 +201,19 @@ directory, a symlink (to a file or dangling) or a FIFO; `.work` or the
 attempt's folder swapped while whisper runs; and hand-made entries and a
 killed run's folder in `.work`.
 
-#### Episode pages
-
-`bash catalog/scripts/generate-episode-pages.sh` makes a stub page for each
-audio file that has a catalog post and no page yet. For each episode it
-checks, in this order:
-
-1. The page's own name, `site/src/content/episodes/<slug>.md`. A regular
-   file there is kept and the episode is skipped. Anything else there (a
-   directory, a symlink of any kind, a FIFO) is reported as a failure for
-   that episode: nothing is written for it, the other episodes go on, and
-   the run exits 1 at the end.
-2. The other pages. A page whose `spaceId` equals the catalog post's
-   `space_id` is kept and the episode is skipped. So is a same-day page
-   (same `YYYY-MM-DD-` prefix) with no readable `spaceId`, as before. A
-   same-day page with a different `spaceId` is also kept when its
-   `spaceUrl` ends in this Space's ID or its `audioUrl` is this episode's
-   audio URL; the run prints a `NOTICE` naming the page so its `spaceId` can
-   be corrected. A same-day page with a different `spaceId` and neither URL
-   pointing here is taken to be another Space, so this episode gets its own
-   page. If the catalog post has no `space_id`, any same-day page counts as
-   this episode's.
-
-New pages are written with `draft: false`, as before. `spaceId`, `spaceUrl`,
-`audioUrl` and `space_id` are read from the YAML frontmatter only.
-
 #### Limits
 
-- The frontmatter reader handles a subset of YAML: `key: value`,
-  `key: 'value'` and `key: "value"`, with spaces around the value and a
-  trailing `# comment`, between a first line of `---` and the next line of
-  `---`. It does not handle escapes inside double quotes, a doubled
-  apostrophe (`'it''s'`), quoted keys, block values (`|`, `>` or a value on
-  the following lines), a `---` line with spaces around it, or a byte-order
-  mark; with duplicate keys the first one counts. A value it cannot read
-  counts as missing.
-- The page title and the Space URL written into a new page (`space_title`,
-  `space_url`) still come from the older reader: the first line anywhere in
-  the catalog post that starts with the key, with one pair of double quotes
-  removed (single quotes are kept).
 - Each check is made at one moment. Something else changing a path between
-  a check and the write, link or removal that follows (a page made at the
-  same name while the generator runs, a work folder swapped after the
-  clean-up check) is not covered.
+  a check and the link or removal that follows (for example a work folder
+  swapped after the clean-up check) is not covered.
 - If a directory appears at a final transcript name while the run is
   linking, `ln` puts a stray file inside that directory and the run fails.
 - A run that fails or is stopped between its two links can leave one new
   file of the pair; the next run adds the other.
 - An empty transcript file is kept; delete it to have it made again.
 
-For isolated tooling, `WHISPER_MODEL` overrides the usual model file and
-`EPISODE_TOOL_PATH` overrides the generator's default tool search path.
-Normal runs keep their existing defaults. The hermetic tests require Python
+For isolated tooling, `WHISPER_MODEL` overrides the usual model file.
+Normal runs keep the existing default. The hermetic tests require Python
 3.10 or newer and use fake tools, audio, and a model placeholder:
 
 ```bash
