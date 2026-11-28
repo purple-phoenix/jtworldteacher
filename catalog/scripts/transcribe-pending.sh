@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
-# Transcribe every audio file in catalog/spaces/audio/ that lacks a matching transcript.
+# Transcribe each audio file in catalog/spaces/audio/ that lacks a matching transcript.
 # Runs sequentially (whisper is GPU-bound, parallelizing on a single GPU hurts).
 #
 # Usage:
-#   bash transcribe-pending.sh         # process whatever's there now and exit
-#   bash transcribe-pending.sh --watch # loop forever until killed; processes new files as they appear
+#   bash transcribe-pending.sh         # one pass over what's there now, then exit
+#   bash transcribe-pending.sh --watch # a pass every 10 seconds until audio/.stop-transcriber
+#                                      # exists (or the script is killed), then a final pass
 #
-# One rule keeps saved transcripts safe (see "Saving transcripts safely" in
-# catalog/WORKFLOW.md): an existing BASE.txt or BASE.vtt, empty or not, is
-# never replaced, truncated, moved or deleted by this script. It only creates
-# a final name that does not exist yet. Whisper writes into a fresh work
-# folder under transcripts/.work/, and each missing file is added with a hard
-# link (ln, never ln -f), which either makes the whole file appear under its
-# final name or, if that name exists by then, does nothing.
+# Saved transcripts (see "Saving transcripts" in catalog/WORKFLOW.md, which
+# also lists the limits): a BASE.txt or BASE.vtt that is already a regular
+# file, empty or not, is left in place and only a missing one is made.
+# Whisper writes into a new work folder under transcripts/.work/, and each
+# missing file is added with a plain hard link (ln, not ln -f), which does
+# not replace a file that already has that name.
 
 set -euo pipefail
 
@@ -54,15 +54,14 @@ record_notice() {
 
 # --- Work folders -----------------------------------------------------------
 # Each episode attempt gets a new folder, .work/<pid>.XXXXXX, made by mktemp,
-# so whisper and ffmpeg never write into a file that already exists. It holds
-# the WAV and whisper's output. The attempt removes that one folder, by the
-# exact path mktemp gave it, when it ends or the script exits, and only if it
-# is still the folder mktemp made: same device and inode as at creation, and
-# neither .work nor the folder is now a symlink. Otherwise everything is left
-# and the run reports it. rm -rf never follows a symlink inside the folder.
-# Nothing else in .work is ever removed, emptied or renamed, whatever its
-# name: a folder left by a run that was killed (SIGKILL skips the exit trap)
-# stays until a person empties .work. Removing our folder only removes names:
+# for the WAV and whisper's output. When the attempt ends, or the script
+# exits through its EXIT trap, the folder is removed by the path mktemp gave,
+# after one check that neither .work nor the folder is a symlink and that the
+# folder has the device and inode it had when it was made. If that check
+# fails, nothing is removed and the run reports it. rm -rf does not follow
+# symlinks inside the folder. Other entries in .work are not removed by
+# design: a folder left by a run killed with SIGKILL (which skips the trap)
+# stays until a person empties .work. Removing the folder removes names, so
 # a transcript already linked into place keeps its contents.
 
 # Device and inode of a name, without following a final symlink (BSD or GNU).
@@ -90,10 +89,9 @@ remove_work() {
 trap 'remove_work || true' EXIT
 
 # --- Which final files an episode needs -------------------------------------
-# A final name that exists, empty or not, is never touched. The type is
-# checked first: missing, a regular file with content, a regular empty file,
-# or anything else (a directory, a symlink of any kind, a FIFO, ...), which
-# is "bad" whether or not it has a size.
+# Classifies a final name, type first: missing; full (a regular file with
+# content); empty (a regular file of zero bytes); or bad (anything else: a
+# directory, a symlink of any kind, a FIFO), whatever its size.
 final_state() {
   if [[ -L "$1" ]]; then echo bad
   elif [[ ! -e "$1" ]]; then echo missing
@@ -107,9 +105,9 @@ empty_notice() {
   record_notice "$1 is empty, not replaced: remove it to have it transcribed"
 }
 
-# Sets need to the extensions whose final name does not exist. An empty one
-# is reported as a notice. Returns 1, linking nothing for the episode, when a
-# final name is not a regular file.
+# Sets need to the extensions whose final name is missing. An empty one is
+# left and gets a notice. Returns 1 and records a failure when a final name
+# is not a regular file at this check; the episode is then not transcribed.
 need=""
 check_finals() {
   local base="$1" final="$TRANSCRIPT_DIR/$1" ext
@@ -117,7 +115,7 @@ check_finals() {
   for ext in txt vtt; do
     case "$(final_state "$final.$ext")" in
       missing) need="$need $ext" ;;
-      full) ;;  # has content: never touched
+      full) ;;  # has content: left as it is
       empty) empty_notice "$base.$ext" ;;
       *)
         record_failure "$base" "$base.$ext is not a regular file; left as it is"
@@ -127,7 +125,7 @@ check_finals() {
 }
 
 transcribe_one() {
-  local m4a="$1" base="$2" final="$TRANSCRIPT_DIR/$2" ext added="" kept="" missing=""
+  local m4a="$1" base="$2" final="$TRANSCRIPT_DIR/$2" ext added="" kept="" missing="" done_msg=""
 
   if [[ -L "$WORK_ROOT" ]]; then
     record_failure "$base" "transcripts/.work is a symlink, not used; saved files unchanged"
@@ -153,11 +151,13 @@ transcribe_one() {
       record_failure "$base" "whisper-cli output (missing or empty TXT/VTT)"
     else
       for ext in $need; do
-        # Plain ln refuses an existing name, so a file made meanwhile (by a
-        # person or another run) is kept exactly as it is. Whatever ln says,
-        # the final name is then checked the same way as at the start: our
-        # own file is "added", another regular file is "kept" (with the
-        # notice if empty), anything else is a failure.
+        # Plain ln does not replace an existing file, so a regular file
+        # saved meanwhile (by a person or another run) stays as it is.
+        # Whatever ln says, the final name is then classified again: our
+        # own file (the same inode) is "added", another regular file is
+        # "kept" (with the notice if empty), and anything else is a saving
+        # failure. A directory that appeared at the name gets our link
+        # inside it from ln, and the run reports the failure.
         ln "$work/out.$ext" "$final.$ext" 2>/dev/null || true
         case "$(final_state "$final.$ext")" in
           full|empty)
@@ -171,13 +171,18 @@ transcribe_one() {
         esac
       done
       if [[ -n "$missing" ]]; then
-        record_failure "$base" "saving TXT/VTT (could not add:$missing as a regular file; saved files unchanged)"
+        record_failure "$base" "saving TXT/VTT (could not add:$missing as a regular file)"
       else
-        echo "[$base] done: added${added:- nothing}${kept:+; kept the file saved meanwhile for$kept}"
+        done_msg="[$base] done: added${added:- nothing}${kept:+; kept the file saved meanwhile for$kept}"
       fi
     fi
   fi
-  remove_work || record_failure "$base" "work folder clean-up (the folder or .work changed during the run; left as it is)"
+  # "done" is printed only after the work folder is removed.
+  if remove_work; then
+    [[ -z "$done_msg" ]] || echo "$done_msg"
+  else
+    record_failure "$base" "work folder clean-up (the folder or .work changed during the run; left as it is)"
+  fi
 }
 
 process_one() {
@@ -187,8 +192,8 @@ process_one() {
   for failed in "${failed_files[@]+"${failed_files[@]}"}"; do
     [[ "$failed" == "$base" ]] && return 0
   done
-  # Done means both final names exist, empty or not. Otherwise only the
-  # missing one is made.
+  # Nothing to do when both final names are regular files, empty or not.
+  # When one is missing, only that one is made.
   check_finals "$base" || return 0
   [[ -n "$need" ]] || return 0
   # Skip files that are likely still being written (mtime within last 5s).

@@ -152,8 +152,9 @@ if (( count >= 3 )); then touch "$FIXTURE_ROOT/catalog/spaces/audio/.stop-transc
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('created: 0', result.stdout)
 
-    # The Space ID is read only from the YAML frontmatter at the top of a
-    # page or catalog post, bare, 'single' or "double" quoted. Each test says
+    # The Space ID is read from the YAML frontmatter at the top of a page or
+    # catalog post (bare, 'single' or "double" quoted; the subset listed
+    # under Limits in catalog/WORKFLOW.md), not from the body. Each test says
     # what main (which matches by date prefix only) and 0e36835 (which read
     # double-quoted IDs from anywhere in the file) did.
 
@@ -200,7 +201,7 @@ if (( count >= 3 )); then touch "$FIXTURE_ROOT/catalog/spaces/audio/.stop-transc
     def test_id_quoting_spaces_and_comment(self):
         # Main: a different-date page is never matched, so it made a
         # duplicate every time. 0e36835: matched only "first" and bare first
-        # with nothing after them. Now: every spelling is this Space.
+        # with nothing after them. Now: each spelling listed is this Space.
         for line in ('spaceId: first', 'spaceId: first   ', 'spaceId:first # note',
                      "spaceId: 'first'", "spaceId:   'first'   # note",
                      'spaceId: "first"', 'spaceId: "first"   ', 'spaceId: "first" # note',
@@ -264,13 +265,87 @@ if (( count >= 3 )); then touch "$FIXTURE_ROOT/catalog/spaces/audio/.stop-transc
                 self.assertEqual(self.pages(), ['2025-06-01-other', slug])
 
     def test_same_day_page_for_another_space_gets_a_sibling(self):
-        # Main: any same-date page blocks, so the second Space gets no page.
-        # Now (and 0e36835): a same-day page naming a different Space does
-        # not block.
+        # A same-day page with a different spaceId and no spaceUrl or
+        # audioUrl. Main: any same-date page blocks, so the second Space
+        # gets no page. Now (as 0e36835 and b47ea70): the readable ID is
+        # the only evidence and it names another Space, so a sibling is
+        # made. Real pages carry audioUrl (the site schema requires it), so
+        # this case does not arise on a page the site can build.
         slug = self.input()
         self.page('2026-01-01-other-space', "---\nspaceId: 'other' # hand\n---\n")
         self.generate()
         self.assertEqual(self.pages(), sorted(['2026-01-01-other-space', slug]))
+
+    def test_mistyped_id_with_this_recordings_url_is_kept(self):
+        # Recheck fixture: a renamed same-day page whose spaceId is
+        # mistyped (firts) while its spaceUrl, or its audioUrl, still points
+        # at this recording. Main: keeps the one page (same date). b47ea70:
+        # made a second page for the same recording. Now: kept, with a
+        # notice naming the page.
+        audio = 'https://media.jtworldteacher.com/episodes/2026-01-01-first.m4a'
+        for urls in ('spaceUrl: "https://x.com/i/spaces/first"',
+                     "spaceUrl: https://x.com/i/spaces/first/?s=20",
+                     f'audioUrl: "{audio}"',
+                     f'audioUrl: "{audio}"\nspaceUrl: "https://x.com/i/spaces/other"'):
+            with self.subTest(urls=urls):
+                self.fresh()
+                self.input()
+                text = f'---\ntitle: "Mine"\nspaceId: "firts"\n{urls}\n---\nMy notes\n'
+                self.page('2026-01-01-cleaner-name', text)
+                result = self.generate()
+                self.assertEqual(self.pages(), ['2026-01-01-cleaner-name'])
+                self.assertEqual((self.episodes / '2026-01-01-cleaner-name.md').read_text(), text)
+                self.assertIn('2026-01-01-cleaner-name.md is this recording', result.stderr)
+                self.assertIn('"firts"', result.stderr)
+
+    def test_same_day_space_with_other_urls_gets_a_sibling(self):
+        # A genuinely different Space on the same day: different spaceId,
+        # spaceUrl and audioUrl. Main: no page for the second Space. Now
+        # (as b47ea70): two pages, no notice.
+        slug = self.input()
+        self.page('2026-01-01-other-space',
+                  '---\nspaceId: "other"\nspaceUrl: "https://x.com/i/spaces/other"\n'
+                  'audioUrl: "https://media.jtworldteacher.com/episodes/2026-01-01-other-space.m4a"\n---\n')
+        result = self.generate()
+        self.assertEqual(self.pages(), sorted(['2026-01-01-other-space', slug]))
+        self.assertNotIn('NOTICE', result.stderr)
+
+    def test_unusable_entry_at_page_name_fails_that_episode_only(self):
+        # Something that is not a regular file sits at the exact page name
+        # of the first episode; two later episodes must still get pages.
+        # Main: treats the name as taken (date glob), skips it, exit 0.
+        # b47ea70: a directory stopped the run at "Is a directory" (exit 1,
+        # later pages missing); a dangling symlink was written through,
+        # creating its target; a FIFO blocked the run. Now: that episode is
+        # reported, nothing is written there or through it, later episodes
+        # are made, exit 1.
+        def directory(path):
+            path.mkdir()
+            (path / 'inside').write_text('kept')
+        def dangling(path):
+            path.symlink_to(self.root / 'target')
+        def to_file(path):
+            (self.root / 'moved').write_text('real page')
+            path.symlink_to(self.root / 'moved')
+        for name, make in (('directory', directory), ('dangling symlink', dangling),
+                           ('symlink to a file', to_file), ('fifo', os.mkfifo)):
+            with self.subTest(entry=name):
+                self.fresh()
+                first = self.input()
+                later = [self.input('2026-01-02-second', 'second'),
+                         self.input('2026-01-03-third', 'third')]
+                make(self.episodes / f'{first}.md')
+                result = self.run_script('generate-episode-pages.sh')
+                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                self.assertIn(f'{first}: {first}.md exists but is not a regular file', result.stderr)
+                self.assertIn('created: 2', result.stdout)
+                for slug in later:
+                    self.assertTrue((self.episodes / f'{slug}.md').is_file())
+                self.assertFalse((self.root / 'target').exists())
+                if name == 'directory':
+                    self.assertEqual(os.listdir(self.episodes / f'{first}.md'), ['inside'])
+                if name == 'symlink to a file':
+                    self.assertEqual((self.root / 'moved').read_text(), 'real page')
 
     # --- Failure reporting --------------------------------------------------
 
@@ -355,11 +430,12 @@ echo WEBVTT > "$output.vtt"''')
         self.assertEqual(self.attempts('whisper'), 1)
         self.assert_saved(slug, txt=self.TXT, vtt=self.VTT)
 
-    # --- Saved transcripts are never replaced -------------------------------
-    # The rule under test: a TXT or VTT that exists under its final name,
-    # empty or not, is never replaced, truncated, moved or deleted. Only a
-    # name that does not exist is created, with ln (never ln -f). An empty
-    # one is reported as a notice, which does not fail the run. Each test
+    # --- Saved transcripts are left in place --------------------------------
+    # The rule under test: a TXT or VTT that is already a regular file under
+    # its final name, empty or not, is left in place; these tests check that
+    # it is not replaced, truncated, moved or deleted in the cases below. A
+    # missing name is created with a plain ln (no -f). An empty one is
+    # reported as a notice, which does not fail the run. Each test
     # notes what main does in the same case; run with
     # INTAKE_SCRIPTS_SOURCE=<checkout>/catalog/scripts to see main or e76a495.
 
@@ -475,7 +551,7 @@ exec /bin/ln "$@"''')
         # Recheck finding 1 exactly. Run A starts with an empty TXT and no
         # VTT, is paused at entry to its first ln, HAND is saved into the TXT,
         # then ln runs. Main: skips the episode, HAND survives. e76a495: its
-        # ln -f puts transcript A over HAND. Now: the TXT is never linked
+        # ln -f puts transcript A over HAND. Now: the TXT is not linked
         # (it exists), only the VTT is added, HAND survives.
         slug = self.input()
         self.saved(slug, txt='')
@@ -586,15 +662,16 @@ exit $status''')
             subprocess.run(['rm', '-rf', str(path)], check=True)
 
     def test_every_saved_file_survives_every_outcome(self):
-        """Property: for every start (TXT and VTT each missing, empty or
-        holding marker bytes) and every outcome (success, each failure, killed
-        by TERM or KILL at each step), each file that existed at the start,
-        empty or not, is still there and byte-identical afterwards, an empty
-        one is reported, a failed run changes no final file, no final file is
-        ever partial, the attempt's work folder is gone unless KILL stopped
-        it, and a clean rerun adds only what is missing. Main fails this for
-        a lone hand-made VTT (issue #28); e76a495 fails it for any empty
-        start."""
+        """For each start in STARTS (TXT and VTT each missing, empty or
+        holding marker bytes) and each case in OUTCOMES and KILLS (success,
+        each ffmpeg or whisper failure, TERM or KILL at each step), checks:
+        a file present at the start is byte-identical afterwards, and an
+        empty one is reported; after an ffmpeg or whisper failure no missing
+        name has been created; any final name created holds whole output
+        (a kill between the two links can leave just one of the pair); the
+        work folder is gone unless KILL stopped the run; and a clean rerun
+        adds what is missing. Main fails this for a lone hand-made VTT
+        (issue #28); e76a495 fails it for any empty start."""
         marks = {'txt': self.HAND, 'vtt': self.HAND_VTT}
         whole = {'txt': self.TXT.encode(), 'vtt': self.VTT.encode()}
         slug = self.input("Sam's \"odd\"  ep")
@@ -641,7 +718,7 @@ exit $status''')
                             self.assertNotEqual(result.returncode, 0, output)
                         left = self.work_left()
                         self.assertEqual(len(left), 1 if killed and kill[0] == 'KILL' else 0)
-                        # A clean rerun adds what is missing, keeps everything
+                        # A clean rerun adds what is missing, keeps the files
                         # that existed, and leaves the killed run's folder.
                         self.env.update(MODE='good', SIG='TERM')
                         result = self.run_script('transcribe-pending.sh')
@@ -653,7 +730,7 @@ exit $status''')
                         checked += 1
         self.assertEqual(checked, 9 * len(cases))
 
-    # --- Clean-up removes only this attempt's folder ------------------------
+    # --- Clean-up removes this attempt's folder and leaves the rest ---------
     # Main has no .work folder at all, so it never removes anything there.
 
     def test_attempt_folder_removed_after_success_failure_and_term(self):
@@ -691,8 +768,7 @@ exit $status''')
 
     def test_hand_made_entries_in_work_folder_survive(self):
         # Recheck finding 2. e76a495 deleted 999999.notes (no such process)
-        # before any audio was processed. Now nothing but the attempt's own
-        # folder is ever removed.
+        # before any audio was processed. Now both entries are left.
         work = self.transcripts / '.work'
         (work / '999999.notes').mkdir(parents=True)
         (work / '999999.notes' / 'draft.txt').write_bytes(self.HAND)
@@ -708,7 +784,8 @@ exit $status''')
     def test_work_folder_named_for_another_users_process_survives(self):
         # Recheck finding 2. Process 1 is alive but owned by root, so a
         # signal probe answers "Operation not permitted"; e76a495 took that
-        # as stopped and deleted 1.ABCDEF. Now the name is never looked at.
+        # as stopped and deleted 1.ABCDEF. Now other folders' names are not
+        # looked at, and it is left.
         probe = subprocess.run(['bash', '-c', 'kill -0 1'], capture_output=True, text=True)
         self.assertNotEqual(probe.returncode, 0)
         folder = self.transcripts / '.work' / '1.ABCDEF'
@@ -897,7 +974,8 @@ esac''')
 
     def test_move_tool_is_never_used(self):
         # An earlier recheck's case: a copy-style mv that leaves a partial
-        # file and fails. Nothing here uses mv, so it cannot leave one.
+        # file and fails. The script does not call mv, so this broken mv
+        # changes nothing.
         slug = self.input()
         self.saved(slug, txt=self.HAND)
         self.command('mv', 'for target; do :; done\nprintf partial > "$target"\nexit 1')
