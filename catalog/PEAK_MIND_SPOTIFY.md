@@ -159,6 +159,56 @@ python3.13 catalog/scripts/prepare_peak_mind_kit.py validate \
 
 The kit contains final M4A audio, TXT/VTT transcripts, `UPLOAD.txt`, `SOURCE-EVIDENCE.json`, the approved `MANIFEST.json`, and `SHA256SUMS`.
 
+## Backup recording and Matt's local track
+
+### Live Space backup on the Mac mini
+
+Pass the verified Wednesday show's URL as the first argument of the scheduled job. Run this before the Space goes live, under the mini's login account:
+
+```bash
+/opt/homebrew/bin/python3.13 /Users/mtmccarthy/github/jtworldteacher/catalog/scripts/capture_live_space.py \
+  "$1" --out-root /Users/mtmccarthy/peak-mind-live \
+  --expect-host McCarthy_JT --max-hours 6 --detach \
+  --yt-dlp /Users/mtmccarthy/peak-mind-scratch/bin/yt-dlp
+```
+
+For a manual run, substitute the exact `https://x.com/i/spaces/SPACE_ID` URL for `"$1"`. The mini's existing shim uses the Homebrew yt-dlp distribution and handles longer Space IDs. Capture waits until the Space starts, up to two hours after the scheduled time. `launchd` keeps the recorder running after the launcher exits.
+
+Look in `~/peak-mind-live/YYYY-MM-DD-SPACE_ID/` for `part-01.m4a` and subsequent parts. `status.json` records the final state, durations and reconnect gaps. `capture.log` holds detached output. The reported wall-clock gaps measure reconnect timing. Listen around part joins to check what aired, since the live playlist may overlap or omit audio. To stop a detached capture cleanly, send `launchctl kill SIGTERM "gui/$(id -u)/com.peakmind.live.SPACE_ID"` from the mini and check the final state. If restarting an exited job with the same ID, first remove its launchd entry with `launchctl bootout "gui/$(id -u)/com.peakmind.live.SPACE_ID"`.
+
+Use the replay when it contains the full show. If it is missing or shorter, inspect the backup and approve a cut against the backup's timeline. Prepare the kit with:
+
+```bash
+/opt/homebrew/bin/python3.13 catalog/scripts/prepare_peak_mind_kit.py prepare "$url" \
+  --manifest "$work/manifest.json" --live-backup "$HOME/peak-mind-live/YYYY-MM-DD-SPACE_ID"
+```
+
+The kit takes playable parts in order, joins them without inserting silence, and records the part hashes and gaps. Pick cuts and review the transcript against that recording. For a backup with reconnects, use its Space audio for the kit. A single drift estimate requires a continuous timeline.
+
+### Matt's MacBook mic and the listening check
+
+Before the show, run this in Terminal. Wear headphones and press Ctrl-C after the show:
+
+```bash
+/Users/mattmccarthy/github/jtworldteacher/catalog/scripts/record_local_mic.sh
+```
+
+The first run asks for microphone permission. Use `--list` to see devices or `--device INDEX` to choose one. The recording lands in `~/peak-mind-local/YYYY-MM-DD/matt-HHMM.flac` and the script copies it to the same dated folder on the mini. It verifies the SHA-256 after the copy and prints a retry command if the transfer fails.
+
+After preparing the kit checkpoint on the mini, run:
+
+```bash
+/opt/homebrew/bin/python3.13 catalog/scripts/prepare_peak_mind_kit.py review-local "$checkpoint" \
+  --local-track "$HOME/peak-mind-local/YYYY-MM-DD/matt-HHMM.flac"
+```
+
+Listen to the two WAV clips in the checkpoint's `local-mix-review` folder. They cover the same 75 seconds of the cut, or the whole cut for a shorter episode. Check Matt's sync and levels and listen for how JT and callers sound under the ducking. If Matt approves, append the printed `--approve-local-mix SHA256` to the normal `resume --attest-cleanup` command. The kit binds the token to the reviewed clips and the exact candidate audio. If alignment is refused or Matt prefers the original, run ordinary `resume --attest-cleanup` for the Space-only kit.
+
+**Waiting on JT, not built**
+
+- A Voice Memos backup of JT's voice on a spare device.
+- A short pre-show checklist for JT.
+
 ## Episode cover
 
 Episode covers follow the "Oracular Broadside" series in `~/Downloads/peak-mind-spotify/episode-thumbnails/`. Generate text-free square art; the prompts are saved beside each `source/*-source.png`, and the lower ~37% must stay plain parchment. Then set the type programmatically, never with the image model:
