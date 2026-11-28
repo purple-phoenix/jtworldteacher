@@ -81,7 +81,7 @@ export const TOPICS: Topic[] = [
         slug: "2026-01-27-the-empire-never-ended-secret-of-the-psychic-gene",
         mentions: [
           { t: 1553, note: "JT retells the Gnostic creation story of Sophia and the Demiurge, and argues the Demiurge can be read as DNA." },
-          { t: 1808, note: "JT recommends a 1990s book (the transcript renders its title as 'The Cosmic Gene') that argues the case for reading the demiurge as DNA." },
+          { t: 1808, note: "JT recommends a 1990s book on DNA and indigenous origin stories, from his description Jeremy Narby's The Cosmic Serpent, saying it makes the case well for reading the demiurge as DNA." },
         ],
       },
       {
@@ -151,7 +151,6 @@ export const TOPICS: Topic[] = [
         slug: "2026-07-05-american-disclosure",
         mentions: [
           { t: 3467, note: "JT argues the simulation's creators were extraterrestrial, which history knows as the archons, called gods by pagans." },
-          { t: 3525, note: "A speaker says the archons represent the planets, or the planets represent them, and that these were taken to be kingdoms on other worlds, so aliens by definition." },
         ],
       },
       {
@@ -826,7 +825,7 @@ export const TOPICS: Topic[] = [
           { t: 2041, note: "JT argues ancient cultures called the world an illusion or reality overlay, tracing modern simulation ideas to Philip K. Dick." },
           { t: 2301, note: "JT describes Dick's belief that the Black Iron Prison was built around early Christians and that the Roman empire never ended." },
           { t: 2375, note: "JT traces ideas that Terence McKenna and Robert Anton Wilson later carried through the Bay Area new age scene back to Dick's influence." },
-          { t: 2445, note: "JT sets the multiple-realities argument (Christians taking Rome, an early industrial revolution) against Dick's own view that our reality is a prison for the Christians." },
+          { t: 2445, note: "JT sets the multiple-realities argument, which he calls specious (that timelines where Rome industrialized early differ from ours because ours had Christianity), against Philip K. Dick's view that our reality is a prison built for the Christians." },
           { t: 3777, note: "JT recalls a 2011 alternative-media story of the Chani project, a mainframe in Africa said to have been contacted by people from a Roman-dominated other dimension, and calls it fanciful." },
           { t: 4840, note: "JT says that if the simulation is only a metaphor, Dick's idea that a shift in collective belief moves us between reality layers, like a Mandela effect, would still describe society." },
           { t: 5135, note: "JT says simulation theory is credited to around 2001, but he remembers it circulating in the 1990s and traces it to Dick in 1974 and back to older traditions." },
@@ -849,10 +848,9 @@ export const TOPICS: Topic[] = [
       {
         slug: "2026-04-02-the-against-the-archons-emergent-archetype-in-media",
         mentions: [
-          { t: 2267, note: "JT argues that if dreams and world events were being catered to deceive people, that would not disprove the simulation idea, since it would amount to a simulation." },
           { t: 2746, note: "JT traces dungeon-core fiction's focus on simulation theory and compares its details with remote-viewing session data on prisoners powering a simulation." },
           { t: 3178, note: "JT says the reality overlay seems to run on biological hardware, with brain cells used as a computer, and that dreams or waking life may be a kind of computer downtime program." },
-          { t: 3444, note: "JT says the third season of the Fallout show reveals a reality overlay run from a mainframe that turns out to be a person's brain, and counts it among popular series carrying the same idea." },
+          { t: 3444, note: "JT says the latest season of the Fallout TV show reveals a reality overlay run from a mainframe that turns out to be a person's brain, and counts it among popular series carrying the same idea." },
           { t: 3739, note: "JT proposes the Intuitive Underground data describes a simulation run in networked brains, citing Cortical Labs' brain-cell computers playing Doom." },
           { t: 3952, note: "JT summarizes Dungeon Crawler Carl: aliens turn Earth into a reality-TV dungeon, and a growing planetary AI is later shown drawing power from the recorded feelings of dying humans." },
           { t: 4711, note: "JT says the little boxes of lab-grown brains playing Doom appeared in remote viewing years earlier, and that brains with no sensory input experience only the game as real, a simulation." },
@@ -888,12 +886,6 @@ export const TOPICS: Topic[] = [
           { t: 3618, note: "JT recounts finding Cortical Labs, an Australian firm selling $35,000 computers of human brain cells taught Pong and then Doom." },
           { t: 3973, note: "JT announces Cortical Labs data centers of brain-cell pods as final feedback, which he says matches Intuitive Underground's session descriptions." },
           { t: 6897, note: "JT speculates about future virtual worlds with sentient NPCs run by brain-cell computers, and what that implies for a reality overlay." },
-        ],
-      },
-      {
-        slug: "2026-05-07-ufox-the-crusade-within-ufology",
-        mentions: [
-          { t: 8563, note: "A speaker argues 'interdimensional' is a filler word for somewhere we cannot perceive, and says that if disclosure ever made that case it would land in simulation-theory territory." },
         ],
       },
       {
@@ -1140,10 +1132,10 @@ export const TOPICS: Topic[] = [
           { t: 3900, note: "JT describes newcomers being 'cocooned' by the same handful of UFOX hosts, who co-host and spin the narrative, citing the pastor example." },
           { t: 5588, note: "A speaker calls the Catholic Church probably the largest intelligence agency in the world, with every priest reporting back through the hierarchy to Rome." },
           { t: 8856, note: "A caller says the pastors who spoke out all run the same circle, appearing on each other's shows and sharing a production network, which worries him." },
-          { t: 9086, note: "A speaker relays claims, from people in the scene, that intelligence insiders are looking at Scientology, Mormonism and Rosicrucianism over a belief in literal aliens, and says he cannot verify them." },
+          { t: 9086, note: "JT relays claims from people in the scene, citing their intelligence contacts, that some in power want to curb groups such as Scientology, Mormonism and Rosicrucianism over their belief in aliens, and makes clear he is only repeating them." },
           { t: 9181, note: "A speaker says reptilians are a taboo subject across UFOx, where people who raise them get private messages saying nobody talks about that, and he wonders why it is so taboo." },
-          { t: 10803, note: "A guest describes newcomers to the scene getting 'the talk', a briefing from prominent hosts that he says reflects a strong need to control the narrative and stay prominent." },
-          { t: 11139, note: "JT argues the arrival of a Catholic perspective, with Vatican positions quoted and no drama, will change the scene, and that the older hosts risk competing with a one-trick marketing strategy." },
+          { t: 10803, note: "A guest describes newcomers to the scene getting 'the talk', a briefing from prominent hosts, which he puts down to their strong need to stay in control and prominent after being harassed and targeted themselves." },
+          { t: 11139, note: "JT argues the arrival of a Catholic perspective, quoting Vatican positions without the drama, will change the scene, and that two established hosts he calls very good at what they do cannot compete if they keep to a one-trick marketing strategy." },
           { t: 11226, note: "The panel debates whether a few prominent UFOX hosts act as gatekeepers, with guests on both sides." },
           { t: 11439, note: "A guest says the scene's ecosystem pushes everyone toward one narrative, and warns that narrative control and psyops could come from people in the community as well as from agencies." },
         ],
@@ -1225,7 +1217,7 @@ export const TOPICS: Topic[] = [
           { t: 1182, note: "JT floats that the mutation may be the cause of Rome's monasteries and nunneries rather than their result, and ties it to a Western, ultramaterialist way of seeing." },
           { t: 1338, note: "JT argues the 40 percent with the mutation would lack psychic foresight, and recalls an astrologer who disputed his view that psychopaths have none." },
           { t: 2711, note: "JT says that if psychic ability traces to retroviruses, the door opens to the ancient-alien idea, since retroviruses can be a vector for genetic engineering." },
-          { t: 2849, note: "JT says close relatives, including his brother, show no psychic perception, and argues people with the mutation cannot even perceive that others have it, so they judge them crazy." },
+          { t: 2849, note: "JT says some close relatives have never had a psychic perception, and argues that people without the ability cannot even perceive it in others, so they take those who have it for crazy." },
           { t: 2920, note: "JT speculates, and says he expects it to be confirmed, that most accomplished scientists and doctors carry the mutation, which would shape who defines what is sane and real." },
           { t: 3581, note: "JT argues the psychics rounded up in history were mostly members of other Christian sects such as the Cathars, and questions the explanation that the Inquisition caused the mutation." },
           { t: 3692, note: "JT reads the retroviruses metaphorically as a Sophia virus or Adam and Eve virus, a recent divine invasion that gave humans psychic foresight." },
