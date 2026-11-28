@@ -159,6 +159,33 @@ python3.13 catalog/scripts/prepare_peak_mind_kit.py validate \
 
 The kit contains final M4A audio, TXT/VTT transcripts, `UPLOAD.txt`, `SOURCE-EVIDENCE.json`, the approved `MANIFEST.json`, and `SHA256SUMS`.
 
+## Matt's local track
+
+### Recording on the MacBook and the listening check
+
+Before the show, run this in Terminal. Wear headphones and press Ctrl-C after the show:
+
+```bash
+/Users/mattmccarthy/github/jtworldteacher/catalog/scripts/record_local_mic.sh
+```
+
+The first run asks for microphone permission. Keep the MacBook open while it records (plugged in if you can); the script stops it from idle-sleeping. Use `--list` to see devices or `--device INDEX` to choose one. The recording lands in `~/peak-mind-local/YYYY-MM-DD/matt-HHMM.flac` and the script copies it to the same dated folder on the mini. It verifies the SHA-256 after the copy and prints a retry command if the transfer fails.
+
+After preparing the kit checkpoint on the mini, run:
+
+```bash
+/opt/homebrew/bin/python3.13 catalog/scripts/prepare_peak_mind_kit.py review-local "$checkpoint" \
+  --local-track "$HOME/peak-mind-local/YYYY-MM-DD/matt-HHMM.flac"
+```
+
+Listen to the two WAV clips in the checkpoint's `local-mix-review` folder. They cover the same 75 seconds of the cut, or the whole cut for a shorter episode. Check Matt's sync and levels and listen for how JT and callers sound under the ducking. If Matt approves, append the printed `--approve-local-mix SHA256` to the normal `resume --attest-cleanup` command. The kit binds the token to the reviewed clips and the exact candidate audio. If alignment is refused or Matt prefers the original, run ordinary `resume --attest-cleanup` for the Space-only kit.
+
+**Not built yet**
+
+- A Voice Memos backup of JT's voice on a spare device (waiting on JT).
+- A short pre-show checklist for JT (waiting on JT).
+- A live backup of the Space on the mini, in case X's replay fails (draft https://github.com/purple-phoenix/jtworldteacher/pull/29, waiting for Matt).
+
 ## Episode cover
 
 Episode covers follow the "Oracular Broadside" series in `~/Downloads/peak-mind-spotify/episode-thumbnails/`. Generate text-free square art; the prompts are saved beside each `source/*-source.png`, and the lower ~37% must stay plain parchment. Then set the type programmatically, never with the image model:
