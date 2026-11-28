@@ -454,6 +454,15 @@ exit $status''')
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assert_saved(slug, txt=self.HAND, vtt=self.VTT)
 
+    def test_symlinked_work_folder_is_not_cleaned(self):
+        # Clean-up only removes stopped runs' folders inside a real .work.
+        elsewhere = self.root / 'elsewhere'
+        (elsewhere / '1.keepme').mkdir(parents=True)
+        (self.transcripts / '.work').symlink_to(elsewhere)
+        self.input()
+        self.run_script('transcribe-pending.sh')
+        self.assertTrue((elsewhere / '1.keepme').is_dir())
+
     def test_move_tool_is_never_used(self):
         # An earlier recheck's case: a copy-style mv that leaves a partial
         # file and fails. Nothing here uses mv, so it cannot leave one.

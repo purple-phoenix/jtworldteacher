@@ -52,6 +52,7 @@ trap '[[ -z "$work" ]] || rm -rf "$work"' EXIT
 
 remove_dead_work() {
   local dir pid
+  [[ -d "$WORK_ROOT" && ! -L "$WORK_ROOT" ]] || return 0
   for dir in "$WORK_ROOT"/*; do
     [[ -d "$dir" && ! -L "$dir" ]] || continue
     pid="${dir##*/}"
