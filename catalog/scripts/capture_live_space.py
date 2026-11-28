@@ -31,6 +31,10 @@ class IdentityError(CaptureError):
     pass
 
 
+class LockHeld(CaptureError):
+    """Another process is already capturing this Space."""
+
+
 def utc(timestamp: float | None = None) -> str:
     return datetime.fromtimestamp(time.time() if timestamp is None else timestamp, timezone.utc).isoformat()
 
@@ -47,7 +51,7 @@ def space_lock(root: Path, space_id: str):
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError as exc:
-            raise CaptureError(f"Capture already holds the lock for {space_id}") from exc
+            raise LockHeld(f"Capture already holds the lock for {space_id}") from exc
         yield
 
 
@@ -317,18 +321,31 @@ def retire_job(label: str) -> None:
     # `launchctl submit` restarts a job whenever it exits, so a finished or
     # stopped capture removes its own entry. Only a crash leaves it to launchd,
     # which restarts the capture and recovers the interrupted part.
-    with suppress(OSError, subprocess.SubprocessError):
-        subprocess.run(["/bin/launchctl", "remove", label], capture_output=True, timeout=10)
+    try:
+        result = subprocess.run(["/bin/launchctl", "remove", label], capture_output=True, timeout=10)
+    except (OSError, subprocess.SubprocessError) as exc:
+        print(f"warning: could not remove launchd job {label}: {exc}", file=sys.stderr, flush=True)
+        return
+    if result.returncode:
+        print(f"warning: launchctl remove {label} exited {result.returncode}", file=sys.stderr, flush=True)
 
 
-def submit_command(args: argparse.Namespace, root: Path, label: str, log: Path) -> list[str]:
+def submit_command(args: argparse.Namespace, root: Path, label: str, log: Path, info: dict | None) -> list[str]:
     return [
         "/bin/launchctl", "submit", "-l", label, "-o", str(log), "-e", str(log), "--",
         sys.executable, str(Path(__file__).resolve()), args.url, "--out-root", str(root),
         "--expect-host", args.expect_host, "--max-hours", str(args.max_hours),
         "--yt-dlp", str(Path(args.yt_dlp).resolve()), "--poll-seconds", str(args.poll_seconds),
-        "--launchd-label", label,
+        "--launchd-label", label, "--job-deadline", str(round(job_deadline(args, info))),
     ]
+
+
+def job_deadline(args: argparse.Namespace, info: dict | None) -> float:
+    # Latest sensible restart: the upcoming wait (2 h past the scheduled start),
+    # the capture limit and an hour of margin. A crash that repeats on every
+    # start stops here instead of restarting forever.
+    start = max(time.time(), release_time(info or {}) or 0)
+    return start + 7200 + args.max_hours * 3600 + 3600
 
 
 def pause(seconds: float, stopping) -> None:
@@ -347,6 +364,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--yt-dlp", default=str(TOOLS / "yt-dlp"), help="path to yt-dlp or the mini's existing longer-ID shim")
     parser.add_argument("--poll-seconds", type=float, default=15, help=argparse.SUPPRESS)
     parser.add_argument("--launchd-label", help=argparse.SUPPRESS)
+    parser.add_argument("--job-deadline", type=float, help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
     match = re.fullmatch(r"https://(?:x\.com|twitter\.com)/i/spaces/([A-Za-z0-9]+)", args.url)
     if not match:
@@ -361,39 +379,44 @@ def main(argv: list[str] | None = None) -> int:
         args.detach or args.launchd_label != f"com.peakmind.live.{args.space_id}"
     ):
         parser.error("--launchd-label is set only by --detach for this Space")
+    if args.job_deadline is not None and (args.launchd_label is None or not math.isfinite(args.job_deadline)):
+        parser.error("--job-deadline is set only by --detach")
 
     os.umask(0o077)
     root = args.out_root.expanduser().resolve()
-    job = {"owned": False}
+    job = {"retire": False}
     # Unexpected exceptions propagate on purpose: launchd then restarts the job
-    # and the capture recovers its interrupted part. Every handled outcome of the
-    # job that owns this Space's lock removes the job, so it does not rerun.
+    # and the capture recovers its interrupted part. Every handled outcome
+    # removes the job so it does not rerun, except finding the lock held by the
+    # capture that is already recording.
     code = run(args, root, job)
-    if job["owned"]:
+    if args.launchd_label and job["retire"]:
         sys.stdout.flush()
         retire_job(args.launchd_label)
     return code
 
 
-MAX_LAUNCHD_STARTS = 40
+def close_past_deadline(root: Path, space_id: str) -> None:
+    for folder in root.glob(f"????-??-??-{space_id}"):
+        record = folder / "status.json"
+        if record.is_file():
+            status = json.loads(record.read_text())
+            if status.get("final_state") is None:
+                status["final_state"] = "failed"
+                status.setdefault("errors", []).append(
+                    {"time_utc": utc(), "message": "Restarted after the job deadline; kept the saved parts"})
+                save(folder, status)
 
 
 def run(args: argparse.Namespace, root: Path, job: dict) -> int:
     try:
         root.mkdir(parents=True, exist_ok=True)
-        if args.launchd_label:
-            starts = root / f".{args.space_id}.launchd-starts"
-            try:
-                count = int(starts.read_text()) + 1
-            except (OSError, ValueError):
-                count = 1
-            starts.write_text(str(count))
-            if count > MAX_LAUNCHD_STARTS:
-                # A crash that repeats on every start would otherwise loop forever.
-                job["owned"] = True
-                raise CaptureError(f"Stopped after {MAX_LAUNCHD_STARTS} launchd starts")
         with space_lock(root, args.space_id):
-            job["owned"] = bool(args.launchd_label)
+            # From here on, any handled outcome ends this job for good.
+            job["retire"] = True
+            if args.job_deadline is not None and time.time() > args.job_deadline:
+                close_past_deadline(root, args.space_id)
+                raise CaptureError("Job deadline passed; not restarting the capture")
             existing = any((folder / "status.json").is_file() for folder in root.glob(f"????-??-??-{args.space_id}"))
             info = None if existing and not args.detach else metadata(args)
             folder = capture_folder(root, args.space_id, info or {})
@@ -411,10 +434,14 @@ def run(args: argparse.Namespace, root: Path, job: dict) -> int:
 
         label = f"com.peakmind.live.{args.space_id}"
         log = folder / "capture.log"
-        subprocess.run(submit_command(args, root, label, log), check=True)
+        subprocess.run(submit_command(args, root, label, log, info), check=True)
         print(f"Submitted {label}. Log: {log}")
         return 0
+    except LockHeld as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
     except (CaptureError, OSError, ValueError, subprocess.SubprocessError) as exc:
+        job["retire"] = True
         print(f"error: {exc}", file=sys.stderr)
         return 1
 

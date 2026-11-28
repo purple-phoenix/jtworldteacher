@@ -107,6 +107,15 @@ class CaptureTests(unittest.TestCase):
             self.assertEqual(kit.main(["join-backup", str(status_path.parent), URL, str(joined)]), 0)
         self.assertAlmostEqual(capture.probe_duration(joined), 0.5, delta=0.05)
 
+        # A damaged part makes the join fail without leaving a file behind.
+        status["parts"][0]["duration_seconds"] = 0.5
+        status_path.write_text(json.dumps(status))
+        (status_path.parent / "part-02.m4a").write_bytes(b"not audio")
+        failed = self.root / "failed.m4a"
+        with mock.patch("sys.stdout"), mock.patch("sys.stderr"):
+            self.assertEqual(kit.main(["join-backup", str(status_path.parent), URL, str(failed)]), 2)
+        self.assertEqual(sorted(p.name for p in self.root.glob("*failed*")), [])
+
     def test_wrong_host_refused_without_creating_audio(self):
         self.sequence("is_live", host="SomeoneElse")
         self.assertEqual(self.run_capture(), 1)
@@ -174,6 +183,8 @@ class CaptureTests(unittest.TestCase):
         label = f"com.peakmind.live.{SPACE_ID}"
         self.assertEqual(command[command.index("-l") + 1], label)
         self.assertEqual(command[command.index("--launchd-label") + 1], label)
+        deadline = float(command[command.index("--job-deadline") + 1])
+        self.assertGreater(deadline, time.time() + 600 + 7200 + 6 * 3600)
 
     def test_launchd_run_keeps_the_active_job_when_the_lock_is_held(self):
         # A second invocation must not remove the job that is recording.
@@ -196,16 +207,42 @@ class CaptureTests(unittest.TestCase):
                 ])
         retire.assert_not_called()
 
-    def test_repeated_crashes_stop_after_the_start_limit(self):
-        (self.root / f".{SPACE_ID}.launchd-starts").write_text(str(capture.MAX_LAUNCHD_STARTS))
+    def test_restart_after_the_job_deadline_keeps_saved_parts_and_retires(self):
+        # A crash that repeats on every start stops at the deadline, and what was
+        # saved stays usable as a backup.
         self.sequence("is_live")
+        folder = self.root / f"2026-12-02-{SPACE_ID}"
+        folder.mkdir()
+        aligner.ffmpeg("-v", "error", "-f", "lavfi", "-i", "sine=duration=0.5", "-c:a", "aac", str(folder / "part-01.m4a"))
+        status = {
+            "space_id": SPACE_ID, "space_url": URL, "title": "t", "host": "McCarthy_JT",
+            "scheduled_start_utc": None, "actual_start_utc": capture.utc(time.time() - 600),
+            "parts": [{"filename": "part-01.m4a", "started_utc": capture.utc(), "ended_utc": None,
+                       "duration_seconds": 0.5}],
+            "gaps": [], "errors": [], "state": "is_live", "final_state": None,
+            "yt_dlp": {"id": SPACE_ID, "title": "t", "uploader": "JT", "uploader_id": "McCarthy_JT",
+                       "release_timestamp": time.time() - 600, "upload_date": "20261202"},
+        }
+        capture.save(folder, status)
         with mock.patch.object(capture, "retire_job") as retire:
             self.assertEqual(capture.main([
                 URL, "--out-root", str(self.root), "--yt-dlp", str(self.fake),
+                "--launchd-label", f"com.peakmind.live.{SPACE_ID}", "--job-deadline", str(time.time() - 1),
+            ]), 1)
+        retire.assert_called_once()
+        self.assertEqual(json.loads((folder / "status.json").read_text())["final_state"], "failed")
+        kit.use_live_backup(folder, self.root / "kept.m4a", URL, SPACE_ID)
+        self.assertAlmostEqual(capture.probe_duration(self.root / "kept.m4a"), 0.5, delta=0.05)
+
+    def test_launchd_run_removes_its_job_after_an_error_before_the_lock(self):
+        blocker = self.root / "not-a-folder"
+        blocker.write_text("x")
+        with mock.patch.object(capture, "retire_job") as retire:
+            self.assertEqual(capture.main([
+                URL, "--out-root", str(blocker / "out"), "--yt-dlp", str(self.fake),
                 "--launchd-label", f"com.peakmind.live.{SPACE_ID}",
             ]), 1)
         retire.assert_called_once()
-        self.assertFalse((self.root / "count").exists())
 
     def test_launchd_label_must_match_the_space(self):
         with self.assertRaises(SystemExit):

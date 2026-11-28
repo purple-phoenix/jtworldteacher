@@ -757,7 +757,15 @@ def join_backup(args: argparse.Namespace) -> tuple[Path, list[str]]:
     if output.suffix != ".m4a" or output.exists():
         raise KitError("Output must be a new .m4a path")
     output.parent.mkdir(parents=True, exist_ok=True)
-    _, record = use_live_backup(args.backup, output, args.space_url, match.group(1))
+    # Join into a hidden file and rename only on success, so a failed join never
+    # leaves a partial file that blocks the retry.
+    partial = output.with_name(f".{output.stem}.partial.m4a")
+    partial.unlink(missing_ok=True)
+    try:
+        _, record = use_live_backup(args.backup, partial, args.space_url, match.group(1))
+        partial.rename(output)
+    finally:
+        partial.unlink(missing_ok=True)
     return output, [part["filename"] for part in record["parts"] if part.get("duration_seconds")]
 
 
