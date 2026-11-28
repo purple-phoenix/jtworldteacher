@@ -116,7 +116,7 @@ printf '%s\n' 'Wear headphones so Space audio stays out of the mic.' \
     'Keep the MacBook open (and plugged in if you can). It will not idle-sleep while this records.' \
     'The first run asks for microphone permission for your terminal.'
 if [[ -n "$test_source" ]]; then
-    input=(-re -f lavfi -i "$test_source" -t 3)
+    input=(-re -f lavfi -i "$test_source")
 else
     input=(-f avfoundation -i ":$device")
 fi
@@ -129,20 +129,25 @@ stop_recording() {
         kill -TERM "$ffmpeg_pid" 2>/dev/null || true
     fi
 }
-trap stop_recording INT TERM
+trap stop_recording INT TERM HUP
+# Start ffmpeg in its own process group (job control on just for the launch).
+# Ctrl-C in the terminal then reaches only this script, which asks ffmpeg to
+# stop exactly once. A second signal makes ffmpeg abandon the FLAC trailer.
+set -m
 "$ffmpeg" -nostdin -hide_banner -loglevel warning "${input[@]}" \
     -map 0:a:0 -ac 1 -ar 48000 -c:a flac -n "$partial" &
 ffmpeg_pid=$!
 # A MacBook left idle during a two-hour show would otherwise sleep and cut the
 # recording. caffeinate exits by itself when ffmpeg does.
 /usr/bin/caffeinate -i -s -w "$ffmpeg_pid" >/dev/null 2>&1 &
+set +m
 if $stopped; then stop_recording; fi
 rc=0
 wait "$ffmpeg_pid" || rc=$?
 if $stopped; then
     wait "$ffmpeg_pid" || true
 fi
-trap - INT TERM
+trap - INT TERM HUP
 if { [[ "$rc" -eq 0 ]] || $stopped; } && [[ -s "$partial" ]] &&
     "$ffmpeg" -nostdin -v error -xerror -i "$partial" -map 0:a:0 -f null /dev/null &&
     ln "$partial" "$file"; then

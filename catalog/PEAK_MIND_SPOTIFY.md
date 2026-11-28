@@ -169,7 +169,7 @@ Before the show, run this in Terminal. Wear headphones and press Ctrl-C after th
 /Users/mattmccarthy/github/jtworldteacher/catalog/scripts/record_local_mic.sh
 ```
 
-The first run asks for microphone permission. Keep the MacBook open while it records (plugged in if you can); the script stops it from idle-sleeping. Use `--list` to see devices or `--device INDEX` to choose one. The recording lands in `~/peak-mind-local/YYYY-MM-DD/matt-HHMM.flac` and the script copies it to the same dated folder on the mini. It verifies the SHA-256 after the copy and prints a retry command if the transfer fails.
+Ctrl-C, or closing the Terminal window, stops it, finishes the file and copies it. The first run asks for microphone permission. Keep the MacBook open while it records (plugged in if you can); the script stops it from idle-sleeping. Use `--list` to see devices or `--device INDEX` to choose one. The recording lands in `~/peak-mind-local/YYYY-MM-DD/matt-HHMM.flac` and the script copies it to the same dated folder on the mini. It verifies the SHA-256 after the copy and prints a retry command if the transfer fails.
 
 After preparing the kit checkpoint on the mini, run:
 
@@ -178,7 +178,7 @@ After preparing the kit checkpoint on the mini, run:
   --local-track "$HOME/peak-mind-local/YYYY-MM-DD/matt-HHMM.flac"
 ```
 
-Listen to the two WAV clips in the checkpoint's `local-mix-review` folder. They cover the same 75 seconds of the cut, or the whole cut for a shorter episode. Check Matt's sync and levels and listen for how JT and callers sound under the ducking. If Matt approves, append the printed `--approve-local-mix SHA256` to the normal `resume --attest-cleanup` command. The kit binds the token to the reviewed clips and the exact candidate audio. If alignment is refused or Matt prefers the original, run ordinary `resume --attest-cleanup` for the Space-only kit.
+Listen to the two WAV clips in the checkpoint's `local-mix-review` folder. They cover the same 75 seconds of the cut, or the whole cut for a shorter episode. Check Matt's sync and levels and listen for how JT and callers sound under the ducking. The mix uses Matt's recording only where it matches what went out on the Space. Anything his mic heard while he was muted or off air is left out, those stretches keep the Space audio, and `review-local` prints how much it left out. If Matt approves, append the printed `--approve-local-mix SHA256` to the normal `resume --attest-cleanup` command. The kit binds the token to the reviewed clips and the exact candidate audio. If alignment is refused or Matt prefers the original, run ordinary `resume --attest-cleanup` for the Space-only kit.
 
 **Not built yet**
 

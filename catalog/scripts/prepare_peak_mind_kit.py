@@ -792,11 +792,22 @@ def approved_mix(folder: Path, checkpoint: dict, token: str, destination: Path) 
     return {**record, "approved_review_sha256": token}
 
 
+def review_token(record: dict) -> str:
+    """The approval token is the SHA-256 of REVIEW.json exactly as review-local wrote it."""
+    return hashlib.sha256((json.dumps(record, indent=2) + "\n").encode("utf-8")).hexdigest()
+
+
 def verify_existing_mix(folder: Path, token: str | None) -> None:
-    if token:
-        evidence = json.loads((folder / "SOURCE-EVIDENCE.json").read_text(encoding="utf-8"))
-        if evidence.get("local_mix", {}).get("approved_review_sha256") != token:
-            raise KitError("Existing kit does not match the requested local mix approval")
+    # A rerun must return the kind of kit that was asked for: the clean-mic mix
+    # only with its exact approval, and Space-only audio only without one.
+    evidence = json.loads((folder / "SOURCE-EVIDENCE.json").read_text(encoding="utf-8"))
+    existing = evidence.get("local_mix", {}).get("approved_review_sha256") if "local_mix" in evidence else None
+    if existing != token:
+        if existing and not token:
+            raise KitError(
+                f"{folder} already uses Matt's approved clean-mic mix. Move that kit aside to build Space-only audio."
+            )
+        raise KitError("Existing kit does not match the requested local mix approval")
 
 
 def resume(
@@ -1047,6 +1058,8 @@ def validate_kit(
             or mix_record["files"].get("candidate.m4a") != recorded_sha256
             or not re.fullmatch(r"[0-9a-f]{64}", str(mix_record.get("local_track_sha256", "")))
             or not re.fullmatch(r"[0-9a-f]{64}", str(mix_record.get("approved_review_sha256", "")))
+            or review_token({k: v for k, v in mix_record.items() if k != "approved_review_sha256"})
+            != mix_record["approved_review_sha256"]
             or not isinstance(mix_record.get("alignment"), dict)
             or mix_record["alignment"].get("verdict") != "accepted"
         ):
@@ -1148,6 +1161,11 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "review-local":
             review, token = review_local(args)
             print(f"Listen to {review / 'space-only.wav'} and {review / 'improved.wav'}.")
+            muted = json.loads((review / "REVIEW.json").read_text(encoding="utf-8"))["loudness"]["off_air_muted"]
+            if muted:
+                total = sum(end - begin for begin, end in muted)
+                print(f"Left out {total:.0f} s of mic audio that was not on the Space ({len(muted)} stretches); "
+                      "the episode keeps the Space audio there.")
             print("After approval, append this to the checkpoint's resume command:")
             print(f"--approve-local-mix {token}")
         elif args.command == "resume":

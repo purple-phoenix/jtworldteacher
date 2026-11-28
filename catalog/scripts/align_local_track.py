@@ -33,9 +33,10 @@ def ffmpeg(*args: str) -> subprocess.CompletedProcess:
     return result
 
 
-def pcm(path: Path) -> array:
+def pcm(path: Path, start: float | None = None, duration: float | None = None) -> array:
+    window = [] if start is None else ["-ss", f"{start:.6f}", "-t", f"{duration:.6f}"]
     result = ffmpeg(
-        "-v", "error", "-xerror", "-i", str(path), "-map", "0:a:0",
+        "-v", "error", "-xerror", *window, "-i", str(path), "-map", "0:a:0",
         "-ac", "1", "-ar", str(RATE), "-af", "highpass=f=170,lowpass=f=800",
         "-f", "s16le", "-",
     )
@@ -252,13 +253,69 @@ def integrated_loudness(path: Path, start: float, duration: float) -> float:
     return float(values[-1])
 
 
+OFF_AIR_WINDOW = 25  # 1 s of 40 ms frames
+OFF_AIR_CONTEXT = 50  # 2 s of envelope compared around each window
+OFF_AIR_CORRELATION = 0.35
+MAX_OFF_AIR_INTERVALS = 400
+
+
+def off_air_intervals(space: Path, aligned: Path, start: float, end: float) -> list[tuple[float, float]]:
+    """Where Matt's mic has speech that is not in the Space (he was muted or off air).
+
+    Returns intervals in seconds from `start`. The mix mutes the clean mic there,
+    so only what went out on the Space can reach the episode; the Space audio
+    itself stays, unducked.
+    """
+    duration = end - start
+    space_energy = envelope(pcm(space, start, duration))
+    local_energy = envelope(pcm(aligned, start, duration))
+    frames = min(len(space_energy), len(local_energy))
+    if frames < OFF_AIR_CONTEXT:
+        return []
+    floor = sorted(local_energy[:frames])[frames // 5]
+    active = [value > floor + 1.5 for value in local_energy[:frames]]
+    muted = []
+    for first in range(0, frames - OFF_AIR_WINDOW + 1, OFF_AIR_WINDOW // 2):
+        if sum(active[first:first + OFF_AIR_WINDOW]) < OFF_AIR_WINDOW * 0.3:
+            continue
+        middle = first + OFF_AIR_WINDOW // 2
+        low = max(0, min(middle - OFF_AIR_CONTEXT // 2, frames - OFF_AIR_CONTEXT))
+        local_part, local_norm = centered(local_energy[low:low + OFF_AIR_CONTEXT])
+        space_part, space_norm = centered(space_energy[low:low + OFF_AIR_CONTEXT])
+        if not local_norm or not space_norm:
+            correlation = 0.0
+        else:
+            correlation = sum(a * b for a, b in zip(local_part, space_part)) / (local_norm * space_norm)
+        if correlation < OFF_AIR_CORRELATION:
+            begin = max(0.0, first * FRAME / RATE - 0.25)
+            finish = min(duration, (first + OFF_AIR_WINDOW) * FRAME / RATE + 0.25)
+            if muted and begin <= muted[-1][1]:
+                muted[-1] = (muted[-1][0], finish)
+            else:
+                muted.append((begin, finish))
+    if len(muted) > MAX_OFF_AIR_INTERVALS:
+        raise AlignmentError("Matt's recording differs from the Space too often to mix safely")
+    return muted
+
+
 def mix(space: Path, aligned: Path, work: Path, output: Path, start: float, end: float) -> dict:
     duration = end - start
     unmastered = work / "mix.wav"
-    # Gate the clean mic's floor, duck the Space with that keyed signal, then
-    # add the same clean voice. The first input fixes amix's timeline.
+    # ffmpeg's -n exits 0 without writing when a file exists, so a stale file
+    # would be used silently. Insist on fresh paths.
+    if unmastered.exists() or output.exists():
+        raise AlignmentError("Mix work file or output already exists")
+    muted = off_air_intervals(space, aligned, start, end)
+    mute = ""
+    if muted:
+        windows = "+".join(f"between(t,{a:.3f},{b:.3f})" for a, b in muted)
+        mute = f"volume=0:enable='{windows}',"
+    # Mute the clean mic wherever it was not on air, gate its floor, duck the
+    # Space with that keyed signal, then add the same clean voice. Where the
+    # mic is muted the Space is not ducked, so the episode keeps what aired.
+    # The first input fixes amix's timeline.
     graph = (
-        "[1:a:0]apad,highpass=f=85,agate=threshold=0.012:ratio=12:attack=4:release=100,"
+        f"[1:a:0]apad,{mute}highpass=f=85,agate=threshold=0.012:ratio=12:attack=4:release=100,"
         "asplit=2[key][voice];"
         "[0:a:0][key]sidechaincompress=threshold=0.018:ratio=12:attack=5:release=130[ducked];"
         "[ducked][voice]amix=inputs=2:duration=first:normalize=0,apad[out]"
@@ -277,7 +334,8 @@ def mix(space: Path, aligned: Path, work: Path, output: Path, start: float, end:
         "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", str(output),
     )
     return {"space_lufs": reference, "pre_gain_mix_lufs": mixed, "gain_db": gain,
-            "final_mix_lufs": integrated_loudness(output, 0, duration)}
+            "final_mix_lufs": integrated_loudness(output, 0, duration),
+            "off_air_muted": [[round(a, 3), round(b, 3)] for a, b in muted]}
 
 
 def main() -> int:
