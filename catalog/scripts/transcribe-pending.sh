@@ -26,16 +26,44 @@ watch_mode=false
 failed_files=()
 failed_steps=()
 
+# Remove the scratch folder of a run that is interrupted mid-file.
+current_scratch=""
+trap '[[ -z "$current_scratch" ]] || rm -rf "$current_scratch"' EXIT
+
 record_failure() {
   failed_files+=("$1")
   failed_steps+=("$2")
   echo "[$1] FAILED: $2" >&2
 }
 
+# Move a complete new TXT/VTT pair from scratch folder $1 over the saved pair.
+# If the second move fails, put back what was there before, so the episode is
+# left exactly as it was. Returns 1 if nothing changed, 2 if putting a saved
+# file back also failed (its copy is still in the scratch folder).
+replace_pair() {
+  local scratch="$1" base="$2" ext undo status=1
+  for ext in txt vtt; do
+    if [[ -e "$TRANSCRIPT_DIR/${base}.$ext" ]]; then
+      cp -p "$TRANSCRIPT_DIR/${base}.$ext" "$scratch/saved.$ext" || return 1
+    fi
+  done
+  for ext in txt vtt; do
+    mv -f "$scratch/${base}.$ext" "$TRANSCRIPT_DIR/${base}.$ext" && continue
+    for undo in txt vtt; do
+      if [[ -e "$scratch/saved.$undo" ]]; then
+        mv -f "$scratch/saved.$undo" "$TRANSCRIPT_DIR/${base}.$undo" || status=2
+      elif [[ ! -e "$scratch/${base}.$undo" ]]; then
+        # Only a file this run moved in, where nothing was saved before.
+        rm -f "$TRANSCRIPT_DIR/${base}.$undo"
+      fi
+    done
+    return "$status"
+  done
+}
+
 process_one() {
-  local m4a="$1" final_pass="${2:-false}" base wav txt vtt failed
+  local m4a="$1" final_pass="${2:-false}" base scratch wav txt vtt failed status
   base="$(basename "$m4a" .m4a)"
-  wav="$AUDIO_DIR/${base}.wav"
   txt="$TRANSCRIPT_DIR/${base}.txt"
   vtt="$TRANSCRIPT_DIR/${base}.vtt"
 
@@ -53,26 +81,44 @@ process_one() {
     return 0
   fi
 
+  # All new output (WAV, TXT, VTT) goes to a scratch folder in the untracked
+  # audio folder, on the same disk as the transcripts. Saved files are replaced
+  # only once both new ones are complete, so a failed or partial retry changes
+  # nothing.
+  if ! scratch="$(mktemp -d "$AUDIO_DIR/.${base}.retry.XXXXXX")"; then
+    record_failure "$base" "scratch folder (could not create; saved files unchanged)"
+    return 0
+  fi
+  current_scratch="$scratch"
+  wav="$scratch/${base}.wav"
+
   echo "[$base] converting to 16kHz mono WAV"
   if ! ffmpeg -y -loglevel error -i "$m4a" -ar 16000 -ac 1 -c:a pcm_s16le "$wav"; then
     record_failure "$base" "ffmpeg conversion"
   elif [[ ! -s "$wav" ]]; then
     record_failure "$base" "ffmpeg output (missing or empty WAV)"
   else
-    # Discard incomplete output from an earlier run before checking new output.
-    rm -f "$txt" "$vtt"
     echo "[$base] transcribing..."
-    if ! whisper-cli -m "$MODEL" -f "$wav" -otxt -ovtt -of "$TRANSCRIPT_DIR/${base}"; then
+    if ! whisper-cli -m "$MODEL" -f "$wav" -otxt -ovtt -of "$scratch/${base}"; then
       record_failure "$base" "whisper-cli transcription"
-      rm -f "$txt" "$vtt"
-    elif [[ ! -s "$txt" || ! -s "$vtt" ]]; then
+    elif [[ ! -s "$scratch/${base}.txt" || ! -s "$scratch/${base}.vtt" ]]; then
       record_failure "$base" "whisper-cli output (missing or empty TXT/VTT)"
-      rm -f "$txt" "$vtt"
     else
-      echo "[$base] done: $(basename "$txt") and $(basename "$vtt")"
+      status=0
+      replace_pair "$scratch" "$base" || status=$?
+      if (( status == 0 )); then
+        echo "[$base] done: $(basename "$txt") and $(basename "$vtt")"
+      elif (( status == 1 )); then
+        record_failure "$base" "saving TXT/VTT (move failed; saved files unchanged)"
+      else
+        record_failure "$base" "saving TXT/VTT (move failed; saved copies kept in $scratch)"
+        current_scratch=""
+        return 0
+      fi
     fi
   fi
-  rm -f "$wav"
+  rm -rf "$scratch"
+  current_scratch=""
 }
 
 run_pass() {

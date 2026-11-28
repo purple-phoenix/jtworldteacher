@@ -158,7 +158,11 @@ file is tried once per invocation, remembered across watcher passes, and listed
 with the failed step at the end. Other files still run. A pass or watcher with
 failures exits nonzero, and the pipeline does too, without printing completion.
 A failed downloader also stops and joins the watcher. Fix the reported cause
-and rerun to retry; complete transcript pairs are skipped.
+and rerun to retry; complete transcript pairs are skipped. Each attempt writes
+its WAV, TXT and VTT to a hidden scratch folder under `catalog/spaces/audio/`
+and replaces saved transcripts only after both new files are complete, so a
+failed or partial retry leaves any saved `.txt` or `.vtt` as it was. A
+`.wav` already beside the audio is never touched.
 
 `bash catalog/scripts/generate-episode-pages.sh` preserves existing pages by
 matching the catalog post's `space_id` to page `spaceId`, then by exact filename.

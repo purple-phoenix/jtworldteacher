@@ -204,6 +204,74 @@ echo WEBVTT > "$output.vtt"''')
         self.assertEqual(self.attempts('whisper'), 1)
         self.assertTrue((self.transcripts / f'{slug}.vtt').stat().st_size)
 
+    def saved(self, slug, txt=None, vtt=None):
+        for ext, text in (('txt', txt), ('vtt', vtt)):
+            if text is not None:
+                (self.transcripts / f'{slug}.{ext}').write_text(text)
+
+    def assert_saved(self, slug, txt=None, vtt=None):
+        for ext, text in (('txt', txt), ('vtt', vtt)):
+            path = self.transcripts / f'{slug}.{ext}'
+            if text is None:
+                self.assertFalse(path.exists(), path)
+            else:
+                self.assertEqual(path.read_text(), text, path)
+        # No scratch output is left next to the saved transcripts.
+        expected = [f'{slug}.{e}' for e, t in (('txt', txt), ('vtt', vtt)) if t is not None]
+        self.assertEqual(sorted(p.name for p in self.transcripts.iterdir()), sorted(expected))
+        self.assertEqual([p.name for p in self.audio.iterdir() if p.name.startswith('.')], [])
+
+    def test_failed_retry_keeps_saved_txt_without_vtt(self):
+        slug = self.input()
+        self.saved(slug, txt='saved transcript\n')
+        for mode, step in (('whisper-fail', 'whisper-cli transcription'),
+                           ('whisper-empty', 'whisper-cli output'),
+                           ('whisper-txt-only', 'whisper-cli output'),
+                           ('whisper-empty-vtt', 'whisper-cli output')):
+            with self.subTest(mode=mode):
+                self.env['MODE'] = mode
+                result = self.run_script('transcribe-pending.sh')
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(f'{slug}: {step}', result.stderr)
+                self.assert_saved(slug, txt='saved transcript\n')
+
+    def test_failed_retry_keeps_both_saved_files(self):
+        slug = self.input()
+        # An empty VTT makes the pair incomplete, so the transcriber retries.
+        self.saved(slug, txt='saved transcript\n', vtt='')
+        self.env['MODE'] = 'whisper-txt-only'
+        result = self.run_script('transcribe-pending.sh')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(f'{slug}: whisper-cli output', result.stderr)
+        self.assert_saved(slug, txt='saved transcript\n', vtt='')
+
+    def test_failed_second_replacement_restores_first(self):
+        slug = self.input()
+        self.saved(slug, txt='saved transcript\n', vtt='')
+        # Both new files are complete, but moving the new VTT into place fails.
+        self.command('mv', 'for target; do :; done\n'
+                           '[[ "$target" != *.vtt || "$*" == *saved.vtt* ]] || exit 1\n'
+                           'exec /bin/mv "$@"')
+        result = self.run_script('transcribe-pending.sh')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(f'{slug}: saving TXT/VTT', result.stderr)
+        self.assert_saved(slug, txt='saved transcript\n', vtt='')
+
+    def test_successful_retry_replaces_both(self):
+        slug = self.input()
+        self.saved(slug, txt='saved transcript\n', vtt='')
+        result = self.run_script('transcribe-pending.sh')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(f'[{slug}] done', result.stdout)
+        self.assert_saved(slug, txt='transcript\n', vtt='WEBVTT\n')
+
+    def test_existing_wav_next_to_audio_is_kept(self):
+        slug = self.input()
+        (self.audio / f'{slug}.wav').write_text('hand-made wav')
+        result = self.run_script('transcribe-pending.sh')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((self.audio / f'{slug}.wav').read_text(), 'hand-made wav')
+
     def pipeline(self):
         self.input()
         queue = self.root / 'queue.txt'
