@@ -138,7 +138,7 @@ jtworldteacher/
     └── scripts/
         ├── parallel-pipeline.sh  # parallel download + sequential transcribe
         ├── download-space.sh     # single-URL download
-        ├── transcribe-pending.sh # transcribe m4a lacking a complete .txt + .vtt pair
+        ├── transcribe-pending.sh # add a missing or empty .txt/.vtt; never replaces one with content
         ├── process-spaces.sh     # older sequential script (still works)
         ├── generate-episode-pages.sh  # generate stub site episode pages
         ├── prepare_peak_mind_kit.py   # Peak Mind Spotify kit (local only; never uploads)
