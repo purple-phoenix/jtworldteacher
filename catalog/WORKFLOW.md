@@ -144,12 +144,19 @@ Keep both generated files as `transcripts/YYYY-MM-DD-slug.txt` and `transcripts/
 Run `bash catalog/scripts/parallel-pipeline.sh catalog/spaces/queue.txt` for
 parallel downloads and sequential transcription, or run
 `bash catalog/scripts/transcribe-pending.sh` for one transcription pass.
-`--watch` runs a pass every 10 seconds until
-`catalog/spaces/audio/.stop-transcriber` exists, then runs a final pass and
-removes the flag. Set that flag only after all downloads or other audio
-writers have finished. The final pass processes fresh `.m4a` files too;
-regular watch passes defer files modified within five seconds. A one-shot
-pass reports such a file as unfinished and exits nonzero.
+After each regular pass, `--watch` checks for
+`catalog/spaces/audio/.stop-transcriber`. If the flag is absent, the watcher
+sleeps for 10 seconds before starting the next pass. A long transcription can
+delay the next pass. Only the stop flag requests a final pass. The watcher
+then removes the flag and exits. Set the flag after all downloads or other
+audio writers have finished. The final pass skips the modification-time check.
+
+When both transcripts are regular files, the transcriber skips the audio
+before checking its modification time. A regular watch pass defers an `.m4a`
+if it still needs at least one transcript and its modification time is newer
+than five seconds ago. A one-shot pass reports a file readiness failure for
+that file and exits nonzero. The timestamp only tells you when the audio was
+last modified.
 
 Fresh whisper output counts only when both its `.txt` and `.vtt` are
 nonempty. The transcriber checks the exit status of the conversion and of
@@ -217,7 +224,7 @@ Normal runs keep the existing default. The hermetic tests require Python
 3.10 or newer and use fake tools, audio, and a model placeholder:
 
 ```bash
-python3 -m unittest discover -s catalog/scripts/tests -v
+python3.13 -m unittest discover -s catalog/scripts/tests -v
 ```
 
 Run these tests on macOS, where the scripts' BSD `stat` and `date` commands are.

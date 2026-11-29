@@ -4,8 +4,9 @@
 #
 # Usage:
 #   bash transcribe-pending.sh         # one pass over what's there now, then exit
-#   bash transcribe-pending.sh --watch # a pass every 10 seconds until audio/.stop-transcriber
-#                                      # exists (or the script is killed), then a final pass
+#   bash transcribe-pending.sh --watch # after each pass, check audio/.stop-transcriber
+#                                      # only the flag requests a final pass
+#                                      # otherwise sleep 10 seconds before the next pass
 #
 # Saved transcripts (see "Saving transcripts" in catalog/WORKFLOW.md, which
 # also lists the limits): a BASE.txt or BASE.vtt that is already a regular
