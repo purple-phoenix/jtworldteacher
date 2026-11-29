@@ -50,7 +50,10 @@ export const TOPICS: Topic[] = [
         slug: "2025-05-28-bigfoot-state-of-reality-morgan-dan",
         mentions: [
           { t: 2692, note: "The viewers attribute human engineering to non-human intelligences, and Dan Mann says terms like demiurge, archons or Anunnaki all get used." },
+          { t: 5162, note: "Morgan Farrell compares the life review described by the viewers to a legal process he believes the archons have corrupted." },
           { t: 8031, note: "JT argues the New Testament's 'principalities and rulers of the air' are the archons, linking abductee accounts and government disclosures to them." },
+          { t: 8998, note: "JT reads the planetary stages in ancient afterlife accounts as a series of vices to overcome, with Mars representing aggression and Venus representing lust." },
+          { t: 9832, note: "Dan Mann says his team interpreted the uniforms in its sessions as a sign of rank among the beings it calls archons, while leaving their identities open." },
         ],
       },
       {
@@ -174,9 +177,19 @@ export const TOPICS: Topic[] = [
         slug: "2025-05-28-bigfoot-state-of-reality-morgan-dan",
         mentions: [
           { t: 781, note: "Dan Mann describes entering remote viewing in 2012 via Ed Dames on Coast to Coast; Morgan Farrell then describes his training." },
+          { t: 987, note: "In response to JT's question about the Canon Project, Dan Mann dates its start to a run of striking results in late 2014 or early 2015." },
+          { t: 1183, note: "Morgan Farrell recalls how Dan Mann invited him to form a study group, and how he later trained one-on-one with Ed Dames." },
+          { t: 1455, note: "Morgan Farrell explains how the Canon Project team revisits its targets from different angles to cross-check earlier sessions." },
+          { t: 1561, note: "Dan Mann recalls how unsettling the early Canon Project sessions felt to him and warns listeners that the material can challenge their worldview." },
           { t: 1935, note: "JT frames Intuitive Underground's sessions as a Rosetta Stone for decoding 2,000 years of clairvoyant data hidden in allegory." },
+          { t: 4884, note: "Morgan Farrell acknowledges that the Canon Project targets discussed here lack direct verification and explains why the team points to its record on verifiable targets." },
           { t: 7342, note: "A caller asks how to trust the data and whether viewers tap collective consciousness; the guests defend the Ed Dames-school method." },
+          { t: 7572, note: "Morgan Farrell recalls using a photo of skulls in a museum to task the team. He says the viewers identified the skulls as replicas even when he repeated the target under new reference numbers." },
+          { t: 11129, note: "Morgan Farrell explains why the team mixes specialized projects with varied targets, including practice sessions with photo feedback." },
           { t: 16301, note: "A guest explains remote viewing as a data-collection system whose structure and protocol maximize signal-to-noise, ranking it above general psychic methods." },
+          { t: 16800, note: "Dan Mann describes hitting a training plateau, using difficulties with first-stage ideograms as one example." },
+          { t: 17167, note: "Morgan Farrell says he judges a session by how its results compare with feedback and puts little weight on how the session felt." },
+          { t: 17568, note: "Morgan Farrell describes beginner-friendly practice sessions where listeners can try a target and get feedback on their work." },
         ],
       },
       {
@@ -228,6 +241,7 @@ export const TOPICS: Topic[] = [
         slug: "2026-03-19-the-long-emergency",
         mentions: [
           { t: 3432, note: "JT recalls Intuitive Underground session data predicting China would achieve, or appear to achieve, technological parity with the US." },
+          { t: 5847, note: "JT distinguishes the Future Forecasting Group's work on assigned targets from what he regards as stronger results that surfaced during unrelated sessions." },
           { t: 5906, note: "JT describes the Future Forecasting Group's 'luminosity event' sessions: an East Coast blackout in April, then a political transition in July." },
           { t: 6506, note: "JT discusses what remote viewers withhold, his years working with Morgan Farrell, and his pressure on them to publish session data." },
           { t: 6786, note: "JT says remote viewers since the 1990s have predicted a 'kill shot' solar event, tied to war and a possible pole shift." },
@@ -357,6 +371,12 @@ export const TOPICS: Topic[] = [
     ],
     related: ["technical-remote-viewing", "saturn-neptune", "mundane-astrology", "eclipses"],
     episodes: [
+      {
+        slug: "2025-05-28-bigfoot-state-of-reality-morgan-dan",
+        mentions: [
+          { t: 15236, note: "JT previews his Astro-RV work with Morgan Farrell, tracing the idea to his reading of how ancient clairvoyants used astrology to time predictions." },
+        ],
+      },
       {
         slug: "2025-05-31-astro-rv-project-morgan-farrell",
         mentions: [
@@ -504,6 +524,7 @@ export const TOPICS: Topic[] = [
           { t: 305, note: "JT says the Saturn-Neptune conjunction, exact February 20, signals crisis, as past Saturn-Pluto conjunctions preceded AIDS and the 2020 pandemic." },
           { t: 736, note: "JT argues 0 Aries is the world's ascendant, so a conjunction there steers history for centuries, beyond 2020." },
           { t: 1271, note: "JT turns to Neptune's rulership of swelling and tides, linking the conjunction to pandemic-type events and a UK meningitis cluster." },
+          { t: 4629, note: "JT recalls forecasting limits on travel and career mobility, which he links to new technology and the shocks he associates with the Saturn-Neptune conjunction." },
         ],
       },
       {
@@ -635,6 +656,8 @@ export const TOPICS: Topic[] = [
       {
         slug: "2026-03-19-the-long-emergency",
         mentions: [
+          { t: 2138, note: "JT uses the 1973 oil embargo as a benchmark for the supply shock he sees developing around the Strait of Hormuz." },
+          { t: 2710, note: "JT argues that domestic oil production alone cannot insulate the US from a supply shock because refineries are built for specific grades of crude." },
           { t: 3412, note: "JT notes Pluto transiting China's ascendant, which he reads as a period when China is especially dangerous." },
           { t: 3922, note: "JT says the astrology indicates a roughly two-year crisis that would partly resolve, without implying a return to normal." },
         ],
@@ -757,9 +780,14 @@ export const TOPICS: Topic[] = [
       {
         slug: "2025-05-28-bigfoot-state-of-reality-morgan-dan",
         mentions: [
+          { t: 3056, note: "JT compares Philip K. Dick's Black Iron Prison with what he reads in Intuitive Underground's account of human resistance and incarceration." },
+          { t: 3692, note: "Morgan Farrell explains how the Canon Project began investigating the nature of reality as a separate question from human origins and later connected the two." },
           { t: 3866, note: "The viewers explain consciousness as fundamental, adversaries hijacking soul energy, and a technological false-reality overlay powered by it." },
+          { t: 4446, note: "Dan Mann describes what he interprets as a cycle of population growth and catastrophic resets within the overlay." },
+          { t: 8490, note: "Morgan Farrell suggests the simulation could have run many times in a much shorter span measured from outside it." },
           { t: 10795, note: "JT argues the false-reality overlay makes sense of UFO abduction oddities such as people appearing, walking through walls and floating." },
           { t: 12500, note: "A guest notes that inside a reality overlay you cannot trust your senses or even your thoughts, since thought is a perception." },
+          { t: 14881, note: "A guest argues that each person who leaves the proposed overlay would weaken it and make it easier for others to follow." },
         ],
       },
       {
