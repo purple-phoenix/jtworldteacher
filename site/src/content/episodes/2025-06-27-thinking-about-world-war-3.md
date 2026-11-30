@@ -42,7 +42,7 @@ JT's framing throughout: we are not at the start of an escalatory ladder, we are
 
 > "For instance, the conflict in East Africa, we see American mercenaries and we see Russian mercenaries fighting in East Africa. So traditionally they would have called that another front."
 
-> "The war is going to broaden, uh, because that clearly is something that's in the astrology."
+> "The war is going to broaden because that clearly is something that's in the astrology."
 
 > "And I heard a voice, and it said, and again, these, we know this phenomenon is deceptive. We know it is. The voice said April 1st."
 

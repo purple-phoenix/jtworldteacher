@@ -38,7 +38,7 @@ Morgan and Dan open with the trigger warning: this material has put both of them
 
 > "I would say in 30 years of following the remote viewing community … the intuitive underground group has the most significant data of any group." (JT)
 
-> "Looking back into history, you might use the word demiurge. You might use the word archons. Some might even say, uh, Anunnaki." (Dan Mann)
+> "Looking back into history, you might use the word demiurge. You might use the word archons. Some might even say Anunnaki." (Dan Mann)
 
 > "We're not in that base reality. We're in whatever this false reality overlay is. And frankly, we're stuck here." (Morgan Farrell)
 

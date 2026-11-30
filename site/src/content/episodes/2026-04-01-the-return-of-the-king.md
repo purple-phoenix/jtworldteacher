@@ -48,4 +48,4 @@ There's a strong autobiographical thread. JT had a "Festivus" blowout with his l
 
 > "We're not encountering someone who's in love, we're … encountering someone who is love."
 
-> "Inflation itself is the strongest corollary, um, I think in the world for, for corruption and corrupt behavior."
+> "Inflation itself is the strongest corollary I think in the world for, for corruption and corrupt behavior."

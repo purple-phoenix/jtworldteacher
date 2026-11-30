@@ -60,7 +60,7 @@ Bolted onto the front is an unrelated 30-minute rant about UFOX culture: Science
 
 > "We've got feedback. They don't have any feedback. So these questions should all be … fairly settled now, at least what avenue to go down."
 
-> "For me, the intuitive underground material, those reports, um, were, um, a Rosetta stone that helped me access the meaning of information in esoteric texts."
+> "For me, the intuitive underground material, those reports, were a Rosetta stone that helped me access the meaning of information in esoteric texts."
 
 > "These guys should be famous."
 

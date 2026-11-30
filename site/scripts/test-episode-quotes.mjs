@@ -6,6 +6,8 @@ import { marked } from "marked";
 const siteRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 const episodesDir = join(siteRoot, "src/content/episodes");
 const transcriptsDir = join(siteRoot, "../catalog/spaces/transcripts");
+// Apostrophes and hyphens inside words do not make a sound standalone.
+const fillerSound = /(?<![\p{L}\p{N}]['’\u002D\u2010\u2011]?)(?:uh|um|er|ah|hmm)(?!['’\u002D\u2010\u2011]?[\p{L}\p{N}])/giu;
 
 function words(text) {
   return text.toLowerCase().replaceAll("’", "'").match(/[\p{L}\p{N}]+(?:'[\p{L}\p{N}]+)*/gu) ?? [];
@@ -48,7 +50,8 @@ for (const file of readdirSync(episodesDir).filter(file => file.endsWith(".md"))
   const transcriptFile = audioFile.replace(/\.m4a$/, ".txt");
   let transcript;
   try {
-    transcript = words(readFileSync(join(transcriptsDir, transcriptFile), "utf8")).join(" ");
+    transcript = words(readFileSync(join(transcriptsDir, transcriptFile), "utf8")
+      .replace(fillerSound, " ")).join(" ");
   } catch (error) {
     if (error.code !== "ENOENT") throw error;
     failures.push(`${file}: missing transcript ${transcriptFile}`);
@@ -60,7 +63,9 @@ for (const file of readdirSync(episodesDir).filter(file => file.endsWith(".md"))
     checked++;
     // Speaker labels are editorial metadata. This check verifies the spoken words.
     const spoken = quote.match(/^(?:[^"“\n]+: )?["“]([\s\S]*)["”](?: \([^"“”()\n]+\)| \u2014 [^"“”\n]+)?$/)?.[1] ?? quote;
-    if (!matchingPassage(spoken, transcript)) {
+    if (spoken.search(fillerSound) !== -1) {
+      failures.push(`${file}: quote contains a filler sound: ${quote}`);
+    } else if (!matchingPassage(spoken, transcript)) {
       failures.push(`${file}: quote has no matching passage in ${transcriptFile}: ${quote}`);
     }
   }

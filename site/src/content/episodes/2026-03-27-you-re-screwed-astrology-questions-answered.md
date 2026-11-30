@@ -45,4 +45,4 @@ Underneath all of it sits the Intuitive Underground remote-viewing material: rea
 
 > "1 million people stub their toe so that one person can create shoes."
 
-> "When you say the system is running on biological hardware, um, cell neurological material taken from political prisoners, um, that's when it gets kind of creepy and Gothic and people get overwhelmed."
+> "When you say the system is running on biological hardware, cell neurological material taken from political prisoners, that's when it gets kind of creepy and Gothic and people get overwhelmed."
