@@ -67,32 +67,32 @@ The last third is darker and looser. JT argues that remote viewing needs an **et
 
 ## Notable quotes
 
-> "Is it a coincidence that Ed was … was he the first context engineer? I mean, I think it's a real question." — JT
+> "Is it a coincidence that Ed was … was he the first context engineer? I mean, I think it's a real question."
 
-> "Why would this random guy intuitively know to prompt remote viewers the way a human being prompts an AI, before AI?" — JT
+> "Why would this random guy … intuitively know to … prompt remote viewers the way a human being prompts an AI before AI?"
 
-> "Human beings are AI. That's it. I'm going to say it. … We're AI running a biological system." — JT
+> "Human beings are AI. That's it. I'm going to say it. … We're AI running a biological system."
 
-> "The concept of simple and elegant, that's the ticket, and Ed would always, always use those words." — Morgan Farrell
+> "The concept of simple and elegant, that's the ticket, and Ed would always, always use those words." (Morgan Farrell)
 
-> "A poorly written prompt returns too many context units." — JT
+> "A poorly written prompt returns too many context units."
 
-> "The remote viewing experience is like getting the zip file and then unpacking it piece by piece." — JT
+> "The remote viewing experience is like getting the zip file and then unpacking it piece by piece."
 
-> "The unconscious does not speak English. It understands it, but it doesn't speak it." — Morgan Farrell
+> "The unconscious does not speak English. It understands it, but it doesn't speak it." (Morgan Farrell)
 
-> "Keep it all at arm's length. I am merely a passive observer and reporter." — Morgan Farrell
+> "Keep it all at arm's length. I am merely a passive observer and … reporter." (Morgan Farrell)
 
-> "They call him Dr. Doom … he was the sweetest guy, he really was. He loved life, he loved people." — Morgan Farrell
+> "They call him Dr. Doom … he was the sweetest guy, he really was. He loved life, he loved people." (Morgan Farrell)
 
-> "Would you rather have one Pat Price or 10,000 good utility remote viewers?" — JT
+> "Would you rather have one Pat Price or … 10,000 … good utility remote viewers?"
 
-> "Remote viewing is a gateway drug." — Fletcher
+> "Remote viewing is a gateway drug." (Fletcher)
 
-> "I go on the assumption that whenever I'm talking to a skilled remote viewer, it's not just two of us in the conversation." — JT
+> "I go on the assumption that whenever I'm talking to a skilled remote viewer, it's not just two of us in the conversation."
 
-> "The end of the world takes forever." — JT
+> "The end of the world takes forever."
 
-> "A real synchronicity is something that shows you something that you're not seeing. It's like a little nudge: hey, wake up, pay attention to this." — JT
+> "A real synchronicity is something that shows you something that you're not seeing. It's a … little nudge: hey, wake up, pay attention to this."
 
-> "The universe is hard and cold because the people in it are hard and cold." — JT
+> "The universe is hard and cold because the people in it are hard and cold."

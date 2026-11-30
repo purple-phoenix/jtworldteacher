@@ -37,12 +37,10 @@ This is the Rosetta Stone. The Roman Empire isn't a place, a church, or a set of
 
 ## Notable quotes
 
-> "The Roman empire is that gene, is that mutation. It's not a geographic area. It's not a religion. It's not a series of cultures and societies."
+> "The Roman empire is that gene, is that mutation. … It's not a geographic area. It's not a religion. … It's not a series of cultures and societies."
 
-> "Psychic ability is the result of a retrovirus, one recently acquired."
+> "Psychic function is a retrovirus, is the result of a retrovirus, one recently acquired."
 
-> "We now have a genetic marker for hylics."
+> "Not only do they lack extrasensory perception, they lack the ability to perceive extrasensory perception."
 
-> "Not only do they lack extrasensory perception, they lack the ability to perceive extrasensory perception. So when other people are experiencing it, all they perceive is someone who's nuts."
-
-> "This is by far the biggest discovery of our lifetime, and they tanked the whole thing."
+> "If this is true … this is by far the biggest discovery of … our lifetime."

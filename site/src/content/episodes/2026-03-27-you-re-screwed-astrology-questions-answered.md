@@ -37,14 +37,12 @@ Underneath all of it sits the Intuitive Underground remote-viewing material: rea
 
 ## Notable quotes
 
-> "Astrology is just an analog simulation model. It's as big as the universe. It's as big as reality, because that's what it is."
+> "Astrology is as big as the universe. It's as big as reality, because that's what it is. It's a model of reality."
 
-> "If you're at five degrees, you have a big fucking year."
+> "The civil war was a holy war. … It was a crusade on both sides against each other."
 
-> "The civil war was a holy war. It was a crusade on both sides against each other."
+> "The images of people in exotic places, doing exotic things aren't going to age very well."
 
-> "Influencers — they are the petty aristocrats of our time. The images of people in exotic places doing exotic things aren't going to age very well."
+> "1 million people stub their toe so that one person can create shoes."
 
-> "One million people stub their toe so that one person can create shoes."
-
-> "The system is running on biological hardware — cell neurological material taken from political prisoners. That's when it gets kind of creepy and gothic and people get overwhelmed."
+> "When you say the system is running on biological hardware, cell neurological material taken from political prisoners, that's when it gets kind of creepy and Gothic and people get overwhelmed."

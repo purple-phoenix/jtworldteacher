@@ -37,12 +37,12 @@ The wider polemic, joined by Morgan Farrell mid-Space, is generational and insti
 
 ## Notable quotes
 
-> "Dan Waits can suck it, right? Because he was wrong. He failed. He's failed twice. He's going to do it again. They're going to fail again."
+> "Dan Waits can suck it, right? Because he was wrong. He failed. He's failed twice."
 
 > "When it comes to being an astrologer, I'm like fucking Nostradamus compared to that guy."
 
-> "It's turning RV and astrology into a circus, into a carnival, a form of entertainment. It's exploiting it and it's muddying the waters."
+> "It's turning RV and astrology into a circus, into a carnival, a form of entertainment. … It's exploiting it and it's muddying the waters."
 
-> "If it's astrology you went to and they said, okay, well, I can tell you what might happen. I'll give you a five year window when it might happen. People just turn around and walk out."
+> "You went to astrology and they said, okay, well, I can tell you what might happen. I'll give you a five year window when it might happen. People just turn around and walk out."
 
-> Morgan: "It's been treated as a toy... for the purpose of gaining influencer status, likes, clicks, engagement, as opposed to putting in real work testing and refining a potentially really powerful tool."
+> "It's been treated as a toy." (Morgan Farrell)

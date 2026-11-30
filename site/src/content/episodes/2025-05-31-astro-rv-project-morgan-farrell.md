@@ -37,16 +37,16 @@ The thesis is operational: with the right tasking, this rig can be aimed at thin
 
 ## Quotes
 
-> "Astrology is an analog simulation model. It always has been. That's how it was developed. They didn't know what a simulation model was, but that's what they were developing when they were doing that experiment." — JT
+> "Astrology is an analog simulation model. It always has been. That's how it was developed. They didn't know what a simulation model was, but that's what they were developing when they were doing that experiment."
 
-> "Astrology is to time what coordinates on a map are to geography. That's a separate set of coordinates." — JT
+> "Astrology is to time what coordinates on a map are to geography. That's a separate set of coordinates."
 
-> "Astrology is particularly strong at getting the timing right, but it's weak in getting the specifics of an event. And inversely, remote viewers are strong at describing an event, but weak with the timing. If you combine those two, you very likely, if it's done right, are going to have a really powerful predictive system in place." — Morgan Farrell
+> "Astrology is particularly strong at getting the timing right, but it's weak in getting the specifics of an event. And inversely, remote viewers are strong at describing an event, but weak with the timing."
 
-> "All we're doing is passively, for lack of a better word, downloading data from a central universal database. That's really all we're doing." — Morgan Farrell
+> "All we're doing is passively, for lack of a better word, downloading data from a central universal database. That's really all we're doing." (Morgan Farrell)
 
-> "Saturn conjunct Neptune at the world point — I would describe it as humanity hitting bottom. The events following this transit are going to be humanity's bottom." — JT
+> "I would describe it as humanity hitting bottom, right? The events following this transit are going to be humanity's bottom."
 
-> "If that's true, that's the most significant thing you've ever predicted. The United States, through its sheer military power, stopped two nations considered to be among the top 10 most powerful nations in the world from fighting and just said, no." — JT
+> "If that's true, that's the most significant thing you've ever predicted."
 
-> "Many successful influencers absorb a lot from innovators who sort of aren't going anywhere. If a person's at a certain level, they'll credit them. If a person isn't at a certain level, they won't." — JT
+> "Many successful influencers absorb a lot from below them. Absorb a lot from innovators who sort of aren't going anywhere, aren't very successful, aren't very good at developing an audience. And if a person's at a certain level, they'll credit them. And if a person isn't at a certain level, they won't."

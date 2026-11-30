@@ -42,8 +42,8 @@ Underneath everything is the Saturn-Neptune conjunction at zero Aries sitting on
 
 > "They are talking about April 19th. I think that will lull people into a false sense of security. I would be highly concerned on the 9th or 10th."
 
-> "We have astronauts on the way to the moon and no one cares. And it should be galvanizing, right?... There would be nothing more symbolic, nothing more Saturn conjunct Neptune."
+> "We have astronauts on the way to the moon and no one cares. And it should be like galvanizing, right? It should be riveting to everyone around the world."
 
-> "The IC is the homeland of a nation... the physical land of the nation itself. So continental United States."
+> "The IC is the homeland of a nation."
 
 > "This type of prediction is the type of prediction where you always want to be wrong. You don't ever want to be right."

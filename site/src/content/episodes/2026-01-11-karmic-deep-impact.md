@@ -38,14 +38,14 @@ For most people this is a heavy burden period. For the spiritually receptive —
 
 ## Notable quotes
 
-> "Saturn conjunct Neptune at the Aries point is hitting bottom. It's the world hitting bottom. It's humanity hitting bottom."
+> "Saturn conjunct Neptune at the Aries point is hitting bottom. It's the world hitting bottom."
 
-> "The difference between fate and destiny is fate are the things that will happen to you. And destiny is the inevitable results of your actions. Destiny are the dominoes you set in motion."
+> "The difference between fate and destiny is fate are the things that will happen to you. And destiny is the inevitable results of your actions. … Destiny are the dominoes you set in motion."
 
 > "That is the karmic deep impact. That is Saturn conjunct Neptune at the Aries point."
 
-> "If you wanted to find like the paranormal epitome of this transit, it would be someone standing next to either a living or dead Bigfoot on the news."
+> "If you wanted to say like, what would be like the, the paranormal epitome of this transit, it would be someone standing next to either a living or dead Bigfoot on the news."
 
-> "If you're making a deal with your captor, you're not a captive anymore. You're a willing participant."
+> "If you're making a deal with your captor, you're not a captive anymore. … You're a willing participant."
 
 > "We've been fighting World War III since 2021."

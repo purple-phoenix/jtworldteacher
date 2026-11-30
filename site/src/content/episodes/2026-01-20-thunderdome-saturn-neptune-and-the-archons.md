@@ -37,16 +37,16 @@ A first-time caller "One Love" tries midway to redirect to a Catholicism-is-the-
 
 ## Notable quotes
 
-> "UFOX claims to be ufology, but… the content creators don't believe in aliens. So it's a semantic thing, where they say, well, we think there's something, but it's genies, or ancient Atlanteans."
+> "UFOX claims to be ufology, but … the content creators don't believe in aliens."
 
-> "Most remote viewers won't do any research on any subject… most of them won't read anything because they don't want it to affect their remote viewing supposedly."
+> "As a matter of fact, most of them won't read anything because they don't want it to affect their remote viewing supposedly."
 
 > "Karma is the crystallization of the consequences of these unaddressed patterns of behavior that we experience as events around us."
 
-> "Communication has been replaced by virtue signaling… you can pick one consumption pattern and you can virtue signal all day about that consumption pattern, as long as you live the same way everyone else does."
+> "You can pick one consumption pattern, and you can virtue signal all day about that consumption pattern, as long as you live the same way everyone else does."
 
-> "They call the eighth sphere the White Castle of Death. No relation to the burger place, I don't think."
+> "They call it the White Castle of Death. No relation to the burger place, I don't think."
 
-> "From the Archons' perspective, they want to farm us by stirring us up to cause as much trauma to each other as possible, and then farm the energy."
+> "From the Archon's perspective, they want to farm us by stirring us up to cause as much trauma to each other as possible, and then farm the energy."
 
-> "Most people in the world right now are kind of being scumbags. So what you could truly do to be different from other people is… not be."
+> "Most people in the world right now are kind of being scumbags. … What you could truly do to be different from other people is … not be."

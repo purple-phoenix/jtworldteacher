@@ -57,22 +57,22 @@ The last hour is astrology and current events. JT concedes that Vedic astrology'
 
 ## Notable quotes
 
-> "These pyramids are sacred man-made mountains that man made to view the stars. They were the connection to the heavens, to the world above. And the cenotes were their connection to the underworld." — Matt, relaying his guide at Cobá
+> "These pyramids are sacred man-made mountains that man made to view the stars. They were the connection to the heavens, to the world above. And … the cenotes were their connection to … the underworld." (Matt, relaying his guide at Cobá)
 
-> "The trees grow down as much as they grow up." — Matt
+> "The trees grow down as much as they grow up." (Matt)
 
-> "They inserted the story of the archons into the metaphor of the tree." — JT
+> "They inserted the story of the archons into the metaphor of the tree."
 
-> "As long as we cooperate with creating more suffering for each other, the humans and other life forms, in order to temporarily reduce our own suffering, this cycle will never stop." — JT
+> "As long as we cooperate with creating more suffering for each other, the humans and other … life forms in order to temporarily reduce our own suffering … this cycle will never stop."
 
-> "The more novel the medium, the less diluted the information, because there are less filters to try to modify it to make it acceptable." — JT
+> "The more novel the medium, the less diluted the information, because there are less filters to try to modify it to make it acceptable."
 
-> "DNA is the cosmic serpent. It's the demiurge." — JT
+> "DNA is the cosmic serpent. It's the demiurge."
 
-> "You can be a hero to the world, but to your family you can still be just the weirdo with odd preoccupations." — JT
+> "You can be a hero to the world, but … to your family … you can still be just the … weirdo with odd preoccupations." (JT)
 
-> "What we don't do well of recognizing as a culture is that those intrusions are not random. Those intrusions have a purpose, and that purpose is the internal organization of our world." — JT
+> "Those intrusions are not random. Those intrusions have a purpose, and that purpose is the internal organization of our world."
 
-> "It's happening so goddamn slowly. The end of the world takes forever, as I say." — JT
+> "It's happening so goddamn slowly. The end of the world takes forever … as I say." (JT)
 
-> "If it's fated to happen, it's going to happen, but why not prepare for it?" — JT
+> "If it's fated to happen, it's going to happen, but … why not prepare for it?" (JT)
