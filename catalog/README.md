@@ -40,18 +40,31 @@ Source: manual screenshots from X (X blocks scraping), and `yt-dlp` for Space au
 | 2026-05-23 | [when-the-tailspin-ends-space](posts/2026-05-23-when-the-tailspin-ends-space.md) | **Space (audio + transcript)** | spaces, podcasting, reported experiences, habits, learning, uncertainty |
 | 2026-05-21 | [why-they-troll-space](posts/2026-05-21-why-they-troll-space.md) | **Space (audio + transcript)** | spaces, trolling, social media, assumptions, social change, resilience |
 | 2026-05-08 | [trvxn-defining-remote-viewing](posts/2026-05-08-trvxn-defining-remote-viewing.md) | quote-tweet (Space promo) | ufology, TRV, TRvXN |
+| 2026-05-08 | [disclosure-and-technical-remote-viewing-space](posts/2026-05-08-disclosure-and-technical-remote-viewing-space.md) | **Space (audio + transcript)** | spaces, UAP disclosure, Technical Remote Viewing, Intuitive Underground, Cortical Labs, reality overlay |
 | 2026-05-07 | [ufox-crusade](posts/2026-05-07-ufox-crusade.md) | quote-tweet (Space promo) | UFOx, psyop, crusade |
+| 2026-05-07 | [ufox-the-crusade-within-ufology-space](posts/2026-05-07-ufox-the-crusade-within-ufology-space.md) | **Space (audio + transcript)** | spaces, UFOx, disclosure narratives, Catholic ufology, evangelical interpretations, online gatekeeping |
 | 2026-05-04 | [iran-ceasefire-commentary](posts/2026-05-04-iran-ceasefire-commentary.md) | quote-tweet | geopolitics, Iran, media-criticism |
+| 2026-05-02 | [final-feedback-intuitive-underground-were-right-about-everyt-space](posts/2026-05-02-final-feedback-intuitive-underground-were-right-about-everyt-space.md) | **Space (audio + transcript)** | spaces, Intuitive Underground, remote-viewing feedback, Cortical Labs, biocomputing, UFOx |
 | 2026-04-XX | [astro-rv-update](posts/2026-04-XX-astro-rv-update.md) | space-poster | Astro RV, monthly update |
 | 2026-04-30 | [oriental-archons](posts/2026-04-30-oriental-archons.md) | poster post | archons, ancient-aliens, simulation |
+| 2026-04-29 | [oriental-archons-space](posts/2026-04-29-oriental-archons-space.md) | **Space (audio + transcript)** | spaces, archons, Vimanas, Nagas, Chinese lunar folklore, Japanese kanji |
 | 2026-04-25 | [technical-remote-viewing-ed-dames](posts/2026-04-25-technical-remote-viewing-ed-dames.md) | space-poster | TRV, Ed Dames, AI, context engineering |
+| 2026-04-25 | [technical-remote-viewing-space](posts/2026-04-25-technical-remote-viewing-space.md) | **Space (audio + transcript)** | spaces, Technical Remote Viewing, Ed Dames, AI prompting, cue writing, analytical overlay |
 | 2026-04-24 | [ufox-inevitable-ruin](posts/2026-04-24-ufox-inevitable-ruin.md) | space-poster | UFOx, community-critique, NHI |
 | 2026-04-23 | [dungeoncore-against-the-archons](posts/2026-04-23-dungeoncore-against-the-archons.md) | space-poster | archons, astrology, Astro RV, AI, simulation |
+| 2026-04-22 | [suck-it-dan-waites-space](posts/2026-04-22-suck-it-dan-waites-space.md) | **Space (audio + transcript)** | spaces, Astro RV, target design, mundane astrology, forecast windows, Morgan Farrell |
 | 2026-04-12 | [christos-anesti](posts/2026-04-12-christos-anesti.md) | post | Orthodox Christianity, Pascha, scripture |
 | 2026-04-11 | [into-darkness-killshot](posts/2026-04-11-into-darkness-killshot.md) | space-poster | TRV, Ed Dames, Killshot, eschatology |
 | 2026-04-08 | [mars-aries-tipping-point](posts/2026-04-08-mars-aries-tipping-point.md) | quote-tweet | astrology, Iran, mundane forecasting |
 | 2026-04-06 | [shadow-projection-ai-portals](posts/2026-04-06-shadow-projection-ai-portals.md) | quote-tweet | AI, Jung, shadow projection, teaching |
+| 2026-04-05 | [astro-rv-alert-space](posts/2026-04-05-astro-rv-alert-space.md) | **Space (audio + transcript)** | spaces, Astro RV, Mars in Aries, Saturn-Neptune, forecast timing, crewed lunar mission |
+| 2026-04-02 | [the-against-the-archons-emergent-archetype-in-media-space](posts/2026-04-02-the-against-the-archons-emergent-archetype-in-media-space.md) | **Space (audio + transcript)** | spaces, emergent archetypes, science fiction, Danse Macabre, Philip K. Dick, biocomputing |
 | 2026-04-01 | [the-return-of-the-king-space](posts/2026-04-01-the-return-of-the-king-space.md) | **Space (audio + transcript)** | spaces, Vedic astrology, Ketu, Magha Nakshatra |
+| 2026-03-27 | [you-re-screwed-astrology-questions-answered-space](posts/2026-03-27-you-re-screwed-astrology-questions-answered-space.md) | **Space (audio + transcript)** | spaces, mundane astrology, Babylonian observation, outer-planet transits, Astro RV, simulation theory |
+| 2026-03-19 | [the-long-emergency-space](posts/2026-03-19-the-long-emergency-space.md) | **Space (audio + transcript)** | spaces, Strait of Hormuz, energy supply, Saturn-Neptune, remote viewing, media and information |
+| 2026-01-27 | [the-empire-never-ended-secret-of-the-psychic-gene-space](posts/2026-01-27-the-empire-never-ended-secret-of-the-psychic-gene-space.md) | **Space (audio + transcript)** | spaces, psychic-gene claims, Philip K. Dick, Gnosticism, Roman Empire, remote viewing |
+| 2026-01-20 | [thunderdome-saturnneptune-and-the-archons-space](posts/2026-01-20-thunderdome-saturnneptune-and-the-archons-space.md) | **Space (audio + transcript)** | spaces, Saturn-Neptune, archons, aerial toll houses, Intuitive Underground, Gnosticism |
+| 2026-01-11 | [karmic-deep-impact-space](posts/2026-01-11-karmic-deep-impact-space.md) | **Space (audio + transcript)** | spaces, mundane astrology, Saturn-Neptune, fate and destiny, AI profiling, Hopi prophecy |
 | 2026-01-10 | [floods-and-revelations-space](posts/2026-01-10-floods-and-revelations-space.md) | **Space (audio + transcript)** | spaces, Jung, collective unconscious, synchronicity, flood symbolism, Saturn Neptune |
 | 2025-10-25 | [time-lords-space](posts/2025-10-25-time-lords-space.md) | **Space (audio + transcript)** | spaces, astrology, remote viewing, prediction, hostile marketing, historical transmission |
 | 2025-10-24 | [escaping-the-simulation-update-take-2-space](posts/2025-10-24-escaping-the-simulation-update-take-2-space.md) | **Space (audio + transcript)** | spaces, simulation, critical thinking, remote viewing, duplicate retellings |
@@ -67,9 +80,14 @@ Source: manual screenshots from X (X blocks scraping), and `yt-dlp` for Space au
 | 2025-08-09 | [the-kalachakra-tantric-sand-mandala-space](posts/2025-08-09-the-kalachakra-tantric-sand-mandala-space.md) | **Space (audio + transcript)** | spaces, sand mandala, impermanence, non-attachment, expectations, purpose |
 | 2025-08-07 | [are-you-evil-space](posts/2025-08-07-are-you-evil-space.md) | **Space (audio + transcript)** | spaces, ethics, interdependence, disability, religion, human nature |
 | 2025-07-27 | [the-red-star-kachina-space](posts/2025-07-27-the-red-star-kachina-space.md) | **Space (audio + transcript)** | spaces, 3I ATLAS, prophecy, dark forest hypothesis, mortality, legacy |
+| 2025-07-16 | [human-nature-and-the-paranormal-space](posts/2025-07-16-human-nature-and-the-paranormal-space.md) | **Space (audio + transcript)** | spaces, paranormal folklore, reality overlay, collective unconscious, domestication, distributed intelligence |
 | 2025-07-12 | [ufox-drama-story-hour-are-you-on-the-list-space](posts/2025-07-12-ufox-drama-story-hour-are-you-on-the-list-space.md) | **Space (audio + transcript)** | spaces, UFOx, community conflict, privacy, evidence, escalation |
 | 2025-06-30 | [a-letter-from-a-critic-read-with-commentary-space](posts/2025-06-30-a-letter-from-a-critic-read-with-commentary-space.md) | **Space (audio + transcript)** | spaces, criticism, remote viewing, compensation, community, resilience |
+| 2025-06-27 | [thinking-about-world-war-3-space](posts/2025-06-27-thinking-about-world-war-3-space.md) | **Space (audio + transcript)** | spaces, war scenarios, mundane astrology, Saturn-Neptune, remote-viewing reports, community preparedness |
 | 2025-06-26 | [synchronicity-and-sacred-time-space](posts/2025-06-26-synchronicity-and-sacred-time-space.md) | **Space (audio + transcript)** | spaces, synchronicity, sacred time, regret, Jung, perception |
+| 2025-06-20 | [sacred-time-and-synchronicity-storytime-space](posts/2025-06-20-sacred-time-and-synchronicity-storytime-space.md) | **Space (audio + transcript)** | spaces, sacred time, synchronicity, pre-show, co-host invitations, X Spaces |
+| 2025-05-31 | [astro-rv-project-morgan-farrell-space](posts/2025-05-31-astro-rv-project-morgan-farrell-space.md) | **Space (audio + transcript)** | spaces, Astro RV, mundane astrology, Technical Remote Viewing, target design, Paracas skulls |
+| 2025-05-28 | [bigfoot-state-of-reality-morgan-dan-space](posts/2025-05-28-bigfoot-state-of-reality-morgan-dan-space.md) | **Space (audio + transcript)** | spaces, Technical Remote Viewing, Intuitive Underground, Canon Project, reality overlay, Philip K. Dick |
 
 ## Adding new material
 
