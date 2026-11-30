@@ -41,3 +41,6 @@ jobs:
       - name: Topic timestamps
         working-directory: site
         run: npm run test:topics
+      - name: Episode quotes
+        working-directory: site
+        run: npm run test:quotes
