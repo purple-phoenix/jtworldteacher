@@ -146,7 +146,7 @@ transcribe_one() {
     record_failure "$base" "ffmpeg output (missing or empty WAV)"
   else
     echo "[$base] transcribing (to add:$need)..."
-    if ! whisper-cli -m "$MODEL" -f "$work/audio.wav" -otxt -ovtt -of "$work/out"; then
+    if ! whisper-cli -m "$MODEL" -f "$work/audio.wav" -mc 0 -otxt -ovtt -of "$work/out"; then
       record_failure "$base" "whisper-cli transcription"
     elif [[ ! -s "$work/out.txt" || ! -s "$work/out.vtt" ]]; then
       record_failure "$base" "whisper-cli output (missing or empty TXT/VTT)"
