@@ -4,8 +4,9 @@
 #
 # Usage:
 #   bash transcribe-pending.sh         # one pass over what's there now, then exit
-#   bash transcribe-pending.sh --watch # a pass every 10 seconds until audio/.stop-transcriber
-#                                      # exists (or the script is killed), then a final pass
+#   bash transcribe-pending.sh --watch # after each pass, check audio/.stop-transcriber
+#                                      # only the flag requests a final pass
+#                                      # otherwise sleep 10 seconds before the next pass
 #
 # Saved transcripts (see "Saving transcripts" in catalog/WORKFLOW.md, which
 # also lists the limits): a BASE.txt or BASE.vtt that is already a regular
@@ -145,7 +146,7 @@ transcribe_one() {
     record_failure "$base" "ffmpeg output (missing or empty WAV)"
   else
     echo "[$base] transcribing (to add:$need)..."
-    if ! whisper-cli -m "$MODEL" -f "$work/audio.wav" -otxt -ovtt -of "$work/out"; then
+    if ! whisper-cli -m "$MODEL" -f "$work/audio.wav" -mc 0 -otxt -ovtt -of "$work/out"; then
       record_failure "$base" "whisper-cli transcription"
     elif [[ ! -s "$work/out.txt" || ! -s "$work/out.vtt" ]]; then
       record_failure "$base" "whisper-cli output (missing or empty TXT/VTT)"

@@ -9,7 +9,7 @@ audio: ../spaces/audio/2025-05-28-bigfoot-state-of-reality-morgan-dan.m4a
 audio_bytes: 210966887
 transcript: ../spaces/transcripts/2025-05-28-bigfoot-state-of-reality-morgan-dan.txt
 source_tweet: https://x.com/i/spaces/1yoJMokRVDkKQ?s=20
-topics: [spaces]
+topics: ["spaces", "Technical Remote Viewing", "Intuitive Underground", "Canon Project", "reality overlay", "Philip K. Dick"]
 source: yt-dlp
 ---
 
@@ -17,8 +17,12 @@ source: yt-dlp
 
 **X Space**, 2025-05-28.
 
-[Listen on X](https://x.com/i/spaces/1yoJMokRVDkKQ) · audio archived locally at `catalog/spaces/audio/2025-05-28-bigfoot-state-of-reality-morgan-dan.m4a` · transcript at `catalog/spaces/transcripts/2025-05-28-bigfoot-state-of-reality-morgan-dan.txt`.
+Morgan Farrell and Dan Mann of Intuitive Underground join the Space to explain how the Canon Project grew out of a series of Technical Remote Viewing sessions. The discussion compares their reported findings with Philip K. Dick’s Black Iron Prison and older accounts of archons, then covers the group’s theory of a reality overlay and an audience question about how the sessions could be checked.
+
+[Listen on X](https://x.com/i/spaces/1yoJMokRVDkKQ) · [Transcript](../spaces/transcripts/2025-05-28-bigfoot-state-of-reality-morgan-dan.txt) · [Timed cues](../spaces/transcripts/2025-05-28-bigfoot-state-of-reality-morgan-dan.vtt) · [Clip picks](../social/clips/2025-05-28-bigfoot-state-of-reality-morgan-dan.md) · [Episode page](../../site/src/content/episodes/2025-05-28-bigfoot-state-of-reality-morgan-dan.md).
 
 ## Notes
 
-(Add after listening / skimming transcript.)
+- Episode audio runs 4:55:37.
+- The opening contains about 11 minutes of dead air, with repeated filler in the automated transcript.
+- Transcript cue at `00:34:51.300`: “The intuitive underground material is a Rosetta stone”

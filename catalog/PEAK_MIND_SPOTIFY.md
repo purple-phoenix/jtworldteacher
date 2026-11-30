@@ -55,9 +55,11 @@ ffprobe -v error -show_entries format=duration,size:stream=codec_name,sample_rat
 ffmpeg -y -hide_banner -loglevel error -i "$work/source.m4a" \
   -ar 16000 -ac 1 -c:a pcm_s16le "$work/source.wav"
 whisper-cli -m ~/.whisper-models/ggml-large-v3-turbo.bin \
-  -f "$work/source.wav" -otxt -ovtt -of "$work/source" --print-progress
+  -f "$work/source.wav" -mc 0 -otxt -ovtt -of "$work/source" --print-progress
 rm "$work/source.wav"
 ```
+
+`-mc 0` stops Whisper carrying text between 30-second windows. Without it, the 2026-11-18 Space's hold music locked Whisper into "We'll be right back" for the whole recording. If a transcript comes back tiny or one repeated line, check that flag first.
 
 Listen around the first and last speech and inspect pauses. For example:
 

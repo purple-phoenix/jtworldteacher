@@ -1,6 +1,6 @@
 # X Space URLs to process. One per line, # for comments.
-# Pass to: bash catalog/scripts/process-spaces.sh -f catalog/spaces/queue.txt
-# The script is idempotent — already-downloaded and already-transcribed items are skipped.
+# Pass to: bash catalog/scripts/parallel-pipeline.sh catalog/spaces/queue.txt
+# The script skips already downloaded and transcribed items.
 
 # Batch added 2026-05-17
 https://x.com/McCarthy_JT/status/2050718796134949361
