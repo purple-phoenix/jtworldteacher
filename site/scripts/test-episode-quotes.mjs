@@ -12,11 +12,11 @@ function words(text) {
 }
 
 function matchingPassage(quote, transcript) {
-  // A marked omission can bridge up to 40 words. Keep longer excerpts separate.
+  // A marked omission can bridge up to 25 words. Keep longer excerpts separate.
   const parts = quote.split(/\u2026|\.{3,}/).map(words).filter(part => part.length > 0);
   if (!parts.length) return false;
   const escapedParts = parts.map(part => part.join(" "));
-  const gap = " (?:[^ ]+ ){0,40}";
+  const gap = " (?:[^ ]+ ){0,25}";
   return new RegExp(`(?:^| )${escapedParts.join(gap)}(?: |$)`, "u").test(transcript);
 }
 

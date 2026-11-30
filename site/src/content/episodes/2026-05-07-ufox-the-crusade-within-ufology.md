@@ -43,7 +43,7 @@ The "tailspin" is UFOX itself: mostly drama, the Tupa/Red gatekeeping cocoon, th
 
 > "The crusade has shown up. That doesn't mean, that's not a pejorative."
 
-> "SIOP is the military term for marketing... it's the military employing marketing."
+> "So the term has been co-opted by the conspiracy community, psychological operations, but really it's the military employing marketing."
 
 > "You have to pick a word and so you say interdimensional, but it really is just a filler word for someplace, something we can't perceive, right?"
 

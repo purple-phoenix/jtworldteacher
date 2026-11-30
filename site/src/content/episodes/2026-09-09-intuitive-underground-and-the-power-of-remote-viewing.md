@@ -58,8 +58,8 @@ Asked for the most important thing people should know about the work, Morgan giv
 
 > "You can never prove that to people because the people who don't want to believe will … exercise all kinds of mental gymnastics … to avoid admitting when you're correct."
 
-> "The short version is that our work tells us the nature of reality is that the world we … appear to inhabit, all of us collectively, is no real world at all."
+> "The short version is that our work tells us the nature of reality is that the world we … appear to inhabit, all of us collectively, is no real world at all." (Morgan Farrell)
 
-> "The nature of the simulation actually is closer to a shared … and a regulated dream state that we are all in."
+> "The nature of the simulation actually is closer to a shared … and a regulated dream state that we are all in." (Morgan Farrell)
 
-> "If a psychic or remote viewer tells you that they've never had a client … displeased with their work, then it's very likely that's what they're doing. They're just giving them the fluffy results that they want to hear, which at the end of the day, that's no better than a cold read."
+> "If a psychic or remote viewer tells you that they've never had a client … displeased with their work, then it's very likely that's what they're doing. They're just giving them the fluffy results that they want to hear, which at the end of the day, that's no better than a cold read." (Morgan Farrell)

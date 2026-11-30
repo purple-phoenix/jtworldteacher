@@ -36,12 +36,10 @@ Morgan and Dan open with the trigger warning: this material has put both of them
 
 ## Quotes
 
-> "The intuitive underground material is a Rosetta stone that allows us access to … the ability to translate all of the remaining data from historical clairvoyant movements."
+> "I would say in 30 years of following the remote viewing community … the intuitive underground group has the most significant data of any group." (JT)
 
-> "Looking back into history, you might use the word demiurge. You might use the word archons. Some might even say, uh, Anunnaki."
+> "Looking back into history, you might use the word demiurge. You might use the word archons. Some might even say, uh, Anunnaki." (Dan Mann)
 
-> "We're not in that base reality. We're in whatever this false reality overlay is. And frankly, we're stuck here."
+> "We're not in that base reality. We're in whatever this false reality overlay is. And frankly, we're stuck here." (Morgan Farrell)
 
-> "There is nothing to suggest that we are not the ones that we're talking about. That isn't like three generations ago in base reality. This is ongoing."
-
-> "The best thing you can do is learn to be psychic. Work with your psychic mind."
+> "There is nothing to suggest that we are not the ones that we're talking about. That isn't like three generations ago in base reality. This is ongoing." (JT)

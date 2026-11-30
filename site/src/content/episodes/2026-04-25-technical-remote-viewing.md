@@ -79,11 +79,11 @@ The last third is darker and looser. JT argues that remote viewing needs an **et
 
 > "The remote viewing experience is like getting the zip file and then unpacking it piece by piece."
 
-> "The unconscious does not speak English. It understands it, but it doesn't speak it."
+> "The unconscious does not speak English. It understands it, but it doesn't speak it." (Morgan Farrell)
 
-> "Keep it all at arm's length. I am merely a passive observer and … reporter."
+> "Keep it all at arm's length. I am merely a passive observer and … reporter." (Morgan Farrell)
 
-> "They call him Dr. Doom … he was the sweetest guy, he really was. He loved life, he loved people."
+> "They call him Dr. Doom … he was the sweetest guy, he really was. He loved life, he loved people." (Morgan Farrell)
 
 > "Would you rather have one Pat Price or … 10,000 … good utility remote viewers?"
 

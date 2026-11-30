@@ -43,6 +43,6 @@ From there the conversation widens into E. O. Wilson's suppressed eusociality wo
 
 > "There's never going to be an AI superintelligence that's smarter than the distributed intelligence of the entire human race. It's not possible."
 
-> "If a Rubik's cube made one random move per second, it would take the entire length of the existence of the universe and it theoretically may still not be solved."
+> "If a Rubik's cube made one random move per second, it would take the entire length of the existence of the universe and it theoretically may still not be solved." (Morgan Farrell)
 
 > "Drama is a term that we use to dismiss other people's pain when we're desensitized to it."

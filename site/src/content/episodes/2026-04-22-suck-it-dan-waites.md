@@ -45,4 +45,4 @@ The wider polemic, joined by Morgan Farrell mid-Space, is generational and insti
 
 > "You went to astrology and they said, okay, well, I can tell you what might happen. I'll give you a five year window when it might happen. People just turn around and walk out."
 
-> "It's been treated as a toy."
+> "It's been treated as a toy." (Morgan Farrell)

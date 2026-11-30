@@ -50,7 +50,7 @@ The last third takes on the **Kill Shot** — the large-scale disruption Dames' 
 
 > "I had always referred to the … way that we do our targeting as working with the syntax and grammar of the unconscious mind." (Morgan Farrell)
 
-> "Research is only as good as its source, as its author. … You can read 40 books on a given subject, and you could potentially come away with 40 valid sounding points of view."
+> "Research is only as good as its source, as its author. … You can read 40 books on a given subject, and you could potentially come away with 40 valid sounding points of view." (Morgan Farrell)
 
 > "It seems to me that the way he thought about remote viewing was very similar to the way a context engineer would think about utilizing … AI." (JT)
 

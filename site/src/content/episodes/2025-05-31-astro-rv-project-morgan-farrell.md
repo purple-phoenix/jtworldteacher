@@ -43,7 +43,7 @@ The thesis is operational: with the right tasking, this rig can be aimed at thin
 
 > "Astrology is particularly strong at getting the timing right, but it's weak in getting the specifics of an event. And inversely, remote viewers are strong at describing an event, but weak with the timing."
 
-> "All we're doing is passively, for lack of a better word, downloading data from a central universal database. That's really all we're doing."
+> "All we're doing is passively, for lack of a better word, downloading data from a central universal database. That's really all we're doing." (Morgan Farrell)
 
 > "I would describe it as humanity hitting bottom, right? The events following this transit are going to be humanity's bottom."
 
