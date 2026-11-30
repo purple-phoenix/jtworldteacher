@@ -20,6 +20,10 @@ jobs:
           node-version: '22'
           cache: npm
           cache-dependency-path: site/package-lock.json
+      - name: Install FFmpeg
+        run: brew install ffmpeg
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: '1'
       - name: Catalog tests (includes hermetic intake scripts)
         run: python3 -m unittest discover -s catalog/scripts/tests -v
       - name: Install site dependencies
