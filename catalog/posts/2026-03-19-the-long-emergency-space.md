@@ -9,7 +9,7 @@ audio: ../spaces/audio/2026-03-19-the-long-emergency.m4a
 audio_bytes: 103785396
 transcript: ../spaces/transcripts/2026-03-19-the-long-emergency.txt
 source_tweet: https://x.com/McCarthy_JT/status/2035475410834632757
-topics: [spaces]
+topics: ["spaces", "Strait of Hormuz", "energy supply", "Saturn-Neptune", "remote viewing", "media and information"]
 source: yt-dlp
 ---
 
@@ -17,8 +17,12 @@ source: yt-dlp
 
 **X Space**, 2026-03-19.
 
-[Listen on X](https://x.com/i/spaces/1vJpPrgvEkOJE) · audio at `catalog/spaces/audio/2026-03-19-the-long-emergency.m4a` · transcript at `catalog/spaces/transcripts/2026-03-19-the-long-emergency.txt`.
+The episode traces how disruption at the Strait of Hormuz could affect fuel, agriculture, and shipping. It sets those scenarios alongside a Saturn-Neptune reading, forecasts from remote-viewing groups, and a discussion of how information spreads on social media.
+
+[Listen on X](https://x.com/i/spaces/1vJpPrgvEkOJE) · [Transcript](../spaces/transcripts/2026-03-19-the-long-emergency.txt) · [Timed cues](../spaces/transcripts/2026-03-19-the-long-emergency.vtt) · [Clip picks](../social/clips/2026-03-19-the-long-emergency.md) · [Episode page](../../site/src/content/episodes/2026-03-19-the-long-emergency.md).
 
 ## Notes
 
-(Add after listening / skimming transcript.)
+- Episode audio runs 2:25:31.
+- The VTT places the title phrase about 1 hour and 45 minutes into the recording. The scenario dates reflect the March 2026 discussion.
+- Transcript cue at `01:44:49.860`: “we're really in this long emergency, this emergency that's going to last for years.”

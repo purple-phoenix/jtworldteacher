@@ -1,0 +1,44 @@
+"""Check the catalog index and repository-local links in its posts."""
+
+import re
+import unittest
+from pathlib import Path
+from urllib.parse import unquote, urlsplit
+
+
+CATALOG = Path(__file__).resolve().parents[2]
+POSTS = CATALOG / "posts"
+INDEX_ROW = re.compile(r"^\| [^|]+ \| \[[^\]]+\]\((posts/[^)]+)\) \|", re.MULTILINE)
+INLINE_LINK = re.compile(r"\]\(<?([^\s)>]+)>?(?:\s+\"[^\"]*\")?\)")
+WIKI_LINK = re.compile(r"\[\[([^\]#|]+)(?:[#|][^\]]*)?\]\]")
+
+
+class CatalogIndexTests(unittest.TestCase):
+    def test_index_lists_each_post_once(self):
+        index = (CATALOG / "README.md").read_text(encoding="utf-8")
+        self.assertCountEqual(
+            INDEX_ROW.findall(index),
+            sorted(post.relative_to(CATALOG).as_posix() for post in POSTS.glob("*.md")),
+        )
+
+    def test_posts_have_notes_and_working_local_links(self):
+        for post in sorted(POSTS.glob("*.md")):
+            content = post.read_text(encoding="utf-8")
+            with self.subTest(post=post.name):
+                self.assertNotIn("Add after listening", content)
+            for target in INLINE_LINK.findall(content):
+                link = urlsplit(target)
+                if link.scheme or link.netloc or not link.path:
+                    continue
+                with self.subTest(post=post.name, target=target):
+                    self.assertTrue(
+                        (post.parent / unquote(link.path)).is_file(),
+                        f"File linked from {post.name} is missing: {target}",
+                    )
+            for target in WIKI_LINK.findall(content):
+                filename = target if target.endswith(".md") else f"{target}.md"
+                with self.subTest(post=post.name, target=target):
+                    self.assertTrue(
+                        (post.parent / filename).is_file(),
+                        f"Post linked from {post.name} is missing: {target}",
+                    )
