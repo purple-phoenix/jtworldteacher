@@ -44,8 +44,6 @@ The kicker: DMT-plus-laser experimenters keep reporting that the "code" behind r
 
 > "China is the Middle Kingdom because it's between the Celestial Kingdom in space ruled by a celestial emperor and the other kingdoms on Earth."
 
-> "The characters are described as most closely resembling Japanese kanji… that is what people are seeing when they are seeing the inside of the Matrix."
-
 > "If you trace Western esotericism back, the immortals behind it, they live in Asia."
 
 > "You can be an ideologue, and you can be a truth seeker, but you cannot be an ideologue truth seeker."

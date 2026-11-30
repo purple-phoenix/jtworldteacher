@@ -37,12 +37,12 @@ The constructive program is escape: TRV plus historical/esoteric/religious data 
 
 ## Notable quotes
 
-> "I think it is the primary secret of disclosure... we were created by God and hijacked by aliens."
+> "Human beings were created by God or they were created by aliens entirely misses the … third option … which is we were … created by God and hijacked by aliens."
 
-> "The space dicks... griefers who show up here and mess around like a bunch of high school kids griefing in Minecraft."
+> "Griefers who show up here and mess around like a bunch of … high school kids griefing in Minecraft, right?"
 
-> "If a Martian landed, got out of the thing, drank a frap or a cup of coffee and then went back to Mars, the whole world would breathe a sigh of relief."
+> "If a Martian landed, got out of the thing … walked around, drank a … frap or a cup of coffee and then went back to Mars, the whole world would breathe a sigh of relief."
 
-> "It's the auroboros, right? It's a snake biting its own tail. Like the psyops piled on psyops have been so successful that now the counterculture perspective is that the whole thing is a psyop."
+> "Like the psyops piled on psyops have … been so successful that now like the counterculture perspective is that the whole thing is a psyop."
 
-> "We have answers. It's just crafting the answers in such a way that people can hear them or want to hear them."
+> "We have answers, right? It's just crafting the answers in such a way that people can hear them or want to hear them."

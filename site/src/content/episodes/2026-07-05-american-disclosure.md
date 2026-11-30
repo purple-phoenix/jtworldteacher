@@ -40,16 +40,16 @@ The last stretch pulls it back to the through-line. **Simulationism is the third
 
 ## Notable quotes
 
-> "UFO disclosure is eschatology. It is end-times religious belief. It's basically the Book of Revelation for Puritans."
+> "UFO disclosure is … eschatology. It is end times religious belief."
 
-> "The United States is very close to being a theocracy. Modern American liberalism — woke, progressive, whatever you call it — is represented as a political ideology, but it's actually a theology."
+> "Liberalism, modern American liberalism, woke, progressives, et cetera. It's represented as a political ideology, but it's actually a theology."
 
-> "Vaccination is communion. Instead of everyone consuming the same substance and becoming one community, we're being injected with the same substance and becoming one community. That's why it inspires fervor in some people and revulsion in others."
+> "Vaccination is … communion."
 
-> "The hidden secret of the Civil War is that it was a second English revolution. The North was going to war to defeat the aristocrats — you can read it in the soldiers' letters home."
+> "The hidden secret of the civil war was that it was a second English revolution."
 
-> "The aliens play the role of angels for the Puritans, and the role of devils for the Baptists. It's a sectarian struggle playing out through interpretations of the UFO experience."
+> "The aliens play the role for the Puritans of, like, angels. And they play the role of devils for the Baptists and associated churches. So it's basically a sectarian struggle that's playing out through interpretations of this set of paranormal experiences that we call the UFO experience."
 
-> "Simulationism is the third branch of UFO disclosure — one aligned with neither of the main political-theological sects in this country."
+> "Simulationism is the third branch of UFO disclosure, one aligned with neither of the main political theological sects in the United States."
 
-> "An expansion of consciousness doesn't have to be a hippie utopia. We could just become more conscious of a bad situation. It could be a real bummer, man."
+> "We can have an expansion of consciousness, but not have it be a hippie utopia. … We could be more conscious of a bad situation."

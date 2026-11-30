@@ -38,14 +38,14 @@ There's a strong autobiographical thread. JT had a "Festivus" blowout with his l
 
 ## Notable quotes
 
-> "The technical meaning of Saturn conjunct Neptune at zero degrees Aries is the collapse of global civilization. It's not the extinction of global civilization, but it is a collapse."
+> "The technical meaning of Saturn conjunct Neptune at zero degrees Aries is the collapse of global civilization. It's not the extinction of global civilization … but it is a collapse of global civilization."
 
-> "This man is not in control of his... he is acting out a role. It's a script written for him by his ancestors' behavior or written for him by the people who created the simulation, whatever it is. This man has reverted into NPC mode."
+> "He is acting out a role, right? It's a script written for him by his ancestors behavior or written for him by the people created the simulation, whatever it is."
 
-> "We want everything to be a consumer item, including liberation from reality. It's like, how do I purchase that? What's the incantation? I don't think it works that way."
+> "We want everything to be consumer item, including liberation from reality, right? It's like, how do I purchase that? Like, what's the incantation? And I don't think it works that way."
 
 > "Wrath is my greatest vice."
 
-> "We're not encountering someone who's in love, we're encountering someone who is love."
+> "We're not encountering someone who's in love, we're … encountering someone who is love."
 
-> "Inflation itself is the strongest corollary in the world for corruption and corrupt behavior."
+> "Inflation itself is the strongest corollary, um, I think in the world for, for corruption and corrupt behavior."

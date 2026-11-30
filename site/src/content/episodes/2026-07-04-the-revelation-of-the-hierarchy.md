@@ -43,14 +43,12 @@ He closes personal: the 1993 Uranus–Neptune awakening, his childhood sense of 
 
 ## Notable quotes
 
-> "Peak Mind is not me. It's the period that we've been living through. It represents the peak amount of attention directed in the same places each day across the globe — and that event cohered reality."
+> "Peak Mind is not me. It's the period that we've been living through. It represents the peak attention."
 
-> "We definitely live in a simulation, and rather than a purely computer simulation, it's based on biological hardware — a set of networked brains and minds. It's the actual root of what Jung saw as the collective unconscious."
+> "It's a simulation based on a biological hardware."
 
-> "The archons hijacked us. They put us into a simulation, and then they gave us these vices. Mars doesn't cause aggression — we just use its regular movement as a way of tracking a pattern in ourselves we can't perceive directly."
+> "The archons hijacked us. They put us into a simulation and then they gave us these vices."
 
-> "They miss a sense, and in that sense they're disabled. In the land of the blind, the one-eyed man is king. But they are us and we are them — so whatever we call them, it should never be a hateful term."
+> "They miss a sense and they're never going to, in that sense, they're disabled. And … in the land of the blind, the one-eyed man is king."
 
-> "I look at myself as being kind of a scientist. I think the purpose of the simulation is an experiment — and we can either be the unwitting subjects of it, or we can be researchers ourselves."
-
-> "The podcast isn't a grift. I've got three sick cats I struggle to take care of, and I just need enough to not be constantly stressed about it so I can keep talking about these subjects."
+> "I think the purpose of the simulation, it's an experiment. And … because it's an experiment, like we can either be the subjects of an experiment, the unwitting participants in an experiment, or we can be … researchers ourselves."

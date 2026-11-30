@@ -36,12 +36,12 @@ Morgan and Dan open with the trigger warning: this material has put both of them
 
 ## Quotes
 
-> "The Intuitive Underground material is a Rosetta Stone that allows us to translate all of the remaining data from historical clairvoyant movements. In 30 years of following the remote viewing community, this group has the most significant data of any group." — JT
+> "The intuitive underground material is a Rosetta stone that allows us access to … the ability to translate all of the remaining data from historical clairvoyant movements."
 
-> "We use the term space dicks because we can't really narrow it down just yet. Looking back into history, you might use the word demiurge. You might use the word archons. Some might even say Anunnaki." — Dan Mann
+> "Looking back into history, you might use the word demiurge. You might use the word archons. Some might even say, uh, Anunnaki."
 
-> "They've hijacked a natural process to their own benefit. We're not in that base reality. We're in whatever this false reality overlay is. And frankly, we're stuck here." — Morgan Farrell
+> "We're not in that base reality. We're in whatever this false reality overlay is. And frankly, we're stuck here."
 
-> "There is nothing to suggest that we are not the ones that we're talking about. This isn't three generations ago in base reality. This is ongoing." — JT
+> "There is nothing to suggest that we are not the ones that we're talking about. That isn't like three generations ago in base reality. This is ongoing."
 
-> "The best, maybe the only thing you can do is learn to be psychic. Work with your psychic mind. Second best — avoid the light." — Morgan Farrell
+> "The best thing you can do is learn to be psychic. Work with your psychic mind."

@@ -40,16 +40,10 @@ JT's framing throughout: we are not at the start of an escalatory ladder, we are
 
 ## Quotes
 
-> "We've been fighting World War III since 2021. We are so far beyond Cold War 2.0 it's not funny — when you have Wagner and Western contractors shooting at each other in East Africa, that's a front. Mercenaries are sheep-dipped soldiers with plausible deniability. That's not adventurers. That's war."
+> "For instance, the conflict in East Africa, we see American mercenaries and we see Russian mercenaries fighting in East Africa. So traditionally they would have called that another front."
 
-> "Any competent astrologer knows the war is going to broaden. Anyone who tells you they don't see that in the astrology — I wouldn't trust them as an astrologer. The data is in remote viewing too. Every viewer who looks at this sees it. The reason you don't hear it is normalcy bias, and the fact that talking about it kills your subscriber count."
+> "The war is going to broaden, uh, because that clearly is something that's in the astrology."
 
-> "There is no countermeasure to a raging flooding sea. That's why the Poseidon exists. That's why Putin's payload, in Morgan's data, is intended for detonation over water, not land. That's why every honest RV session on this conflict ends with a weapon in the ocean — Maitland, Morgan, Rock Archie, Erlenmeyer in the 1930s, even Bledsoe's lady. Same picture from every angle."
+> "And I heard a voice, and it said, and again, these, we know this phenomenon is deceptive. We know it is. The voice said April 1st."
 
-> "I was praying about this for months in Salt Lake during a Neptune-on-the-Ascendant breakdown, and I heard a voice say 'April 1st.' I'm not predicting anything. I'm telling you that 2026 is a year where April 1st lines up with one of the prophetic calendars, and four a.m. on April Fools' is exactly when the smallest percentage of infrastructure operators on Earth will believe what they're seeing."
-
-> "The third option past grasshopper and prepper is community. Three people in a basement fighting off the zombie apocalypse isn't real and never has been. The fact that Americans' first instinct in a crisis is to make sure no one in their own community can get to them tells you everything about how weak our bonds already are — and that's downstream of the same thing that got us here."
-
-— Morgan Farrell, reading from the 2022 deep-mind probe:
-
-> "Putin is acting from a place of desperation, a perceived state of having been backed into a corner. In a word, trapped. In the event of expanded hostilities or the perception of any larger-scale conflict with the West, Putin is fully committed to the use of advanced weaponry, including nuclear, as a targeted and final injunction. A veritable holocaust in but a moment. He is not bluffing. Of note, we identified the concept that his payload is intended for detonation over water, not land."
+> "No one survives crises without community. … The fact that people immediately in a crisis, like, or when they think about this, want to protect their immediate nuclear family against everyone else shows how weak the bonds are in our society."

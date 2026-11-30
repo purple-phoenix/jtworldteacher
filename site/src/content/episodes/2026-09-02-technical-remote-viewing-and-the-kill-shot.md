@@ -46,18 +46,18 @@ The last third takes on the **Kill Shot** — the large-scale disruption Dames' 
 
 ## Notable quotes
 
-> "At the end of the day, remote viewing is an attention management skill." — Morgan Farrell
+> "At the end of the day, remote viewing is an attention management skill." (Morgan Farrell)
 
-> "I had always referred to the way that we do our targeting as working with the syntax and grammar of the unconscious mind." — Morgan Farrell
+> "I had always referred to the … way that we do our targeting as working with the syntax and grammar of the unconscious mind." (Morgan Farrell)
 
-> "Research is only as good as its source, as its author. You can read 40 books on a given subject, and you could potentially come away with 40 valid-sounding points of view." — Morgan Farrell
+> "Research is only as good as its source, as its author. … You can read 40 books on a given subject, and you could potentially come away with 40 valid sounding points of view."
 
-> "The way he thought about remote viewing was very similar to the way a context engineer would think about utilizing AI." — JT
+> "It seems to me that the way he thought about remote viewing was very similar to the way a context engineer would think about utilizing … AI." (JT)
 
-> "I often tell people when the topic comes up, the end of the world is taking forever." — JT
+> "I often tell people when the topic comes up, the end of the world is taking forever."
 
-> "The general conditions for the fulfillment of what the remote viewers have seen have never existed prior to this moment." — JT
+> "The general conditions for the fulfillment of what the remote viewers have seen have never existed prior to this moment."
 
-> "Life behaves in a way that anticipates environmental changes. And that's how life continues." — JT
+> "Life behaves in a way that anticipates environmental changes. And … that's how life continues."
 
-> "It's an extremely important transmission from the collective unconscious." — JT
+> "It's an extremely important transmission from the collective unconscious."

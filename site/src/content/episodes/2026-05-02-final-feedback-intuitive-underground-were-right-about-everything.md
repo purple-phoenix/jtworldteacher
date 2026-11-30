@@ -58,18 +58,16 @@ Bolted onto the front is an unrelated 30-minute rant about UFOX culture: Science
 
 > "Intuitive Underground was right about everything."
 
-> "We've got feedback. They don't have any feedback. So these questions should all be fairly settled now."
+> "We've got feedback. They don't have any feedback. So these questions should all be … fairly settled now, at least what avenue to go down."
 
-> "The intuitive underground canon material — that's the Rosetta Stone."
+> "For me, the intuitive underground material, those reports, um, were, um, a Rosetta stone that helped me access the meaning of information in esoteric texts."
 
-> "These guys should be famous. They absolutely should be historical figures."
+> "These guys should be famous."
 
-> "If you condition the public to respond to fear, you're creating cowards. And then when it's time to assert yourself in the world… what you're left with is a group of people that you've trained to behave cowardly."
+> "If you create a public that's conditioned to respond to fear, you're creating cowards. And so then when it's time to assert yourself in the world … what you're left with is a group of people that you've trained to behave cowardly."
 
 > "You've got these server farms now that exist now today in real life… that are the fucking matrix."
 
 > "I use the basic principle with UFOX that remote viewers use to avoid hitchhikers. I don't want anything to see me seeing it."
 
-> "Reddit is a psyop. 75% of the posts are generated at one Air Force base."
-
-> "When The Matrix came out, if you took it seriously, they called you a weirdo. Now it is on the table."
+> "When the matrix came out … if you were like a … young person who took the matrix seriously when it came out, or you tried to write articles about Gnosticism as the root of the information in the matrix, people would scoff at you. They'd call you a weirdo."

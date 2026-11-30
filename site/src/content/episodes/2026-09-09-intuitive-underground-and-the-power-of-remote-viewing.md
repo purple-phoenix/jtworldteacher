@@ -48,20 +48,18 @@ Asked for the most important thing people should know about the work, Morgan giv
 
 ## Notable quotes
 
-> "It's one thing to have seen other people do similar things and to believe, or even to know that it's possible. But then to actually have done it for yourself and to really know it's possible — that was something else." — Morgan Farrell
+> "It's one thing to have seen other people do similar things and to believe, or even to know that it's possible. … But then to … actually have done it for yourself and to really know it's possible is, that was something else." (Morgan Farrell)
 
-> "He looked over at me and he goes, 'I didn't think that was going to happen.' And my jaw nearly hit the floor." — Morgan Farrell
+> "He looked over at me and he goes, 'I didn't think that was going to happen.' And my jaw nearly hit the floor." (Morgan Farrell)
 
-> "Remote viewing represents, at its best, a world without secrets. And a world without secrets is good for a lot of people, but it represents a significant threat to many others." — Morgan Farrell
+> "There is a saying … that used to go around in the … older days of remote viewing. And that was that remote viewing represents … at its best, a world without secrets. And a world without secrets is good for a lot of people, but it represents a significant threat to many others." (Morgan Farrell)
 
-> "Try and find someone who has spent a little bit of time learning guitar who regrets it." — Morgan Farrell
+> "Try and find someone who has spent a little bit of time learning guitar who regrets it." (Morgan Farrell)
 
-> "You can never prove that to people, because the people who don't want to believe will exercise all kinds of mental gymnastics to avoid admitting when you're correct." — JT
+> "You can never prove that to people because the people who don't want to believe will … exercise all kinds of mental gymnastics … to avoid admitting when you're correct."
 
-> "The world we appear to inhabit, all of us collectively, is no real world at all." — Morgan Farrell
+> "The short version is that our work tells us the nature of reality is that the world we … appear to inhabit, all of us collectively, is no real world at all."
 
-> "The nature of the simulation actually is closer to a shared and a regulated dream state that we are all in." — Morgan Farrell
+> "The nature of the simulation actually is closer to a shared … and a regulated dream state that we are all in."
 
-> "I take 65 to 85% any day over anything else." — JT
-
-> "If a psychic or remote viewer tells you that they've never had a client displeased with their work, then it's very likely that's what they're doing. They're just giving them the fluffy results that they want to hear, which at the end of the day, that's no better than a cold read." — Morgan Farrell
+> "If a psychic or remote viewer tells you that they've never had a client … displeased with their work, then it's very likely that's what they're doing. They're just giving them the fluffy results that they want to hear, which at the end of the day, that's no better than a cold read."

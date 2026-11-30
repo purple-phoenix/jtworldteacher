@@ -41,8 +41,8 @@ Underneath it all is the geopolitics: containment of China, with Venezuela, Cuba
 
 > "When you go after the oil, like when you shut off the oil, there is no way, there is nothing that can mitigate that crisis."
 
-> "We're really in this long emergency, this emergency that's going to last for years. And at the end of that, life is not going to be the way it was before."
+> "We're really in this long emergency, this emergency that's going to last for years."
 
-> "I think the purpose of social media is to whittle us away, to slow or inhibit the spread of that information... It's like an immune system to stop the spread of important information."
+> "I think the purpose of social media is to whittle us away, to … slow or inhibit the spread of that information."
 
 > "There is no individual group of individuals, government organization, powerful or sophisticated or intelligent enough to cause the problems in the world for everyone else if everyone else wasn't complicit in those problems."

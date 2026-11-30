@@ -37,12 +37,12 @@ The throughline: the IU session data describes a reality overlay running on netw
 
 ## Notable quotes
 
-> "The concept of a resistance to the archons and organized resistance to the archons is an emerging archetype. It seems that this archetype has been emerging from the collective unconscious for about 20 years."
+> "The concept of … a resistance to the archons and organized resistance to the archons is an emerging archetype. It seems that this archetype has been emerging from the collective unconscious for about 20 years."
 
-> "Artists are able to circumvent those filters without losing their minds, without being crazy. And so what would otherwise be perceptions that were only available to psychics, show up all the time in popular fiction."
+> "Artists are able to circumvent those filters without losing their minds, without being crazy. And so what would otherwise be … perceptions that were only available to psychics … show up all the time in popular fiction."
 
 > "The most unlikely thing in the universe to me is that the entire universe has been crafted in order to deceive me personally."
 
-> "They taught them to play Pong in late 2024, early 2025. And they were just in the news again, two weeks ago, because they taught them to play Doom, which is ironic in many ways."
+> "They taught them to play Pong in late 2024, early 2025. And they were just in the news again, two weeks ago, because they taught them to play Doom."
 
-> "You could look at a synchronicity as a treasure map. It's a treasure map that's been lying there waiting for someone to find it."
+> "It's a treasure map that's been lying there waiting for someone to find it."

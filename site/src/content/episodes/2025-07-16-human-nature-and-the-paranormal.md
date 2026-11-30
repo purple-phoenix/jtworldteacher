@@ -37,14 +37,12 @@ From there the conversation widens into E. O. Wilson's suppressed eusociality wo
 
 ## Quotes
 
-> "We don't argue that you're fake. We don't argue that you're AI. We don't argue that you're a being of light sent across the cosmos to go on some sort of corporate HR mandated vacation training program. What we argue is very similar to what the ancient Greeks and the ancient Indians and other cultures argued — that we're not necessarily in this situation voluntarily, and it was something done to us by a group of individuals history knows as the archons." — JT
+> "We don't argue that you're fake. We don't argue that you're AI. We don't argue that you're a being of light sent across the cosmos to go on some sort of corporate HR mandated vacation training program. What we argue is very similar to what ancient Greeks and the ancient Indians and other cultures argued, that we're not necessarily in this situation voluntarily."
 
-> "The reality overlay is pretty much the greatest thing you can imagine from the perspective of Occam's razor. Pedophile reptilians, non-sequitur religious experiences, and elves making pancakes in a hut in the late 1800s — that all makes sense, because it's pretty much what a bunch of dudes from 4chan would put together if they created their own universe." — JT
+> "Ants build cities. Ants practice agriculture. Ants build weapons of mass destruction. Ants take slaves. Ants have professions."
 
-> "Ants build cities. Ants practice agriculture. Ants build weapons of mass destruction. Ants take slaves. Ants have professions. The reason we don't teach kids that humans are eusocial is it makes people uncomfortable — but we are. That's why the ancient world used the beehive as the symbol of humanity. That's where the Masons got it. That's why the Mormons still use it." — JT
+> "There's never going to be an AI superintelligence that's smarter than the distributed intelligence of the entire human race. It's not possible."
 
-> "There's never going to be an AI superintelligence that's smarter than the distributed intelligence of the entire human race. It's not possible. And there will never be an intelligence that's more intelligent than the distributed intelligence of all life. We dismiss nature as smart because there's no avatar of nature standing in front of us — but it is vastly more intelligent than anything else." — JT
+> "If a Rubik's cube made one random move per second, it would take the entire length of the existence of the universe and it theoretically may still not be solved."
 
-> "In order for life forms as complex as ourselves to emerge with such rapidity, there must be some type of underlying feedback mechanism. A Rubik's cube making one random move per second would take the entire age of the universe and theoretically may still not be solved. With a simple yes/no feedback signal in place, it cuts to a fraction of a fraction of a fraction of that time. That's the same mechanism life uses, and it's why neurological tissue is potentially superior to AI from a computing perspective." — Morgan Farrell
-
-> "Drama is a term we use to dismiss other people's pain when we're desensitized to it. If it happens to us, it's an important situation, it's a dangerous situation, it's an impending crisis. If it happens to someone else, well — then it's drama." — JT
+> "Drama is a term that we use to dismiss other people's pain when we're desensitized to it."

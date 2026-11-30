@@ -45,8 +45,8 @@ The "tailspin" is UFOX itself: mostly drama, the Tupa/Red gatekeeping cocoon, th
 
 > "SIOP is the military term for marketing... it's the military employing marketing."
 
-> "Interdimensional is 1970s D&D... it's a filler word for someplace we can't perceive."
+> "You have to pick a word and so you say interdimensional, but it really is just a filler word for someplace, something we can't perceive, right?"
 
 > "They are gatekeepers and they are going to have a power over how things disseminate."
 
-> "Surprise, we're trolls. And to identify that that's what they were all about the whole time."
+> "People don't want to go through a two-hour space and at the end of the space … have the people like, surprise, we're trolls, okay?"
