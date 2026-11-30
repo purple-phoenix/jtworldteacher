@@ -9,7 +9,7 @@ audio: ../spaces/audio/2026-04-02-the-against-the-archons-emergent-archetype-in-
 audio_bytes: 62144363
 transcript: ../spaces/transcripts/2026-04-02-the-against-the-archons-emergent-archetype-in-media.txt
 source_tweet: https://x.com/McCarthy_JT/status/2039824298353864964
-topics: ["spaces", "emergent archetypes", "science fiction", "Danse Macabre", "Philip K. Dick", "biocomputing"]
+topics: ["spaces", "emergent archetypes", "science fiction", "Danse Macabre", "simulation theory", "biocomputing"]
 source: yt-dlp
 ---
 

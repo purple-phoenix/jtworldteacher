@@ -24,5 +24,5 @@ This solo Space compares the Western language of archons with stories from Asian
 ## Notes
 
 - Episode audio runs 1:46:20.
-- The comparison with kanji comes around 1 hour and 30 minutes in. The clip notes flag automated spellings of several place names.
+- The comparison with kanji comes around 1 hour and 30 minutes in. The clip notes flag transcription errors in several names and terms.
 - Transcript cue at `01:30:07.760`: “The characters are described as most closely resembling Japanese kanji.”

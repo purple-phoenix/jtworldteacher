@@ -17,7 +17,7 @@ source: yt-dlp
 
 **X Space**, 2025-07-16.
 
-The conversation pairs UFO and fairy folklore with a speculative account of the paranormal involving a reality overlay and a collective unconscious. It moves from stories about strange visitors to human domestication, social insects, and the difference between intelligence distributed across living organisms and intelligence in an AI system.
+The conversation pairs UFO and cryptid folklore with a speculative account of the paranormal involving a reality overlay and a collective unconscious. It moves from stories about strange visitors to human domestication, social insects, and the difference between intelligence distributed across living organisms and intelligence in an AI system.
 
 [Listen on X](https://x.com/i/spaces/1yNGaLNzOPRKj) · [Transcript](../spaces/transcripts/2025-07-16-human-nature-and-the-paranormal.txt) · [Timed cues](../spaces/transcripts/2025-07-16-human-nature-and-the-paranormal.vtt) · [Clip picks](../social/clips/2025-07-16-human-nature-and-the-paranormal.md) · [Episode page](../../site/src/content/episodes/2025-07-16-human-nature-and-the-paranormal.md).
 
