@@ -88,7 +88,7 @@ for url in "${urls[@]}"; do
   else
     echo "  transcript: converting + transcribing..."
     ffmpeg -y -loglevel error -i "$m4a" -ar 16000 -ac 1 -c:a pcm_s16le "$wav"
-    whisper-cli -m "$MODEL" -f "$wav" -otxt -ovtt -of "$TRANSCRIPT_DIR/${base}" >/dev/null 2>&1
+    whisper-cli -m "$MODEL" -f "$wav" -mc 0 -otxt -ovtt -of "$TRANSCRIPT_DIR/${base}" >/dev/null 2>&1
     rm -f "$wav"
   fi
 
