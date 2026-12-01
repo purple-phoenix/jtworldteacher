@@ -76,7 +76,10 @@ for m4a in "$AUDIO_DIR"/*.m4a; do
     report_failure 'space_url: missing or empty in catalog stub'
     continue
   fi
-  bytes="$(stat -c "%s" "$m4a" 2>/dev/null || stat -f "%z" "$m4a")"
+  if ! bytes="$(stat -c "%s" "$m4a" 2>/dev/null || stat -f "%z" "$m4a" 2>/dev/null)"; then
+    report_failure 'audio size: stat failed'
+    continue
+  fi
   if ! probe_duration="$(ffprobe -i "$m4a" -show_entries format=duration -v quiet -of csv="p=0" 2>/dev/null)"; then
     report_failure 'duration: ffprobe failed'
     continue
@@ -89,7 +92,7 @@ for m4a in "$AUDIO_DIR"/*.m4a; do
   hh=$((secs/3600)); mm=$(((secs%3600)/60)); ss=$((secs%60))
   duration=$(printf "%d:%02d:%02d" "$hh" "$mm" "$ss")
 
-  pretty_date=$(date -j -f "%Y-%m-%d" "$date_iso" "+%B %-d, %Y" 2>/dev/null || echo "$date_iso")
+  pretty_date=$(/bin/date -j -f "%Y-%m-%d" "$date_iso" "+%B %-d, %Y" 2>/dev/null || echo "$date_iso")
 
   # Escape the decoded title for a YAML double-quoted scalar.
   title="${title//\\/\\\\}"

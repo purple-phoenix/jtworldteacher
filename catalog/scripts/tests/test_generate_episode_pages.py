@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -22,14 +23,12 @@ class GenerateEpisodePagesTests(unittest.TestCase):
         self.posts = root / 'catalog/posts'
         self.episodes = root / 'site/src/content/episodes'
         self.script = root / 'catalog/scripts/generate-episode-pages.sh'
-        bin_dir = root / 'bin'
+        self.bin_dir = root / 'bin'
         for folder in (self.audio, self.posts, self.episodes,
-                       self.script.parent, bin_dir):
+                       self.script.parent, self.bin_dir):
             folder.mkdir(parents=True)
         shutil.copyfile(SOURCE, self.script)
-        ffprobe = bin_dir / 'ffprobe'
-        ffprobe.write_text(
-            '#!/usr/bin/env bash\n'
+        self.install_tool('ffprobe',
             'case "$2" in\n'
             '  *-probe-failure.m4a) echo 3723.456; exit 3 ;;\n'
             '  *-empty-duration.m4a) exit 0 ;;\n'
@@ -37,8 +36,13 @@ class GenerateEpisodePagesTests(unittest.TestCase):
             '  *) echo 3723.456 ;;\n'
             'esac\n'
         )
-        ffprobe.chmod(0o755)
-        self.env = dict(os.environ, PATH=f'{bin_dir}:{os.environ["PATH"]}')
+        self.env = dict(os.environ, PATH=f'{self.bin_dir}:{os.environ["PATH"]}',
+                        LC_ALL='C')
+
+    def install_tool(self, name, script):
+        tool = self.bin_dir / name
+        tool.write_text('#!/usr/bin/env bash\n' + script)
+        tool.chmod(0o755)
 
     def episode_input(self, slug, *, title='An episode', space_id='example',
                       space_url='https://x.com/i/spaces/example'):
@@ -86,6 +90,37 @@ class GenerateEpisodePagesTests(unittest.TestCase):
         self.assertIn(f'[{broken.stem}] duration: ffprobe failed', result.stderr)
         self.assertFalse(broken.exists())
         self.assertTrue(valid.is_file())
+
+    @unittest.skipUnless(sys.platform == 'darwin', 'Requires the macOS BSD date')
+    def test_uses_system_date_even_with_gnu_date_first_on_path(self):
+        self.install_tool('date', "echo 'date: invalid option -- j' >&2\nexit 1\n")
+        page = self.episode_input('2026-01-01-example')
+
+        self.assert_success(self.generate())
+
+        self.assertIn(
+            'description: "Originally aired as an X Space on January 1, 2026.',
+            page.read_text(),
+        )
+
+    def test_stat_failure_reports_episode_and_continues(self):
+        self.install_tool('stat',
+            'case "$3" in\n'
+            '  *-size-failure.m4a) exit 1 ;;\n'
+            '  *) exec /usr/bin/stat "$@" ;;\n'
+            'esac\n'
+        )
+        broken = self.episode_input('2026-01-01-size-failure')
+        valid = self.episode_input('2026-01-02-valid')
+
+        result = self.generate()
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn(f'[{broken.stem}] audio size: stat failed', result.stderr)
+        self.assertFalse(broken.exists())
+        self.assertIn('\naudioLength: 10\n', valid.read_text())
+        self.assertIn('created: 1  skipped (already exists): 0  skipped (no stub): 0  failed: 1',
+                      result.stdout)
 
     def test_empty_and_invalid_metadata_are_reported_without_partial_pages(self):
         invalid = {
