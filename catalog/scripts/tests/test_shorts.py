@@ -1,7 +1,10 @@
-"""Shorts regressions exercised with in-memory word timings."""
+"""Offline shorts regressions using in-memory word timings and temporary kits."""
 import importlib
+import json
 from pathlib import Path
+import re
 import sys
+import tempfile
 from types import ModuleType
 import unittest
 from unittest.mock import patch
@@ -66,4 +69,136 @@ class ShortsTests(unittest.TestCase):
             ("01 - Marked (X).mp4", False),
             ("01 - Marked (YouTube, bleeped).mp4", True),
             ("02 - Clean.mp4", False),
+        ])
+
+    def test_x_len_counts_each_url_as_23_characters(self):
+        self.assertEqual(week.x_len("See http://x.test and https://example.test/a/long/path"), 55)
+
+
+class PostingKitTests(unittest.TestCase):
+    def setUp(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.repo = root / "repo"
+        self.out = root / "shorts"
+        self.week_path = self.repo / "week.json"
+        self.kit_path = self.repo / "week-kit.md"
+        self.repo.mkdir()
+        self.enterContext(patch.multiple(week, REPO=str(self.repo), OUT=str(self.out)))
+
+    def clip(self, n, **fields):
+        return {
+            "n": n,
+            "title": f"Clip {n}",
+            "headline": f"Headline {n}",
+            "episode_title": "Example episode",
+            "caption": f"Caption {n}.",
+            "hashtags": ["#one", "#two"],
+            "post_on": "2026-11-16",
+            "recorded": "November 1",
+            **fields,
+        }
+
+    def make_kit(self, clips):
+        week.kit(clips, self.week_path)
+        return self.kit_path.read_text(encoding="utf-8")
+
+    def x_posts(self, kit_text):
+        return re.findall(r"\*\*X post\*\* \((\d+)/280\):\n\n```text\n(.*?)\n```",
+                          kit_text, re.S)
+
+    def fake_video(self, n):
+        (self.out / f"{n:02d} - Clip {n}.mp4").write_bytes(f"fake video {n}".encode())
+
+    def test_kit_uses_first_x_variant_that_fits(self):
+        full_lead = f"\n\nPeak Mind on Spotify: {week.SPOTIFY}"
+        short_lead = f"\n\nSpotify: {week.SPOTIFY}"
+        cases = [
+            (222, "2026-11-16", full_lead + "\n\n#one #two", "280"),
+            (227, "2026-11-16", full_lead + "\n\n#one", "280"),
+            (228, "2026-11-16", full_lead, "275"),
+            (234, "2026-11-16", short_lead + "\n\n#one #two", "279"),
+            (247, "2026-11-16", f"\n\n{week.SPOTIFY}\n\n#one", "278"),
+            (194, "2026-11-18", "\n\nPeak Mind is live tonight at 7 PM ET." + full_lead, "280"),
+            (195, "2026-11-18", "\n\nLive tonight, 7 PM ET." + full_lead + "\n\n#one #two", "277"),
+        ]
+        clips = [self.clip(n, caption="a" * length, post_on=post_on)
+                 for n, (length, post_on, _, _) in enumerate(cases, start=1)]
+
+        kit_text = self.make_kit(clips)
+
+        self.assertEqual(self.x_posts(kit_text), [
+            (count, "a" * length + suffix) for length, _, suffix, count in cases
+        ])
+        self.assertNotIn("\u2014", kit_text)
+
+    def test_kit_adds_tonights_live_line_only_to_promoted_wednesday(self):
+        clips = [
+            self.clip(1, post_on="2026-11-18", promote_live=True),
+            self.clip(2, post_on="2026-11-18", promote_live=False),
+            self.clip(3, post_on="2026-11-19", promote_live=True),
+            self.clip(4, post_on=None, spare=True, promote_live=True),
+        ]
+
+        kit_text = self.make_kit(clips)
+
+        spotify_and_tags = f"\n\nPeak Mind on Spotify: {week.SPOTIFY}\n\n#one #two"
+        self.assertEqual([post for _, post in self.x_posts(kit_text)], [
+            "Caption 1.\n\nPeak Mind is live tonight at 7 PM ET." + spotify_and_tags,
+            "Caption 2." + spotify_and_tags,
+            "Caption 3." + spotify_and_tags,
+            "Caption 4." + spotify_and_tags,
+        ])
+        self.assertIn("## SPARE (no posting date): #4 Headline 4", kit_text)
+
+    def test_kit_rejects_em_dashes_before_writing(self):
+        with self.assertRaisesRegex(AssertionError, "kit must not contain em dashes"):
+            self.make_kit([self.clip(1, caption="A caption\u2014with a dash.")])
+        self.assertFalse(self.kit_path.exists())
+
+    def test_stage_refuses_spares_before_writing_anything(self):
+        clips = [self.clip(1), self.clip(2, post_on=None, spare=True)]
+        self.make_kit(clips)
+        self.fake_video(1)
+
+        with self.assertRaisesRegex(ValueError, "pass --dated-only"):
+            week.stage(clips, self.week_path)
+        self.assertFalse((self.repo / ".upload-tmp").exists())
+
+    def test_stage_dated_only_reads_approved_kit_text_in_section_order(self):
+        clips = [
+            self.clip(2, post_on="2026-11-17"),
+            self.clip(3, post_on=None, spare=True),
+            self.clip(1),
+        ]
+        kit_text = self.make_kit(clips)
+        # Make the approved copy differ from the original clip metadata.
+        approved_text = (
+            kit_text.replace("Caption 2.", "Approved caption.\nSecond line.", 1)
+            .replace("\nHeadline 2\n", "\nApproved title\n", 1)
+            .replace("Caption 2.", "Approved description.", 1)
+        )
+        self.kit_path.write_text(
+            approved_text + "\n## Review notes\n```text\nThis is a review note.\n```\n",
+            encoding="utf-8",
+        )
+        for n in (1, 2):
+            self.fake_video(n)
+
+        week.stage(list(reversed(clips)), self.week_path, dated_only=True)
+
+        staging = self.repo / ".upload-tmp"
+        x_suffix = f"\n\nPeak Mind on Spotify: {week.SPOTIFY}\n\n#one #two"
+        desc_suffix = (
+            f"\n\nListen to Peak Mind on Spotify: {week.SPOTIFY}\n"
+            "JT and Matt McCarthy, live on X every Wednesday at 7 PM ET.\n\n#one #two"
+        )
+        self.assertEqual(json.loads((staging / "posts.json").read_text(encoding="utf-8")), [
+            {"n": 2, "post_on": "2026-11-17", "title": "Approved title",
+             "x": "Approved caption.\nSecond line." + x_suffix,
+             "desc": "Approved description." + desc_suffix},
+            {"n": 1, "post_on": "2026-11-16", "title": "Headline 1",
+             "x": "Caption 1." + x_suffix, "desc": "Caption 1." + desc_suffix},
+        ])
+        self.assertEqual(sorted(path.name for path in staging.iterdir()), [
+            "posts.json", "x-01.mp4", "x-02.mp4", "yt-01.mp4", "yt-02.mp4",
         ])
