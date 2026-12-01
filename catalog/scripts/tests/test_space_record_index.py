@@ -29,6 +29,11 @@ class SpaceRecordIndexTests(unittest.TestCase):
                 cases = (
                     ("new, unlisted", pending_notes, "", True),
                     ("new, listed", pending_notes, index_row, False),
+                    ("pending marker with written notes, unlisted",
+                     pending_notes + completed_notes, "", False),
+                    ("empty notes, listed", "", index_row, False),
+                    ("empty notes before another section, listed",
+                     "  \n\n## Links\n\nOther content.\n", index_row, False),
                     ("complete, unlisted", completed_notes, "", False),
                     ("complete, listed", completed_notes, index_row, True),
                     ("legacy placeholder, listed", legacy_notes, index_row, False),

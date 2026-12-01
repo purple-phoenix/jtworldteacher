@@ -12,6 +12,10 @@ INDEX_ROW = re.compile(r"^\| [^|]+ \| \[[^\]]+\]\((posts/[^)]+)\) \|", re.MULTIL
 INLINE_LINK = re.compile(r"\]\(<?([^\s)>]+)>?(?:\s+\"[^\"]*\")?\)")
 WIKI_LINK = re.compile(r"\[\[([^\]#|]+)(?:[#|][^\]]*)?\]\]")
 PENDING_NOTES = "<!-- catalog: pending-notes -->"
+NOTES_SECTION = re.compile(
+    r"^##[ \t]+Notes[ \t]*\n(.*?)(?=^#{1,2}(?:[ \t]|$)|\Z)",
+    re.MULTILINE | re.DOTALL,
+)
 
 
 class CatalogIndexTests(unittest.TestCase):
@@ -26,6 +30,26 @@ class CatalogIndexTests(unittest.TestCase):
             INDEX_ROW.findall(index),
             completed_posts,
         )
+
+    def test_posts_have_notes_or_only_the_pending_marker(self):
+        for post in sorted(POSTS.glob("*.md")):
+            content = post.read_text(encoding="utf-8")
+            section = NOTES_SECTION.search(content)
+            notes = section.group(1).strip() if section else ""
+            with self.subTest(post=post.name):
+                if PENDING_NOTES in content.splitlines():
+                    self.assertTrue(
+                        notes == PENDING_NOTES,
+                        "Keep the pending marker alone under ## Notes while notes are "
+                        "pending. If notes are written, remove the marker and add "
+                        "the record to catalog/README.md.",
+                    )
+                else:
+                    self.assertTrue(
+                        notes,
+                        "## Notes is missing or empty. Write notes and list the "
+                        "record, or use the pending marker and leave it unlisted.",
+                    )
 
     def test_posts_have_no_legacy_placeholder_and_working_local_links(self):
         for post in sorted(POSTS.glob("*.md")):
