@@ -67,7 +67,7 @@ source: yt-dlp
 
 ## Notes
 
-(Add after listening / skimming transcript.)
+<!-- catalog: pending-notes -->
 EOF
   echo "[$base] stub post created"
 fi
