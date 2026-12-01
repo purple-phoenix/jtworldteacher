@@ -11,17 +11,23 @@ POSTS = CATALOG / "posts"
 INDEX_ROW = re.compile(r"^\| [^|]+ \| \[[^\]]+\]\((posts/[^)]+)\) \|", re.MULTILINE)
 INLINE_LINK = re.compile(r"\]\(<?([^\s)>]+)>?(?:\s+\"[^\"]*\")?\)")
 WIKI_LINK = re.compile(r"\[\[([^\]#|]+)(?:[#|][^\]]*)?\]\]")
+PENDING_NOTES = "<!-- catalog: pending-notes -->"
 
 
 class CatalogIndexTests(unittest.TestCase):
-    def test_index_lists_each_post_once(self):
+    def test_index_lists_each_completed_post_once(self):
         index = (CATALOG / "README.md").read_text(encoding="utf-8")
+        completed_posts = [
+            post.relative_to(CATALOG).as_posix()
+            for post in sorted(POSTS.glob("*.md"))
+            if PENDING_NOTES not in post.read_text(encoding="utf-8").splitlines()
+        ]
         self.assertCountEqual(
             INDEX_ROW.findall(index),
-            sorted(post.relative_to(CATALOG).as_posix() for post in POSTS.glob("*.md")),
+            completed_posts,
         )
 
-    def test_posts_have_notes_and_working_local_links(self):
+    def test_posts_have_no_legacy_placeholder_and_working_local_links(self):
         for post in sorted(POSTS.glob("*.md")):
             content = post.read_text(encoding="utf-8")
             with self.subTest(post=post.name):

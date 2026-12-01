@@ -247,7 +247,16 @@ Whisper-cpp doesn't do diarization (who said what). If you need that, run the au
 
 ## 5. Updating the index
 
-After adding any new post or transcript, add a row to the table in `catalog/README.md`. Keep it sorted newest-first.
+`download-space.sh` and `process-spaces.sh` create new Space records in
+`catalog/posts/` with `<!-- catalog: pending-notes -->` on its own line under
+`## Notes`. Leave records with this marker out of the index while their
+notes are pending.
+
+After listening to the Space or reviewing its transcript, replace the marker
+with notes and add the record to the table in `catalog/README.md` in the same
+change. List every completed record once and keep the table sorted newest-first.
+If an older draft still says `Add after listening`, replace that placeholder
+with notes, or use the marker above while the notes are pending.
 
 ---
 

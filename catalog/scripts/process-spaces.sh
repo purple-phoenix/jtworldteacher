@@ -119,7 +119,7 @@ source: yt-dlp
 
 ## Notes
 
-(Add after listening / skimming transcript.)
+<!-- catalog: pending-notes -->
 EOF
     echo "  post:  created $post"
   else
@@ -129,4 +129,4 @@ done
 
 echo
 echo "Done. ${#urls[@]} URL(s) processed."
-echo "Add new posts to catalog/README.md by hand, or just open the new files and start annotating."
+echo "Fill in the notes and remove the pending marker before adding posts to catalog/README.md."
