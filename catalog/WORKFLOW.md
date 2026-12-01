@@ -249,8 +249,9 @@ Whisper-cpp doesn't do diarization (who said what). If you need that, run the au
 
 `download-space.sh` and `process-spaces.sh` create new Space records in
 `catalog/posts/` with `<!-- catalog: pending-notes -->` on its own line under
-`## Notes`. Leave records with this marker out of the index while their
-notes are pending.
+`## Notes`. The marker must be the only nonblank content in that section.
+Leave marked records out of the index while their notes are pending. Each
+unmarked record must have a nonempty `## Notes` section.
 
 After listening to the Space or reviewing its transcript, replace the marker
 with notes and add the record to the table in `catalog/README.md` in the same
