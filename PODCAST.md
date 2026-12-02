@@ -119,9 +119,23 @@ The house style omits `episode:` and `summary:` in the frontmatter, even though 
 
 ### 4. Build + preview locally
 
+Run the same catalog and site checks as the [pull request workflow](.github/workflows/catalog-tests.yml).
+Start at the repository root on macOS:
+
 ```bash
+python3.13 -m unittest discover -s catalog/scripts/tests -v
 cd site
+npm ci
 npm run build   # validates frontmatter against src/content.config.ts and the topic map; regenerates dist/feed.xml
+npm run test:head
+npm run test:pubdate-tz
+npm run test:topics
+npm run test:quotes
+```
+
+Preview from `site/`:
+
+```bash
 npm run dev
 # open http://localhost:4321/podcast/ to verify the episode appears
 # open http://localhost:4321/feed.xml to verify the RSS is valid
