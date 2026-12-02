@@ -220,17 +220,19 @@ killed run's folder in `.work`.
 - An empty transcript file is kept; delete it to have it made again.
 
 For isolated tooling, `WHISPER_MODEL` overrides the usual model file.
-Normal runs keep the existing default. The hermetic tests require Python
-3.10 or newer and use fake tools, audio, and a model placeholder:
+Normal runs keep the existing default. From the repository root, run the
+catalog test suite with the Python version used in CI:
 
 ```bash
 python3.13 -m unittest discover -s catalog/scripts/tests -v
 ```
 
-Run these tests on macOS, where the scripts' BSD `stat` and `date` commands are.
-The `catalog-tests` GitHub workflow that runs them for pull requests is added
-by pull request #26, not by this change. No media tools or model downloads
-are needed for tests.
+Run the suite on macOS for the scripts' BSD `stat` and `date` commands.
+The intake tests use fake tools, audio, and a model placeholder. The local
+audio mix tests use FFmpeg. The
+[catalog and site workflow](../.github/workflows/catalog-tests.yml) runs the
+suite, the site build, and the [site checks](../PODCAST.md#4-build--preview-locally)
+on pull requests.
 
 ### Speeding it up
 

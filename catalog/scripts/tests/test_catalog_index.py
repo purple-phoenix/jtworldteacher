@@ -12,10 +12,15 @@ INDEX_ROW = re.compile(r"^\| [^|]+ \| \[[^\]]+\]\((posts/[^)]+)\) \|", re.MULTIL
 INLINE_LINK = re.compile(r"\]\(<?([^\s)>]+)>?(?:\s+\"[^\"]*\")?\)")
 WIKI_LINK = re.compile(r"\[\[([^\]#|]+)(?:[#|][^\]]*)?\]\]")
 PENDING_NOTES = "<!-- catalog: pending-notes -->"
+HTML_COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
 NOTES_SECTION = re.compile(
     r"^##[ \t]+Notes[ \t]*\n(.*?)(?=^#{1,2}(?:[ \t]|$)|\Z)",
     re.MULTILINE | re.DOTALL,
 )
+
+
+def has_pending_notes_marker(content):
+    return any(line.strip() == PENDING_NOTES for line in content.splitlines())
 
 
 class CatalogIndexTests(unittest.TestCase):
@@ -24,7 +29,7 @@ class CatalogIndexTests(unittest.TestCase):
         completed_posts = [
             post.relative_to(CATALOG).as_posix()
             for post in sorted(POSTS.glob("*.md"))
-            if PENDING_NOTES not in post.read_text(encoding="utf-8").splitlines()
+            if not has_pending_notes_marker(post.read_text(encoding="utf-8"))
         ]
         self.assertCountEqual(
             INDEX_ROW.findall(index),
@@ -34,10 +39,12 @@ class CatalogIndexTests(unittest.TestCase):
     def test_posts_have_notes_or_only_the_pending_marker(self):
         for post in sorted(POSTS.glob("*.md")):
             content = post.read_text(encoding="utf-8")
-            section = NOTES_SECTION.search(content)
+            pending = has_pending_notes_marker(content)
+            # Keep the marker for pending records, and ignore headings inside comments otherwise.
+            section = NOTES_SECTION.search(content if pending else HTML_COMMENT.sub("", content))
             notes = section.group(1).strip() if section else ""
             with self.subTest(post=post.name):
-                if PENDING_NOTES in content.splitlines():
+                if pending:
                     self.assertTrue(
                         notes == PENDING_NOTES,
                         "Keep the pending marker alone under ## Notes while notes are "
@@ -47,7 +54,8 @@ class CatalogIndexTests(unittest.TestCase):
                 else:
                     self.assertTrue(
                         notes,
-                        "## Notes is missing or empty. Write notes and list the "
+                        "## Notes is missing, blank, or contains only HTML comments. "
+                        "Write notes and list the "
                         "record, or use the pending marker and leave it unlisted.",
                     )
 

@@ -17,6 +17,22 @@ This file is the project's committed home for project-intrinsic agent knowledge:
 - **Peak Mind publishing (weekly Spotify episodes, Studio, and shorts scheduling) runs on the Mac mini, not the MacBook (Matt, 2026-11-16).** The weekly run is `.claude/skills/peak-mind-weekly/SKILL.md`, scheduled Thursdays 10:00 ET in the mini's Peak Mind workspace. Mini paths: home `/Users/mtmccarthy`; Studio at https://matts-mac-mini.tailebcf61.ts.net:5480 (code from `purple-phoenix/peakmindshow` `studio/`, installed to `~/peak-mind-studio/app`, data `~/peak-mind-studio/data`, config `~/.config/peak-mind-studio/config.json`, LaunchAgent `com.peakmind.studio`); kits and covers `~/Downloads/peak-mind-spotify/`; scratch and the 14-character Space id `yt-dlp` wrapper `~/peak-mind-scratch/bin/`; Chrome profile `~/.peak-mind-social-chrome` (session `peak-mind-social`, headed). Run these scripts with `python3.13`: the mini's `/usr/bin/python3` is 3.9 and cannot import `prepare_peak_mind_kit.py`. The MacBook's Studio is stopped and kept only as a backup.
 - **Peak Mind writing follows `catalog/PEAK_MIND_VOICE.md`.** Scripts, show prep, Spotify copy and clip titles must pass every rule there before Matt sees them (first rule: no "Not X. Y." reveals). When Matt edits a draft, add the rule there with his example. Show prep, scripts and clips live in Peak Mind Studio, never in .md files or Claude artifacts (Matt, 2026-11-11).
 
+## Checks before opening a pull request
+
+Match the [catalog and site checks](.github/workflows/catalog-tests.yml) by
+running these commands from the repository root on macOS:
+
+```bash
+python3.13 -m unittest discover -s catalog/scripts/tests -v
+cd site
+npm ci
+npm run build
+npm run test:head
+npm run test:pubdate-tz
+npm run test:topics
+npm run test:quotes
+```
+
 ## Pull requests
 
 - **Every PR gives Matt a clickable preview that opens on the change, plus 2–4 numbered steps to see it.** The site deploys from `main` to GitHub Pages, so there are no branch previews: run `cd site && npm run build && npm run preview`, share it on the tailnet with Tailscale Serve, and link the `https://<machine>.tailebcf61.ts.net…` URL of the changed page (e.g. `/podcast/<slug>/`), not the home page and not `localhost`. Open the link yourself first. For catalog-only PRs with no site change, link the changed files on GitHub instead.

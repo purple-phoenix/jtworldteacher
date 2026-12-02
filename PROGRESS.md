@@ -93,6 +93,22 @@ The Peak Mind Spotify upload is a separate manual step: see `catalog/PEAK_MIND_S
 
 Full workflow doc: `PODCAST.md` (root). Catalog workflow: `catalog/WORKFLOW.md`.
 
+## Pull request checks
+
+Run the [catalog and site workflow](.github/workflows/catalog-tests.yml) checks
+from the repository root on macOS:
+
+```bash
+python3.13 -m unittest discover -s catalog/scripts/tests -v
+cd site
+npm ci
+npm run build
+npm run test:head
+npm run test:pubdate-tz
+npm run test:topics
+npm run test:quotes
+```
+
 ## Key file locations
 
 ```
@@ -101,10 +117,15 @@ jtworldteacher/
 ├── PODCAST.md                    # publishing workflow (R2 setup, episode add, directory submission)
 ├── PROGRESS.md                   # this file
 ├── docs/platform-plan.md         # platform strategy notes
+├── .github/workflows/catalog-tests.yml  # pull request checks
 ├── .github/workflows/deploy.yml  # GH Pages deploy
 ├── site/
 │   ├── astro.config.mjs          # site URL = jtworldteacher.com
-│   ├── scripts/test-pubdate-tz.mjs  # `npm run test:pubdate-tz` regression check
+│   ├── scripts/
+│   │   ├── test-head.mjs            # page metadata and sitemap
+│   │   ├── test-pubdate-tz.mjs      # publication dates across time zones
+│   │   ├── test-topic-timestamps.mjs # topic links and timestamps
+│   │   └── test-episode-quotes.mjs   # episode quotes
 │   ├── src/
 │   │   ├── content.config.ts     # episode schema
 │   │   ├── content/episodes/     # one .md per episode (publishable)
@@ -135,14 +156,35 @@ jtworldteacher/
     │   ├── audio/                # m4a (gitignored — large)
     │   ├── transcripts/          # whisper-cpp output, tracked in git
     │   └── queue.txt             # URLs to be processed
+    ├── social/shorts/
+    │   ├── align_words.py        # word-level captions
+    │   ├── render_short.py       # render one vertical short
+    │   ├── review_server.py      # serve videos for review
+    │   ├── week.py               # render and assemble a weekly posting kit
+    │   └── browser/
+    │       ├── tiktok.sh         # TikTok scheduling helpers
+    │       ├── x.sh              # X scheduling helpers
+    │       └── youtube.sh        # YouTube scheduling helpers
     └── scripts/
+        ├── align_local_track.py  # align a local mic track to a Space recording
+        ├── compose_peak_mind_cover.sh # compose an episode cover
         ├── parallel-pipeline.sh  # parallel download + sequential transcribe
         ├── download-space.sh     # single-URL download
         ├── transcribe-pending.sh # add a missing .txt/.vtt; leaves existing ones in place
         ├── process-spaces.sh     # older sequential script (still works)
         ├── generate-episode-pages.sh  # generate stub site episode pages
-        ├── prepare_peak_mind_kit.py   # Peak Mind Spotify kit (local only; never uploads)
+        ├── peak_mind_review.py   # review episode cut points
+        ├── prepare_peak_mind_kit.py   # prepare a local Spotify upload kit
+        ├── record_local_mic.sh   # capture a separate mic track
         └── tests/
+            ├── test_catalog_index.py
+            ├── test_generate_episode_pages.py
+            ├── test_intake_scripts.py
+            ├── test_peak_mind_local_mix.py
+            ├── test_peak_mind_review.py
+            ├── test_prepare_peak_mind_kit.py
+            ├── test_shorts.py
+            └── test_space_record_index.py
 ```
 
 ## Tools required locally

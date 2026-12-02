@@ -26,16 +26,27 @@ class SpaceRecordIndexTests(unittest.TestCase):
                 index_row = f"| 2026-01-01 | [Example Space](posts/{POST_NAME}) |\n"
                 completed_notes = "A summary of the discussion.\n"
                 legacy_notes = "(Add after listening / skimming transcript.)\n"
+                padded_marker = pending_notes.rstrip("\n") + " \t\n"
                 cases = (
                     ("new, unlisted", pending_notes, "", True),
                     ("new, listed", pending_notes, index_row, False),
+                    ("padded pending marker alone, unlisted", padded_marker, "", True),
                     ("pending marker with written notes, unlisted",
                      pending_notes + completed_notes, "", False),
+                    ("padded pending marker with written notes, listed",
+                     padded_marker + completed_notes, index_row, False),
+                    ("padded pending marker with written notes, unlisted",
+                     padded_marker + completed_notes, "", False),
                     ("empty notes, listed", "", index_row, False),
                     ("empty notes before another section, listed",
                      "  \n\n## Links\n\nOther content.\n", index_row, False),
+                    ("comment-only notes, listed", "<!-- todo -->\n", index_row, False),
+                    ("multiline comment-only notes, listed",
+                     "<!--\n## Hidden heading\ntodo\n-->\n", index_row, False),
                     ("complete, unlisted", completed_notes, "", False),
                     ("complete, listed", completed_notes, index_row, True),
+                    ("complete with a comment, listed",
+                     "<!-- draft comment -->\n" + completed_notes, index_row, True),
                     ("legacy placeholder, listed", legacy_notes, index_row, False),
                     ("new with legacy placeholder, unlisted",
                      pending_notes + legacy_notes, "", False),
