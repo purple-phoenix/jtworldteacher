@@ -117,7 +117,7 @@ export const TOPICS: Topic[] = [
           { t: 22061, note: "JT says ancient sources hold that archons built the overlay and instilled greed and hatred to harvest suffering." },
           { t: 22508, note: "A speaker argues that bargaining with archons offers no way out, citing what they understand spiritual traditions to teach." },
           { t: 22988, note: "A guest says he does not believe archons or demons can remove anyone from the universe, offering a more comforting view." },
-          { t: 24674, note: "A speaker restates the group's view that the archons built the simulation as a prison and connects it to the problem of suffering." },
+          { t: 24674, note: "A speaker describes the simulation as a prison built by archons and connects that belief to suffering." },
         ],
       },
       {
@@ -203,7 +203,7 @@ export const TOPICS: Topic[] = [
         mentions: [
           { t: 984, note: "Morgan Farrell traces CRV from Puthoff, Swann and Targ to Ed Dames' TRV, a reorganized protocol built for faster operational viewing." },
           { t: 1049, note: "A speaker trained in TRV explains the difference between single-blind and double-blind remote-viewing targets." },
-          { t: 1447, note: "A speaker describes how TRV records analytical overlay, including analogies people use when they lack words for an impression." },
+          { t: 1447, note: "A speaker describes the analytical-overlay column and how viewers use metaphor or analogy to describe impressions they struggle to name." },
           { t: 1963, note: "A speaker explains how a target photograph gives viewers feedback on the accuracy of a practice session." },
           { t: 2102, note: "Morgan describes TRV's targeting discipline: strip out the tasker's intent, and remember the matrix reads wording literally." },
           { t: 3407, note: "A speaker describes what TRV calls stage-four overlay and how they believe misleading targets surface in higher-level session data." },
@@ -306,14 +306,14 @@ export const TOPICS: Topic[] = [
           { t: 3779, note: "Morgan Farrell endorses the comparison between TRV cueing and AI context engineering and recalls discussing it with a student." },
           { t: 4324, note: "JT proposes using AI as a shared vocabulary for comparing tasking across TRV and CRV." },
           { t: 5454, note: "Morgan Farrell explains what Dames meant by a simple, elegant cue and uses a cue with too many questions as a counterexample." },
-          { t: 6612, note: "A speaker argues that a viewer's vocabulary shapes how they report a session. The discussion compares this to unpacking a zip file." },
+          { t: 6612, note: "A speaker says a remote viewer's report is limited by the viewer's vocabulary and describes putting the impressions into words." },
           { t: 10040, note: "A debate over whether TRV should be the one tool, with JT defending a focused method and a guest urging multiple modalities." },
           { t: 10974, note: "Morgan Farrell contrasts the immersive approach he associates with CRV with his preference for observing a target at a distance in TRV." },
           { t: 11442, note: "Morgan Farrell walks through the wording of a cue, explaining how it narrowed the question to what was available at the time." },
           { t: 11555, note: "Morgan Farrell explains the site template, a sketch of the target, using a session he says pointed to a failed shop filtration system." },
           { t: 11984, note: "JT contrasts Ed Dames's tough radio persona with the concern for others he heard in Dames's warnings." },
           { t: 12367, note: "JT argues that training many reliable working viewers would be more useful than trying to find another standout like Pat Price." },
-          { t: 14800, note: "Morgan Farrell explains how session descriptions can work by analogy and gives an example he judged mostly incorrect on a literal reading." },
+          { t: 14800, note: "Morgan Farrell gives an example of interpreting a session by analogy. He says the details were mostly wrong when read literally, but the description was on target in context." },
           { t: 15756, note: "JT proposes ethics training and certification for remote viewers, with a way to withdraw certification when standards are breached." },
           { t: 16382, note: "JT argues that attempts at remote influence would violate the subject's autonomy." },
           { t: 18764, note: "JT lays out his role: promoting Dames's TRV legacy and training, and pairing it with astrology to scale remote viewing." },
@@ -335,7 +335,6 @@ export const TOPICS: Topic[] = [
           { t: 1636, note: "JT walks through the Intuitive Underground team's forecasts and reports, scoring each against later events and defending their track record." },
           { t: 4441, note: "JT argues Intuitive Underground alone refused to sweep its data under the rug and is denied credit by other remote viewers." },
           { t: 5222, note: "JT claims no other remote-viewing group matches Intuitive Underground's level of verification and feedback, contrasting it with Future Forecasting." },
-          { t: 5455, note: "JT recalls Ed Dames's Kill Shot scenario while discussing predicted crises." },
           { t: 12701, note: "Morgan Farrell distinguishes structured, deliberate remote viewing from spontaneous impressions or dream experiences." },
           { t: 13900, note: "JT argues that managing a team can matter as much to a remote-viewing report as the work of any individual viewer." },
         ],
@@ -426,14 +425,14 @@ export const TOPICS: Topic[] = [
           { t: 3940, note: "JT and Morgan explain Astro RV: astrology supplies timing, remote viewing supplies event detail, extending viewing past roughly 6 to 18 months." },
           { t: 4848, note: "JT describes the first joint Astro RV experiment, anchored on the nuclear-age chart, and presents the Iran-Israel weekend de-escalation as a hit." },
           { t: 5124, note: "Morgan Farrell revisits the first trial and says the team understood its data only after the event, during retrospective analysis." },
-          { t: 5619, note: "The speakers discuss a limit of predictive projects: classified events and very long time horizons can leave the viewers with little usable feedback." },
-          { t: 6255, note: "Morgan Farrell contrasts the first Astro RV paper on mundane astrology with a second paper in progress on personal readings." },
+          { t: 5619, note: "The speakers discuss why viewers may get little feedback on geopolitical events that stay secret or predictions that extend past their lifetimes." },
+          { t: 6264, note: "Morgan Farrell contrasts his first Astro RV paper on mundane astrology with a second paper in progress on personal astrology." },
           { t: 8834, note: "JT credits Morgan Farrell with starting this project while acknowledging that others had similar ideas." },
           { t: 9668, note: "Morgan Farrell critiques the Rockstar Intuition video's tasking as unusable: subjective qualifiers, stacked targets, and one viewer instead of a team." },
           { t: 10849, note: "A speaker distinguishes viewing a specific event in Chris Bledsoe's account from using Astro RV to answer a timed question about his life." },
           { t: 12107, note: "JT explains how the project uses astrology to set a time coordinate, comparing it to map coordinates in early remote viewing." },
           { t: 12338, note: "JT describes Nostradamus as a historical analogy for combining astrological timing and clairvoyance, with different methods from a modern team." },
-          { t: 15658, note: "A speaker involved in the August 9 project reflects on the trade-off between exploring a broad question and giving a viewer a specific target." },
+          { t: 15658, note: "A speaker involved in the August 9 project says the tasking was broader than they would have chosen and stresses the value of a specific target." },
         ],
       },
       {
@@ -628,13 +627,6 @@ export const TOPICS: Topic[] = [
     related: ["saturn-neptune", "mundane-astrology", "vedic-astrology"],
     episodes: [
       {
-        slug: "2025-05-31-astro-rv-project-morgan-farrell",
-        mentions: [
-          { t: 6067, note: "JT brings up a traditional reading of eclipses as timing signals for the ends of monarchs' reigns." },
-          { t: 11557, note: "JT says the multiple windows he associates with eclipses make it harder to give a remote viewer one forecast date." },
-        ],
-      },
-      {
         slug: "2025-07-16-human-nature-and-the-paranormal",
         mentions: [
           { t: 9879, note: "JT links the 2017 eclipse and the September 23, 2017 'sign in the sky' to Revelation, calling the eclipse prophetic." },
@@ -679,7 +671,7 @@ export const TOPICS: Topic[] = [
       {
         slug: "2025-05-31-astro-rv-project-morgan-farrell",
         mentions: [
-          { t: 4701, note: "JT describes how he uses the chart of a founding moment to read the history of a nation or institution and treats 0° Aries as the world's ascendant." },
+          { t: 4701, note: "JT calls 0° Aries the ascendant of the world and explains how he uses founding charts to forecast events for nations or organizations." },
           { t: 11875, note: "JT says world astrology points to escalating military conflict; Morgan notes Intuitive Underground's separate work on US-China relations." },
           { t: 13825, note: "JT cautions that Andre Barbault's forecast of utopian astro-weather in 2027 and 2028 could still mean worse conditions if war comes first." },
           { t: 14475, note: "JT reads the world-point transit as signalling the end or transformation of a global empire, which he identifies as the United States." },
@@ -967,7 +959,7 @@ export const TOPICS: Topic[] = [
       {
         slug: "2026-05-02-final-feedback-intuitive-underground-were-right-about-everything",
         mentions: [
-          { t: 3179, note: "JT recalls Morgan Farrell's account of the reality overlay as an experiment powered by what Morgan called a divine spark." },
+          { t: 3179, note: "JT describes the reality overlay as an experiment that, in his telling, drew power from what he calls divine sparks." },
           { t: 3618, note: "JT recounts finding Cortical Labs, an Australian firm selling $35,000 computers of human brain cells taught Pong and then Doom." },
           { t: 3973, note: "JT announces Cortical Labs data centers of brain-cell pods as final feedback, which he says matches Intuitive Underground's session descriptions." },
           { t: 4986, note: "JT speculates that a simulation could generate solutions that would also work outside it." },
@@ -1042,7 +1034,7 @@ export const TOPICS: Topic[] = [
           { t: 6834, note: "JT considers which starting chart astrologers might use to time UFO-related events, including the Pluto–Neptune conjunction and Roswell." },
           { t: 7169, note: "A speaker says testing a disclosure question would take preparation and might require trying several different ways of tasking it." },
           { t: 10468, note: "The conversation turns to Chris Bledsoe's Regulus prediction and why the UFO phenomenon draws ridicule, with JT weighing what astrology could assess." },
-          { t: 14999, note: "Morgan Farrell explains why he weighs UFO whistleblower accounts individually, leaving room for incomplete information and disinformation." },
+          { t: 15004, note: "Morgan Farrell says he takes UFO whistleblower accounts with a grain of salt and cautions that disinformation is possible." },
         ],
       },
       {
