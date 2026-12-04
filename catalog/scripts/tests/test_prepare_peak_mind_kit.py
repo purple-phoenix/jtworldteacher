@@ -262,8 +262,6 @@ Program ends.
              "t believe it.", "last words of the cue"),
             ("WEBVTT\n\n00:00:09.000 --> 00:00:13.000\nIt's well-known now.\n",
              "known now.", "last words of the cue"),
-            ("WEBVTT\n\n00:00:09.000 --> 00:00:13.000\nWe can co\u00adoperate.\n",
-             "operate.", "last words of the cue"),
             ("WEBVTT\n\n00:00:09.000 --> 00:00:13.000\nhi. Welcome, Beyonc\u00e9.\n",
              "Welcome, Beyonc.", "last words of the cue"),
             ("WEBVTT\n\n00:00:09.000 --> 00:00:13.000\nsounds good so we got news\n\n"
@@ -282,6 +280,50 @@ Program ends.
                     with self.assertRaisesRegex(kit.KitError, message):
                         kit.clean_transcript(
                             draft, root / "final.vtt", root / "final.txt", 10.0, 16.0, tail
+                        )
+
+    def test_start_cue_text_keeps_tail_after_zero_width_space(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            draft = root / "draft.vtt"
+            final_vtt = root / "final.vtt"
+            final_txt = root / "final.txt"
+            draft.write_text(
+                "WEBVTT\n\n00:00:09.000 --> 00:00:13.000\nWait.\u200bWelcome back.\n",
+                encoding="utf-8",
+            )
+            count = kit.clean_transcript(
+                draft, final_vtt, final_txt, 10.0, 16.0, "Welcome back."
+            )
+            self.assertEqual(count, 1)
+            self.assertEqual(final_txt.read_text(encoding="utf-8"), "Welcome back.\n")
+            self.assertEqual(
+                final_vtt.read_text(encoding="utf-8"),
+                "WEBVTT\n\n00:00:00.000 --> 00:00:03.000\nWelcome back.\n",
+            )
+
+    def test_start_cue_text_rejects_mid_word_format_characters(self):
+        characters = {
+            "soft hyphen": "\u00ad",
+            "zero-width non-joiner": "\u200c",
+            "zero-width joiner": "\u200d",
+            "word joiner": "\u2060",
+            "byte order mark": "\ufeff",
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            draft = root / "draft.vtt"
+            for name, character in characters.items():
+                with self.subTest(character=name):
+                    draft.write_text(
+                        f"WEBVTT\n\n00:00:09.000 --> 00:00:13.000\nWe can co{character}operate.\n",
+                        encoding="utf-8",
+                    )
+                    with self.assertRaisesRegex(
+                        kit.KitError, "copied exactly from a word boundary"
+                    ):
+                        kit.clean_transcript(
+                            draft, root / "final.vtt", root / "final.txt", 10.0, 16.0, "operate."
                         )
 
     def test_start_cue_text_keeps_exact_non_ascii_tails(self):
