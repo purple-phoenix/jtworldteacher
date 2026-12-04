@@ -151,7 +151,7 @@ def read_manifest(path: Path) -> dict[str, Any]:
     data["cut_end_seconds"] = end
     if "start_cue_text" in data:
         value = data["start_cue_text"]
-        if not isinstance(value, str) or not transcript_words(value):
+        if not isinstance(value, str) or not any(char.isalnum() for char in value):
             raise KitError("Manifest start_cue_text must be a non-empty string of words")
     return data
 
@@ -331,26 +331,30 @@ def parse_vtt(text: str) -> list[Cue]:
     return cues
 
 
-def transcript_words(text: str) -> list[str]:
-    return re.findall(r"[a-z0-9']+", text.lower().replace("\u2019", "'"))
-
-
 def trim_start_cue(cue: Cue, start: float, end: float, start_cue_text: str) -> Cue:
     """Keep only the reviewed tail of the one cue that crosses the start cut.
 
-    The tail must be a proper word suffix of Whisper's own cue text, so this
-    drops the words spoken before the cut and never rewrites what is kept.
+    The tail must be an exact copy of the end of Whisper's own cue text
+    (whitespace normalized), shorter than the cue and starting at a word
+    boundary, so this drops the words spoken before the cut and never
+    rewrites what is kept.
     """
     if cue.end > end:
         raise KitError("start_cue_text cannot trim a cue that also crosses the end cut")
-    cue_words = transcript_words(cue.text)
-    tail_words = transcript_words(start_cue_text)
-    if not tail_words or len(tail_words) >= len(cue_words) or cue_words[-len(tail_words):] != tail_words:
+    cue_text = " ".join(cue.text.split())
+    tail = " ".join(start_cue_text.split())
+    head = cue_text[: len(cue_text) - len(tail)]
+    if (
+        not tail
+        or len(tail) >= len(cue_text)
+        or not cue_text.endswith(tail)
+        or (head[-1].isalnum() and tail[0].isalnum())
+    ):
         raise KitError(
             "Manifest start_cue_text must be the last words of the cue that crosses the start "
-            f"cut, without rewording; that cue reads: {' '.join(cue.text.split())!r}"
+            f"cut, copied exactly from a word boundary; that cue reads: {cue_text!r}"
         )
-    return Cue(0.0, cue.end - start, " ".join(start_cue_text.split()))
+    return Cue(0.0, cue.end - start, tail)
 
 
 def clean_transcript(
@@ -370,6 +374,10 @@ def clean_transcript(
         if cue.end <= start or cue.start >= end:
             continue
         if start_cue_text is not None and cue.start < start < cue.end:
+            if trimmed_start:
+                raise KitError(
+                    "More than one retained cue crosses the start cut; start_cue_text can trim only one"
+                )
             kept.append(trim_start_cue(cue, start, end, start_cue_text))
             trimmed_start = True
             continue
@@ -654,6 +662,14 @@ def prepare(
             "reorder cues, or alter timestamps.\n"
             "2. Confirm neither approved cut boundary crosses a retained cue. If one does, "
             "delete this checkpoint and rerun prepare with corrected manifest timestamps.\n"
+            + (
+                "   Exception: this manifest sets start_cue_text, so exactly one cue may cross "
+                "the start cut; resume keeps only those last words of it. Listen to confirm "
+                "they are the words after the cut.\n"
+                if manifest.get("start_cue_text")
+                else ""
+            )
+            + 
             "3. After completing that review, run exactly:\n"
             f"{resume_command}\n"
             "The --attest-cleanup flag records that the operator reviewed the audio and VTT.\n",

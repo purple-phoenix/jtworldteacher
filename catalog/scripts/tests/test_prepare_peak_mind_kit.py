@@ -227,7 +227,7 @@ dead air hallucination
 pre-show chat
 
 00:00:09.000 --> 00:00:13.000
-sounds good so um before we get into it we got news
+sounds good, so um. Before we get into it, we got news
 
 00:00:13.000 --> 00:00:16.000
 Program ends.
@@ -257,6 +257,12 @@ Program ends.
             (crossing, "we got the news", "last words of the cue"),
             (crossing, "sounds good so we got news", "last words of the cue"),
             (crossing, "...", "last words of the cue"),
+            (crossing, "ood so we got news", "last words of the cue"),
+            ("WEBVTT\n\n00:00:09.000 --> 00:00:13.000\nhi. Welcome, Beyonc\u00e9.\n",
+             "Welcome, Beyonc.", "last words of the cue"),
+            ("WEBVTT\n\n00:00:09.000 --> 00:00:13.000\nsounds good so we got news\n\n"
+             "00:00:09.500 --> 00:00:12.000\nso we got news\n",
+             "we got news", "More than one retained cue crosses the start cut"),
             (clean, "we got news", "no retained cue crosses the start cut"),
             ("WEBVTT\n\n00:00:09.000 --> 00:00:17.000\nsounds good so we got news\n",
              "we got news", "also crosses the end cut"),
@@ -271,6 +277,26 @@ Program ends.
                         kit.clean_transcript(
                             draft, root / "final.vtt", root / "final.txt", 10.0, 16.0, tail
                         )
+
+    def test_start_cue_text_keeps_exact_non_ascii_tails(self):
+        cases = (
+            ("hi. Welcome, Beyonc\u00e9.", "Welcome, Beyonc\u00e9."),
+            ("\u5927\u5bb6\u597d\u3002\u4f60\u597d\u3002", "\u4f60\u597d\u3002"),
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for index, (cue, tail) in enumerate(cases):
+                draft = root / f"draft-{index}.vtt"
+                draft.write_text(
+                    f"WEBVTT\n\n00:00:09.000 --> 00:00:13.000\n{cue}\n", encoding="utf-8"
+                )
+                with self.subTest(tail=tail):
+                    kit.clean_transcript(
+                        draft, root / "final.vtt", root / "final.txt", 10.0, 16.0, tail
+                    )
+                    self.assertEqual(
+                        (root / "final.txt").read_text(encoding="utf-8"), tail + "\n"
+                    )
 
     def test_end_cut_still_rejects_crossing_cue_with_start_cue_text(self):
         text = (

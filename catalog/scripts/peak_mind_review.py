@@ -146,11 +146,15 @@ def cmd_check(args: argparse.Namespace) -> int:
         crossing = straddling(cues, cut)
         level = level_at(rms_profile(args.audio, cut), cut)
         quiet = level is not None and level <= QUIET_DB
-        status = "PASS" if quiet and not crossing else "FAIL"
+        # --start-inside-cue: a quiet start inside exactly one cue passes; the
+        # manifest's start_cue_text must then give that cue's words after the cut.
+        inside_ok = name == "start" and args.start_inside_cue and len(crossing) == 1
+        status = "PASS" if quiet and (not crossing or inside_ok) else "FAIL"
         ok &= status == "PASS"
         shown = "n/a" if level is None else f"{level:.1f} dB"
         print(f"{name} {cut:.3f} ({clock(cut)}): {status} level={shown}"
-              + (f" crosses cue {crossing[0].start:.2f}-{crossing[0].end:.2f}" if crossing else ""))
+              + (f" crosses cue {crossing[0].start:.2f}-{crossing[0].end:.2f}" if crossing else "")
+              + (" (inside cue: set start_cue_text)" if crossing and status == "PASS" else ""))
     return 0 if ok else 1
 
 
@@ -181,6 +185,11 @@ def parser() -> argparse.ArgumentParser:
         command = sub.add_parser(name)
         for argument, kind in arguments:
             command.add_argument(argument, type=kind)
+        if name == "check":
+            command.add_argument(
+                "--start-inside-cue", action="store_true",
+                help="pass a quiet start inside exactly one cue (the manifest then needs start_cue_text)",
+            )
         command.set_defaults(func=func)
     return root
 
