@@ -2,6 +2,7 @@
 title: "Oriental Archons!"
 pubDate: 2026-04-29
 description: "JT goes East — Vimanas, the Palace of the Moon, Nagas, Harappan nuclear war, Tibetan immortals, and DMT-laser kanji — arguing the archons and the reality-overlay's origin are preserved in Asian, not European, antiquity."
+seoDescription: "Vimanas, Nagas, the Palace of the Moon, and Tibetan immortals in a discussion of the Archons and the reality overlay in Asian antiquity."
 audioUrl: "https://media.jtworldteacher.com/episodes/2026-04-29-oriental-archons.m4a"
 audioLength: 75819565
 audioType: "audio/mp4"

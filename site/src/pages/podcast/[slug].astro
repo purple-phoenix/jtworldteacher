@@ -59,7 +59,13 @@ const dateLong = new Intl.DateTimeFormat("en-US", {
 });
 ---
 
-<Layout title={`${ep.data.title} — J.T. Worldteacher`} description={ep.data.description} image={ep.data.image} ogType="article" jsonLd={jsonLd}>
+<Layout
+  title={ep.data.seoTitle ?? `${ep.data.title} — J.T. Worldteacher`}
+  description={ep.data.seoDescription ?? ep.data.description}
+  image={ep.data.image}
+  ogType="article"
+  jsonLd={jsonLd}
+>
   <main class="page-in">
     <section class="hair-b">
       <div class="container ep__head">

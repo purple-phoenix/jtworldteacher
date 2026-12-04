@@ -2,6 +2,8 @@
 title: 'The Empire Never Ended: Secret of the "Psychic Gene"'
 pubDate: 2026-01-27
 description: "JT decodes the Dean Radin psychic-gene study: the mutation doesn't grant psychic ability, it suppresses an ancient retrovirus — and it's centered on Rome. The empire never ended."
+seoTitle: "The Empire Never Ended: Secret of the Psychic Gene"
+seoDescription: "The Dean Radin psychic-gene study, an ancient retrovirus, and Rome in The Empire Never Ended."
 audioUrl: "https://media.jtworldteacher.com/episodes/2026-01-27-the-empire-never-ended-secret-of-the-psychic-gene.m4a"
 audioLength: 70017058
 audioType: "audio/mp4"

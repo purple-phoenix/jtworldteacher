@@ -2,6 +2,7 @@
 title: "Suck it, Dan Waites"
 pubDate: 2026-04-22
 description: "JT torches Dan Waites' Astro RV sessions as influencer junk, defends Intuitive Underground's claim to the concept, and brings in Morgan Farrell to explain why student-level viewers are wrecking a serious protocol."
+seoDescription: "A dispute over Dan Waites’ Astro RV sessions, Intuitive Underground’s claim to the concept, and Technical Remote Viewing protocol with Morgan Farrell."
 audioUrl: "https://media.jtworldteacher.com/episodes/2026-04-22-suck-it-dan-waites.m4a"
 audioLength: 92368181
 audioType: "audio/mp4"

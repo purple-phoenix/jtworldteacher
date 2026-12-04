@@ -2,6 +2,8 @@
 title: "You're Screwed. Astrology Questions Answered"
 pubDate: 2026-03-27
 description: "JT takes caller questions on the Feb 20 Saturn-Neptune conjunction at 0 Aries, the April Mars trigger, Uranus into Gemini bifurcation, Pluto in Aquarius, and the simulation running on biological hardware."
+seoTitle: "Astrology Questions Answered - J.T. Worldteacher"
+seoDescription: "Caller questions on the February 20 Saturn-Neptune conjunction, the April Mars trigger, Uranus in Gemini, and Pluto in Aquarius."
 audioUrl: "https://media.jtworldteacher.com/episodes/2026-03-27-you-re-screwed-astrology-questions-answered.m4a"
 audioLength: 126520255
 audioType: "audio/mp4"

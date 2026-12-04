@@ -2,6 +2,8 @@
 title: "Technical Remote Viewing and the Kill Shot"
 pubDate: 2026-09-02
 description: "Remote viewing instructor Morgan Farrell of Intuitive Underground joins Peak Mind to explain what technical remote viewing actually is — protocol, method, bilocation — and revisits Ed Dames' most controversial target, the solar 'Kill Shot.'"
+seoTitle: "Technical Remote Viewing and the Kill Shot"
+seoDescription: "Morgan Farrell of Intuitive Underground covers Technical Remote Viewing protocol, method, and bilocation, plus Ed Dames’ solar Kill Shot target."
 audioUrl: "https://media.jtworldteacher.com/episodes/2026-09-02-technical-remote-viewing-and-the-kill-shot.m4a"
 audioLength: 62332252
 audioType: "audio/mp4"

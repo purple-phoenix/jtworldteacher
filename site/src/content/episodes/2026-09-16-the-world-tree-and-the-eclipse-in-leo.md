@@ -2,6 +2,7 @@
 title: "The World Tree and the Eclipse in Leo"
 pubDate: 2026-09-16
 description: "Matt's trip to the Maya pyramids and cenotes of the Yucatán leads JT to the world tree, a Rick and Morty episode that retells the archon story, DNA as the demiurge — and then to the August eclipse in Leo and the closing window of mobility he reads in it."
+seoDescription: "Maya pyramids and cenotes, the world tree, the Archons in Rick and Morty, DNA as the demiurge, and the August eclipse in Leo."
 audioUrl: "https://media.jtworldteacher.com/episodes/2026-09-16-the-world-tree-and-the-eclipse-in-leo.m4a"
 audioLength: 94874934
 audioType: "audio/mp4"

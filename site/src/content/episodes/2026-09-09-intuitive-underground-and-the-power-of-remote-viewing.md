@@ -2,6 +2,8 @@
 title: "Intuitive Underground and the Power of Remote Viewing"
 pubDate: 2026-09-09
 description: "Morgan Farrell returns to Peak Mind for part two: the sessions that made him a believer, Intuitive Underground's 2016 and 2024 election calls, what a prediction is worth when it's never 100%, and the remote viewing work that points to reality as a shared, regulated dream."
+seoTitle: "Intuitive Underground and the Power of Remote Viewing"
+seoDescription: "Morgan Farrell returns for part two on Intuitive Underground’s 2016 and 2024 election calls, the limits of prediction, and reality as a shared dream."
 audioUrl: "https://media.jtworldteacher.com/episodes/2026-09-09-intuitive-underground-and-the-power-of-remote-viewing.m4a"
 audioLength: 82432293
 audioType: "audio/mp4"

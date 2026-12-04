@@ -1,5 +1,4 @@
 ---
-import { SHOW } from "../feed.xml";
 import Layout from "../../layouts/Layout.astro";
 import Icon from "../../components/Icon.astro";
 import EpisodeCover from "../../components/EpisodeCover.astro";
@@ -41,7 +40,7 @@ const dateLong = new Intl.DateTimeFormat("en-US", {
 });
 ---
 
-<Layout title="Podcast — J.T. Worldteacher" description={SHOW.description}>
+<Layout title="Podcast — J.T. Worldteacher" description="The full broadcast archive. Play any episode directly from the page, follow the podcast by RSS, or browse the episodes by topic.">
   <main class="page-in">
     <section class="hair-b">
       <div class="container pod__head">

@@ -7,6 +7,8 @@ const episodes = defineCollection({
     title: z.string(),
     pubDate: z.coerce.date(),
     description: z.string(),
+    seoTitle: z.string().optional(),
+    seoDescription: z.string().optional(),
     summary: z.string().optional(),
     audioUrl: z.string().url(),
     audioLength: z.number().int().positive(),

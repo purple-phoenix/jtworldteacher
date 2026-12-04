@@ -2,6 +2,7 @@
 title: "American Disclosure"
 pubDate: 2026-07-05
 description: "JT reframes UFO disclosure as American eschatology — a Puritan-vs-Baptist theological civil war fought through the alien question — then ties it back to 3I/ATLAS, the simulation, and the archons."
+seoDescription: "UFO disclosure and American eschatology, from Puritan and Baptist theology to 3I/ATLAS, the simulation, and the Archons."
 audioUrl: "https://media.jtworldteacher.com/episodes/2026-07-05-american-disclosure.m4a"
 audioLength: 62682653
 audioType: "audio/mp4"
