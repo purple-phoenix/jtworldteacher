@@ -48,6 +48,8 @@ const files = walk(dist).filter((f) => f.endsWith('.html'));
 assert(files.length > 0, 'build first: no HTML found');
 const expectedUrls = [];
 const seenEpisodes = new Set();
+const descriptions = new Map();
+const metadataIssues = [];
 for (const file of files) {
   const path = relative(dist, file).replaceAll('\\', '/');
   try {
@@ -75,11 +77,28 @@ for (const file of files) {
       }
     }
     assert.equal(one(nodes, 'meta', 'name', 'twitter:card').attrs.content, 'summary_large_image');
-    if (path === 'podcast/index.html') {
-      assert.equal(one(nodes, 'meta', 'name', 'description').attrs.content, showDescription);
+    const title = nodes.filter((n) => n.tag === 'title');
+    assert.equal(title.length, 1, 'expected one title');
+    const titleText = title[0].text;
+    const description = one(nodes, 'meta', 'name', 'description').attrs.content;
+    assert.equal(one(nodes, 'meta', 'property', 'og:title').attrs.content, titleText);
+    assert.equal(one(nodes, 'meta', 'property', 'og:description').attrs.content, description);
+    for (const [label, value, limit] of [['title', titleText, 60], ['description', description, 160]]) {
+      const length = [...value].length;
+      if (!value.trim() || length > limit) {
+        metadataIssues.push(`${pagePath}: ${label} must be nonblank and at most ${limit} characters (got ${length})`);
+      }
+    }
+    const normalizedDescription = description.trim().replace(/\s+/g, ' ');
+    if (descriptions.has(normalizedDescription)) {
+      metadataIssues.push(`${pagePath}: description duplicates ${descriptions.get(normalizedDescription)}`);
+    } else {
+      descriptions.set(normalizedDescription, pagePath);
     }
     if (ep) {
       seenEpisodes.add(path);
+      assert.equal(titleText, ep.seoTitle ?? `${ep.title} — J.T. Worldteacher`);
+      assert.equal(description, ep.seoDescription ?? ep.description);
       assert.equal(one(nodes, 'meta', 'property', 'og:type').attrs.content, 'article');
       const data = JSON.parse(one(nodes, 'script', 'type', 'application/ld+json').text);
       assert.equal(data['@context'], 'https://schema.org');
@@ -102,6 +121,7 @@ for (const file of files) {
     throw new Error(`${path}: ${error.message}`, { cause: error });
   }
 }
+assert.equal(metadataIssues.length, 0, metadataIssues.join('\n'));
 assert.equal(seenEpisodes.size, episodes.size, 'every published episode needs a built page');
 const sitemap = read('sitemap.xml');
 assert(sitemap.includes('xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"'));

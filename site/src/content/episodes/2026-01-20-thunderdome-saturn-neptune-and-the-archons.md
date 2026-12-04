@@ -2,6 +2,8 @@
 title: "Thunderdome: #SaturnNeptune and the Archons"
 pubDate: 2026-01-20
 description: "JT maps the Feb–July Saturn-Neptune crystallization at zero Aries onto the Archons: why awareness isn't awakening, why every clairvoyant tradition from the Gnostics to Intuitive Underground saw the same trap, and what to do in the next six months."
+seoTitle: "Saturn-Neptune and the Archons - J.T. Worldteacher"
+seoDescription: "The February to July Saturn-Neptune period at zero Aries, the Archons, and clairvoyant traditions from the Gnostics to Intuitive Underground."
 audioUrl: "https://media.jtworldteacher.com/episodes/2026-01-20-thunderdome-saturnneptune-and-the-archons.m4a"
 audioLength: 114876233
 audioType: "audio/mp4"

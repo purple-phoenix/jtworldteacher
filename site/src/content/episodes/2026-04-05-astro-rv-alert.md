@@ -2,6 +2,7 @@
 title: "Astro RV Alert!"
 pubDate: 2026-04-05
 description: "JT calls an Astro-RV alert: counter-tasking the WAR team's April 19 date, he warns April 9-10 is the real Mars/Saturn-Neptune danger window, with West Coast and lunar-mission risk on the table."
+seoDescription: "An Astro-RV alert on the April 9–10 Mars and Saturn-Neptune window, the WAR team’s April 19 date, and risks for the West Coast and a lunar mission."
 audioUrl: "https://media.jtworldteacher.com/episodes/2026-04-05-astro-rv-alert.m4a"
 audioLength: 35671328
 audioType: "audio/mp4"

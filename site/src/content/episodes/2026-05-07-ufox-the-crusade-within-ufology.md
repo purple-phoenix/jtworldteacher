@@ -2,6 +2,7 @@
 title: "UFOx: THE CRUSADE WITHIN UFOLOGY"
 pubDate: 2026-05-07
 description: "JT on the sudden Catholic surge in ufology — Mav, Gene Stickle, David Grusch — versus the evangelical-pastor PSYOP, the Red/Tupa cocooning of newcomers, and why UFOX is in a tailspin."
+seoDescription: "The Catholic surge in ufology, including Mav, Gene Stickle, and David Grusch, plus the role of evangelical pastors in the UFOx debate."
 audioUrl: "https://media.jtworldteacher.com/episodes/2026-05-07-ufox-the-crusade-within-ufology.m4a"
 audioLength: 139909487
 audioType: "audio/mp4"

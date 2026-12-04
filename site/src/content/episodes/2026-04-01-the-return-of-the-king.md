@@ -2,6 +2,7 @@
 title: "The Return of the King"
 pubDate: 2026-04-01
 description: "JT and co-host Melissa unpack Ketu's nine-month transit through Magha Nakshatra — the Vedic mirror of Saturn-Neptune in Aries. Ancestral karma, resentment as karmic glue, late-Kali-Yuga exposure of corrupt leaders, and a live Festivus case study."
+seoDescription: "Ketu’s nine-month transit through Magha Nakshatra, ancestral karma, and a live Festivus case study with co-host Melissa."
 audioUrl: "https://media.jtworldteacher.com/episodes/2026-04-01-the-return-of-the-king.m4a"
 audioLength: 64460131
 audioType: "audio/mp4"

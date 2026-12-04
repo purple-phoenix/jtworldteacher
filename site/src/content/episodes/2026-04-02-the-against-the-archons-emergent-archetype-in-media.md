@@ -2,6 +2,8 @@
 title: "The Against the Archons emergent archetype in media"
 pubDate: 2026-04-02
 description: "JT tracks the Against the Archons archetype emerging through Dungeon Crawler Carl, Fallout, Doctor Who and brain-based computers — and answers an evangelical critic who calls it all demonic deception."
+seoTitle: "Against the Archons in Media - J.T. Worldteacher"
+seoDescription: "The Against the Archons archetype in Dungeon Crawler Carl, Fallout, and Doctor Who, plus brain-based computers and an evangelical critique."
 audioUrl: "https://media.jtworldteacher.com/episodes/2026-04-02-the-against-the-archons-emergent-archetype-in-media.m4a"
 audioLength: 62144363
 audioType: "audio/mp4"

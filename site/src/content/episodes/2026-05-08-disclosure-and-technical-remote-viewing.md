@@ -2,6 +2,7 @@
 title: "Disclosure and Technical Remote Viewing"
 pubDate: 2026-05-08
 description: "JT and Morgan Farrell argue the real disclosure secret isn't aliens — it's the biotechnological simulation hijack — and explain why Technical Remote Viewing, not UFOX, has the answers."
+seoDescription: "Morgan Farrell joins a discussion of UFOx, disclosure, and Technical Remote Viewing in the context of the biotechnological simulation."
 audioUrl: "https://media.jtworldteacher.com/episodes/2026-05-08-disclosure-and-technical-remote-viewing.m4a"
 audioLength: 168079259
 audioType: "audio/mp4"

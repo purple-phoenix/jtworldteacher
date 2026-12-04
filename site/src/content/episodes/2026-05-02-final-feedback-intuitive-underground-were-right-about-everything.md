@@ -2,6 +2,8 @@
 title: "Final Feedback... Intuitive Underground were right about everything"
 pubDate: 2026-05-02
 description: "JT delivers his vindication monologue: Cortical Labs is building biological-brain server farms running simulations — exactly what Intuitive Underground's remote viewers described for a decade. Plus a Science Bob takedown and the cowardice of conditioned citizens."
+seoTitle: "Final Feedback: Intuitive Underground - J.T. Worldteacher"
+seoDescription: "Cortical Labs, simulations on biological brains, and comparisons with a decade of work by Intuitive Underground’s remote viewers."
 audioUrl: "https://media.jtworldteacher.com/episodes/2026-05-02-final-feedback-intuitive-underground-were-right-about-everyt.m4a"
 audioLength: 180799611
 audioType: "audio/mp4"

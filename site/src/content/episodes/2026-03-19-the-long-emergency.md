@@ -2,6 +2,7 @@
 title: "The Long Emergency"
 pubDate: 2026-03-19
 description: "JT maps the Saturn-Neptune conjunction at 0 Aries onto the Strait of Hormuz closure: oil shock, medicine and food shortages by fall, lockdowns by July, and where the RV, eschatology, and astrology all converge."
+seoDescription: "The Saturn-Neptune conjunction at 0 Aries in the context of the Strait of Hormuz closure, oil shock, and scenarios for food and medicine shortages."
 audioUrl: "https://media.jtworldteacher.com/episodes/2026-03-19-the-long-emergency.m4a"
 audioLength: 103785396
 audioType: "audio/mp4"

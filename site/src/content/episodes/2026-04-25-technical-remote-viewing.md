@@ -2,6 +2,7 @@
 title: "Technical Remote Viewing"
 pubDate: 2026-04-25
 description: "A seven-hour marathon on context engineering, AI and the legacy of Ed Dames: JT asks whether Dames was the first context engineer, Morgan Farrell walks through TRV cueing and case work, and the room takes on ethics, surveillance, karma and the archons."
+seoDescription: "A seven-hour discussion of Ed Dames, AI and context engineering, Technical Remote Viewing cueing and case work, ethics, and surveillance."
 audioUrl: "https://media.jtworldteacher.com/episodes/2026-04-25-technical-remote-viewing.m4a"
 audioLength: 308807933
 audioType: "audio/mp4"

@@ -2,6 +2,8 @@
 title: "THE ASTRO RV PROJECT with remote viewer Morgan Farrell"
 pubDate: 2025-05-31
 description: "The foundational Astro RV Project Space: JT and Morgan Farrell lay out astrology as an analog simulation model for timing and Technical Remote Viewing for the event, and dissect their first joint experiment."
+seoTitle: "The Astro RV Project - J.T. Worldteacher"
+seoDescription: "The Astro RV Project with Morgan Farrell pairs astrological timing with Technical Remote Viewing and examines the first joint experiment."
 audioUrl: "https://media.jtworldteacher.com/episodes/2025-05-31-astro-rv-project-morgan-farrell.m4a"
 audioLength: 231262775
 audioType: "audio/mp4"

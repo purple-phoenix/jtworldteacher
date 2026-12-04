@@ -2,6 +2,7 @@
 title: "Karmic Deep Impact"
 pubDate: 2026-01-11
 description: "JT opens 2026 with Karmic Deep Impact: Saturn-Neptune at 0 Aries as a once-in-6,400-year reckoning where 36 years of intangible delusion crystallize into AI-scraped, war-shaped, collapse-grade consequences."
+seoDescription: "Karmic Deep Impact opens 2026 with Saturn-Neptune at 0 Aries and a look at AI, war, and collapse."
 audioUrl: "https://media.jtworldteacher.com/episodes/2026-01-11-karmic-deep-impact.m4a"
 audioLength: 101209642
 audioType: "audio/mp4"
