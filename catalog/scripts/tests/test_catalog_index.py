@@ -12,7 +12,13 @@ INDEX_ROW = re.compile(r"^\| [^|]+ \| \[[^\]]+\]\((posts/[^)]+)\) \|", re.MULTIL
 INLINE_LINK = re.compile(r"\]\(<?([^\s)>]+)>?(?:\s+\"[^\"]*\")?\)")
 WIKI_LINK = re.compile(r"\[\[([^\]#|]+)(?:[#|][^\]]*)?\]\]")
 PENDING_NOTES = "<!-- catalog: pending-notes -->"
-HTML_COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
+HTML_COMMENT = re.compile(r"<!--.*?(?:-->|\Z)", re.DOTALL)
+LINK_DEFINITION = re.compile(
+    r"^ {0,3}\[[^\]\n]+\]:[ \t]*"
+    r"(?:<[^<>\n]*>|[^\s<>]+)"
+    r"""(?:[ \t]+(?:"[^"\n]*"|'[^'\n]*'|\([^)\n]*\)))?[ \t]*$""",
+    re.MULTILINE,
+)
 NOTES_SECTION = re.compile(
     r"^##[ \t]+Notes[ \t]*\n(.*?)(?=^#{1,2}(?:[ \t]|$)|\Z)",
     re.MULTILINE | re.DOTALL,
@@ -42,19 +48,20 @@ class CatalogIndexTests(unittest.TestCase):
             pending = has_pending_notes_marker(content)
             # Keep the marker for pending records, and ignore headings inside comments otherwise.
             section = NOTES_SECTION.search(content if pending else HTML_COMMENT.sub("", content))
-            notes = section.group(1).strip() if section else ""
+            notes = section.group(1) if section else ""
             with self.subTest(post=post.name):
                 if pending:
                     self.assertTrue(
-                        notes == PENDING_NOTES,
+                        notes.strip() == PENDING_NOTES,
                         "Keep the pending marker alone under ## Notes while notes are "
                         "pending. If notes are written, remove the marker and add "
                         "the record to catalog/README.md.",
                     )
                 else:
                     self.assertTrue(
-                        notes,
-                        "## Notes is missing, blank, or contains only HTML comments. "
+                        LINK_DEFINITION.sub("", notes).strip(),
+                        "## Notes is missing, blank, or contains only HTML comments "
+                        "or link definitions. "
                         "Write notes and list the "
                         "record, or use the pending marker and leave it unlisted.",
                     )
