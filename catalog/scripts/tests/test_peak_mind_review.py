@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 
 import importlib.util
+import contextlib
+import io
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 SCRIPT = Path(__file__).resolve().parents[1] / "peak_mind_review.py"
 SPEC = importlib.util.spec_from_file_location("peak_mind_review", SCRIPT)
@@ -51,6 +54,30 @@ class CutGeometryTests(unittest.TestCase):
         self.assertEqual(profile, [(100.0, -24.5), (100.05, -120.0), (100.1, -12.0)])
         self.assertEqual(review.level_at(profile, 100.07), -120.0)
         self.assertIsNone(review.level_at(profile, 101.0))
+
+
+class CheckTests(unittest.TestCase):
+    def run_check(self, cues, *extra):
+        argv = ["check", "a.m4a", "a.vtt", "10.0", "16.0", *extra]
+        with mock.patch.object(review, "load_cues", return_value=cues), \
+                mock.patch.object(review, "rms_profile", return_value=[]), \
+                mock.patch.object(review, "level_at", return_value=-90.0), \
+                contextlib.redirect_stdout(io.StringIO()) as out:
+            code = review.main(argv)
+        return code, out.getvalue()
+
+    def test_start_inside_one_cue_passes_only_with_the_flag(self):
+        cues = [Cue(9.0, 13.0, "hi so we got news"), Cue(13.0, 16.0, "bye")]
+        self.assertEqual(self.run_check(cues)[0], 1)
+        code, out = self.run_check(cues, "--start-inside-cue")
+        self.assertEqual(code, 0)
+        self.assertIn("set start_cue_text", out)
+
+    def test_flag_never_passes_two_start_cues_or_an_end_crossing(self):
+        two = [Cue(9.0, 13.0, "a"), Cue(9.5, 12.0, "b")]
+        self.assertEqual(self.run_check(two, "--start-inside-cue")[0], 1)
+        end = [Cue(15.0, 17.0, "a")]
+        self.assertEqual(self.run_check(end, "--start-inside-cue")[0], 1)
 
 
 if __name__ == "__main__":

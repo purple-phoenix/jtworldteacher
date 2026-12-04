@@ -19,6 +19,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import unicodedata
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -149,6 +150,10 @@ def read_manifest(path: Path) -> dict[str, Any]:
         raise KitError("Manifest cut window must satisfy 0 <= start < end")
     data["cut_start_seconds"] = start
     data["cut_end_seconds"] = end
+    if "start_cue_text" in data:
+        value = data["start_cue_text"]
+        if not isinstance(value, str) or not any(char.isalnum() for char in value):
+            raise KitError("Manifest start_cue_text must be a non-empty string of words")
     return data
 
 
@@ -327,15 +332,73 @@ def parse_vtt(text: str) -> list[Cue]:
     return cues
 
 
+WORD_JOINERS = frozenset("'\u2018\u2019\u02bc-\u2010\u2011")
+
+
+def word_boundary_before(previous: str, first: str) -> bool:
+    """True when the tail starts a new word: after a space, or after any
+    punctuation or symbol (such as a music note) that does not join words
+    (apostrophes and hyphens do)."""
+    if unicodedata.category(first).startswith("M"):
+        return False
+    if previous.isspace():
+        return True
+    # Only visible punctuation (P*) or symbols (S*) end a word; format
+    # characters such as a soft hyphen or zero-width joiner sit inside words.
+    return unicodedata.category(previous)[0] in "PS" and previous not in WORD_JOINERS
+
+
+def trim_start_cue(cue: Cue, start: float, end: float, start_cue_text: str) -> Cue:
+    """Keep only the reviewed tail of the one cue that crosses the start cut.
+
+    The tail must be an exact copy of the end of Whisper's own cue text
+    (whitespace normalized), shorter than the cue and starting at a word
+    boundary, so this drops the words spoken before the cut and never
+    rewrites what is kept.
+    """
+    if cue.end > end:
+        raise KitError("start_cue_text cannot trim a cue that also crosses the end cut")
+    cue_text = " ".join(cue.text.split())
+    tail = " ".join(start_cue_text.split())
+    head = cue_text[: len(cue_text) - len(tail)]
+    if (
+        not tail
+        or len(tail) >= len(cue_text)
+        or not cue_text.endswith(tail)
+        or not word_boundary_before(head[-1], tail[0])
+    ):
+        raise KitError(
+            "Manifest start_cue_text must be the last words of the cue that crosses the start "
+            f"cut, copied exactly from a word boundary; that cue reads: {cue_text!r}"
+        )
+    if format_time(cue.end - start) == format_time(0.0):
+        raise KitError("The cue crossing the start cut ends within a millisecond of the cut")
+    return Cue(0.0, cue.end - start, tail)
+
+
 def clean_transcript(
-    draft_vtt: Path, output_vtt: Path, output_txt: Path, start: float, end: float
+    draft_vtt: Path,
+    output_vtt: Path,
+    output_txt: Path,
+    start: float,
+    end: float,
+    start_cue_text: str | None = None,
 ) -> int:
     cues = parse_vtt(draft_vtt.read_text(encoding="utf-8"))
     kept: list[Cue] = []
+    trimmed_start = False
     for cue in cues:
         if cue.end <= cue.start:
             raise KitError("Transcript cues must have positive duration")
         if cue.end <= start or cue.start >= end:
+            continue
+        if start_cue_text is not None and cue.start < start < cue.end:
+            if trimmed_start:
+                raise KitError(
+                    "More than one retained cue crosses the start cut; start_cue_text can trim only one"
+                )
+            kept.append(trim_start_cue(cue, start, end, start_cue_text))
+            trimmed_start = True
             continue
         if cue.start < start or cue.end > end:
             raise KitError(
@@ -343,6 +406,10 @@ def clean_transcript(
                 "at a cue boundary rather than retaining speech outside the approved audio"
             )
         kept.append(Cue(cue.start - start, cue.end - start, cue.text))
+    if start_cue_text is not None and not trimmed_start:
+        raise KitError(
+            "Manifest start_cue_text is set but no retained cue crosses the start cut; remove it"
+        )
     if not kept:
         raise KitError("No reviewed transcript cues remain inside the selected cut window")
 
@@ -458,7 +525,13 @@ def write_upload_sheet(
         "EXACT EDITS:\n"
         f"Kept source audio from {manifest['cut_start_seconds']:.3f}s through "
         f"{manifest['cut_end_seconds']:.3f}s using {audio_edit}.\n"
-        f"Rationale: {manifest['edit_rationale'].strip()}\n"
+        + (
+            "The start cut falls inside a Whisper cue; the transcript keeps only its reviewed "
+            f"last words: {' '.join(manifest['start_cue_text'].split())!r}.\n"
+            if manifest.get("start_cue_text")
+            else ""
+        )
+        + f"Rationale: {manifest['edit_rationale'].strip()}\n"
         f"Transcript method: {transcript_method}.\n",
         encoding="utf-8",
     )
@@ -608,6 +681,14 @@ def prepare(
             "reorder cues, or alter timestamps.\n"
             "2. Confirm neither approved cut boundary crosses a retained cue. If one does, "
             "delete this checkpoint and rerun prepare with corrected manifest timestamps.\n"
+            + (
+                "   Exception: this manifest sets start_cue_text, so exactly one cue may cross "
+                "the start cut; resume keeps only those last words of it. Listen to confirm "
+                "they are the words after the cut.\n"
+                if manifest.get("start_cue_text")
+                else ""
+            )
+            + 
             "3. After completing that review, run exactly:\n"
             f"{resume_command}\n"
             "The --attest-cleanup flag records that the operator reviewed the audio and VTT.\n",
@@ -858,7 +939,9 @@ def resume(
         final_txt = stage / f"{base}.txt"
         cut_start = manifest["cut_start_seconds"]
         cut_end = manifest["cut_end_seconds"]
-        cue_count = clean_transcript(draft_vtt, final_vtt, final_txt, cut_start, cut_end)
+        cue_count = clean_transcript(
+            draft_vtt, final_vtt, final_txt, cut_start, cut_end, manifest.get("start_cue_text")
+        )
         local_mix = {}
         audio_edit = "ffmpeg stream copy (no re-encoding)"
         edit_method = "ffmpeg input seek and stream copy; no audio re-encoding"

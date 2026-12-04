@@ -110,6 +110,8 @@ Create a private JSON file in scratch. Titles, descriptions, speakers, and selec
 }
 ```
 
+Optional `start_cue_text`: when the approved start falls in a measured pause inside one Whisper cue (for example after "sounds good, so, yeah"), copy the cue's text after the cut exactly as Whisper wrote it, starting at a word. Set it before running `prepare`: the checkpoint hashes the manifest, so adding it later means deleting the checkpoint and preparing again. `peak_mind_review.py check ... --start-inside-cue` passes such a start when it is quiet and exactly one cue crosses it. Resume keeps only that tail for the first cue and refuses text that is not an exact copy of the cue's end, a tail starting mid-word, the whole cue, more than one cue crossing the start, a cue that also crosses the end, or a field no cue needs. Use it only when no cue boundary sits at a natural start.
+
 The final directory is always `~/Downloads/peak-mind-spotify/<date>-<slug>/`. The script refuses to overwrite it. To revise a kit, review and deliberately move the old directory first; there is no force flag.
 
 ## 4. Create the source-bound review checkpoint (automatic)
@@ -132,7 +134,7 @@ Phase 1:
 
 ## 5. Review transcript cleanup, then resume
 
-Open the checkpoint's `source.m4a` and `draft.vtt`. Remove only whole cues demonstrated by listening to be Whisper hallucinations; do not edit `draft.original.vtt`, rewrite speech, reorder cues, or alter timestamps. Resume verifies the reviewed VTT is an exact subsequence of the hashed original. Confirm the approved start/end do not cross a retained cue. If either cut crosses a cue, delete the checkpoint and restart phase 1 with corrected manifest timestamps rather than guessing which words belong inside the cut.
+Open the checkpoint's `source.m4a` and `draft.vtt`. Remove only whole cues demonstrated by listening to be Whisper hallucinations; do not edit `draft.original.vtt`, rewrite speech, reorder cues, or alter timestamps. Resume verifies the reviewed VTT is an exact subsequence of the hashed original. Confirm the approved start/end do not cross a retained cue. If either cut crosses a cue, delete the checkpoint and restart phase 1 with corrected manifest timestamps rather than guessing which words belong inside the cut. The one exception is a start cut placed in a measured pause inside a single cue when the manifest already sets `start_cue_text` (section 3): listen to confirm those are the words after the cut. If it is missing, delete the checkpoint, add it to the manifest and prepare again.
 
 After that review, run the exact command printed by phase 1 and stored in `NEXT-STEPS.txt`:
 
@@ -144,7 +146,7 @@ python3.13 catalog/scripts/prepare_peak_mind_kit.py resume \
 
 `--attest-cleanup` is an explicit operator attestation that the draft was checked against the audio. Phase 2 revalidates the managed checkpoint path, Space identity, manifest hash, source hash and byte count, source duration, draft provenance, and cut boundaries before it:
 
-- drops reviewed cues wholly outside the approved cut and refuses any cue crossing either boundary;
+- drops reviewed cues wholly outside the approved cut and refuses any cue crossing either boundary, except the single start cue trimmed to the manifest's `start_cue_text` (section 3);
 - shifts retained VTT cues to the edited-audio timeline and derives TXT from that cleaned VTT;
 - trims AAC with ffmpeg stream copy (`-c:a copy`) and fast-start metadata;
 - verifies AAC/M4A codec, duration, byte count, full decode, transcripts, and SHA-256;
