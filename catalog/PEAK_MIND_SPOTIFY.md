@@ -146,7 +146,7 @@ python3.13 catalog/scripts/prepare_peak_mind_kit.py resume \
 
 `--attest-cleanup` is an explicit operator attestation that the draft was checked against the audio. Phase 2 revalidates the managed checkpoint path, Space identity, manifest hash, source hash and byte count, source duration, draft provenance, and cut boundaries before it:
 
-- drops reviewed cues wholly outside the approved cut and refuses any cue crossing either boundary;
+- drops reviewed cues wholly outside the approved cut and refuses any cue crossing either boundary, except the single start cue trimmed to the manifest's `start_cue_text` (section 3);
 - shifts retained VTT cues to the edited-audio timeline and derives TXT from that cleaned VTT;
 - trims AAC with ffmpeg stream copy (`-c:a copy`) and fast-start metadata;
 - verifies AAC/M4A codec, duration, byte count, full decode, transcripts, and SHA-256;

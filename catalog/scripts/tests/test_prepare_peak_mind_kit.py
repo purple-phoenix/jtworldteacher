@@ -258,6 +258,10 @@ Program ends.
             (crossing, "sounds good so we got news", "last words of the cue"),
             (crossing, "...", "last words of the cue"),
             (crossing, "ood so we got news", "last words of the cue"),
+            ("WEBVTT\n\n00:00:09.000 --> 00:00:13.000\nI can\u2019t believe it.\n",
+             "t believe it.", "last words of the cue"),
+            ("WEBVTT\n\n00:00:09.000 --> 00:00:13.000\nIt's well-known now.\n",
+             "known now.", "last words of the cue"),
             ("WEBVTT\n\n00:00:09.000 --> 00:00:13.000\nhi. Welcome, Beyonc\u00e9.\n",
              "Welcome, Beyonc.", "last words of the cue"),
             ("WEBVTT\n\n00:00:09.000 --> 00:00:13.000\nsounds good so we got news\n\n"
@@ -297,6 +301,18 @@ Program ends.
                     self.assertEqual(
                         (root / "final.txt").read_text(encoding="utf-8"), tail + "\n"
                     )
+
+    def test_start_cue_text_rejects_cue_ending_at_the_cut(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            draft = root / "draft.vtt"
+            draft.write_text(
+                "WEBVTT\n\n00:00:09.000 --> 00:00:10.000\nhi. Welcome.\n", encoding="utf-8"
+            )
+            with self.assertRaisesRegex(kit.KitError, "within a millisecond"):
+                kit.clean_transcript(
+                    draft, root / "final.vtt", root / "final.txt", 9.9996, 16.0, "Welcome."
+                )
 
     def test_end_cut_still_rejects_crossing_cue_with_start_cue_text(self):
         text = (

@@ -19,6 +19,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import unicodedata
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -331,6 +332,19 @@ def parse_vtt(text: str) -> list[Cue]:
     return cues
 
 
+WORD_JOINERS = frozenset("'\u2018\u2019\u02bc-\u2010\u2011")
+
+
+def word_boundary_before(previous: str, first: str) -> bool:
+    """True when the tail starts a new word: after a space, or after punctuation
+    that does not join words (apostrophes and hyphens do)."""
+    if unicodedata.category(first).startswith("M"):
+        return False
+    if previous.isspace():
+        return True
+    return unicodedata.category(previous).startswith("P") and previous not in WORD_JOINERS
+
+
 def trim_start_cue(cue: Cue, start: float, end: float, start_cue_text: str) -> Cue:
     """Keep only the reviewed tail of the one cue that crosses the start cut.
 
@@ -348,12 +362,14 @@ def trim_start_cue(cue: Cue, start: float, end: float, start_cue_text: str) -> C
         not tail
         or len(tail) >= len(cue_text)
         or not cue_text.endswith(tail)
-        or (head[-1].isalnum() and tail[0].isalnum())
+        or not word_boundary_before(head[-1], tail[0])
     ):
         raise KitError(
             "Manifest start_cue_text must be the last words of the cue that crosses the start "
             f"cut, copied exactly from a word boundary; that cue reads: {cue_text!r}"
         )
+    if format_time(cue.end - start) == format_time(0.0):
+        raise KitError("The cue crossing the start cut ends within a millisecond of the cut")
     return Cue(0.0, cue.end - start, tail)
 
 
