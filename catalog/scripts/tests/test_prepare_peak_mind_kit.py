@@ -262,6 +262,8 @@ Program ends.
              "t believe it.", "last words of the cue"),
             ("WEBVTT\n\n00:00:09.000 --> 00:00:13.000\nIt's well-known now.\n",
              "known now.", "last words of the cue"),
+            ("WEBVTT\n\n00:00:09.000 --> 00:00:13.000\nWe can co\u00adoperate.\n",
+             "operate.", "last words of the cue"),
             ("WEBVTT\n\n00:00:09.000 --> 00:00:13.000\nhi. Welcome, Beyonc\u00e9.\n",
              "Welcome, Beyonc.", "last words of the cue"),
             ("WEBVTT\n\n00:00:09.000 --> 00:00:13.000\nsounds good so we got news\n\n"

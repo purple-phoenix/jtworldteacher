@@ -343,11 +343,9 @@ def word_boundary_before(previous: str, first: str) -> bool:
         return False
     if previous.isspace():
         return True
-    return (
-        not previous.isalnum()
-        and previous not in WORD_JOINERS
-        and not unicodedata.category(previous).startswith("M")
-    )
+    # Only visible punctuation (P*) or symbols (S*) end a word; format
+    # characters such as a soft hyphen or zero-width joiner sit inside words.
+    return unicodedata.category(previous)[0] in "PS" and previous not in WORD_JOINERS
 
 
 def trim_start_cue(cue: Cue, start: float, end: float, start_cue_text: str) -> Cue:
