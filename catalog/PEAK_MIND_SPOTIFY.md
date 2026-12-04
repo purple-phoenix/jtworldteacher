@@ -110,6 +110,8 @@ Create a private JSON file in scratch. Titles, descriptions, speakers, and selec
 }
 ```
 
+Optional `start_cue_text`: when the approved start falls inside one Whisper cue (a measured pause in the middle of a long cue, for example after "sounds good, so, yeah"), list the words heard after the cut, copied from the end of that cue without rewording. Resume keeps only those last words for the first cue and refuses anything that is not an exact word-for-word tail of the cue, or a field no cue needs. Use it only when no cue boundary sits at a natural start.
+
 The final directory is always `~/Downloads/peak-mind-spotify/<date>-<slug>/`. The script refuses to overwrite it. To revise a kit, review and deliberately move the old directory first; there is no force flag.
 
 ## 4. Create the source-bound review checkpoint (automatic)
@@ -132,7 +134,7 @@ Phase 1:
 
 ## 5. Review transcript cleanup, then resume
 
-Open the checkpoint's `source.m4a` and `draft.vtt`. Remove only whole cues demonstrated by listening to be Whisper hallucinations; do not edit `draft.original.vtt`, rewrite speech, reorder cues, or alter timestamps. Resume verifies the reviewed VTT is an exact subsequence of the hashed original. Confirm the approved start/end do not cross a retained cue. If either cut crosses a cue, delete the checkpoint and restart phase 1 with corrected manifest timestamps rather than guessing which words belong inside the cut.
+Open the checkpoint's `source.m4a` and `draft.vtt`. Remove only whole cues demonstrated by listening to be Whisper hallucinations; do not edit `draft.original.vtt`, rewrite speech, reorder cues, or alter timestamps. Resume verifies the reviewed VTT is an exact subsequence of the hashed original. Confirm the approved start/end do not cross a retained cue. If either cut crosses a cue, delete the checkpoint and restart phase 1 with corrected manifest timestamps rather than guessing which words belong inside the cut. The one exception is a start cut placed in a measured pause inside a cue: listen to the words on each side, then set `start_cue_text` (section 3) to the words after the cut.
 
 After that review, run the exact command printed by phase 1 and stored in `NEXT-STEPS.txt`:
 

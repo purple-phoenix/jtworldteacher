@@ -149,6 +149,10 @@ def read_manifest(path: Path) -> dict[str, Any]:
         raise KitError("Manifest cut window must satisfy 0 <= start < end")
     data["cut_start_seconds"] = start
     data["cut_end_seconds"] = end
+    if "start_cue_text" in data:
+        value = data["start_cue_text"]
+        if not isinstance(value, str) or not transcript_words(value):
+            raise KitError("Manifest start_cue_text must be a non-empty string of words")
     return data
 
 
@@ -327,15 +331,47 @@ def parse_vtt(text: str) -> list[Cue]:
     return cues
 
 
+def transcript_words(text: str) -> list[str]:
+    return re.findall(r"[a-z0-9']+", text.lower().replace("\u2019", "'"))
+
+
+def trim_start_cue(cue: Cue, start: float, end: float, start_cue_text: str) -> Cue:
+    """Keep only the reviewed tail of the one cue that crosses the start cut.
+
+    The tail must be a proper word suffix of Whisper's own cue text, so this
+    drops the words spoken before the cut and never rewrites what is kept.
+    """
+    if cue.end > end:
+        raise KitError("start_cue_text cannot trim a cue that also crosses the end cut")
+    cue_words = transcript_words(cue.text)
+    tail_words = transcript_words(start_cue_text)
+    if not tail_words or len(tail_words) >= len(cue_words) or cue_words[-len(tail_words):] != tail_words:
+        raise KitError(
+            "Manifest start_cue_text must be the last words of the cue that crosses the start "
+            f"cut, without rewording; that cue reads: {' '.join(cue.text.split())!r}"
+        )
+    return Cue(0.0, cue.end - start, " ".join(start_cue_text.split()))
+
+
 def clean_transcript(
-    draft_vtt: Path, output_vtt: Path, output_txt: Path, start: float, end: float
+    draft_vtt: Path,
+    output_vtt: Path,
+    output_txt: Path,
+    start: float,
+    end: float,
+    start_cue_text: str | None = None,
 ) -> int:
     cues = parse_vtt(draft_vtt.read_text(encoding="utf-8"))
     kept: list[Cue] = []
+    trimmed_start = False
     for cue in cues:
         if cue.end <= cue.start:
             raise KitError("Transcript cues must have positive duration")
         if cue.end <= start or cue.start >= end:
+            continue
+        if start_cue_text is not None and cue.start < start < cue.end:
+            kept.append(trim_start_cue(cue, start, end, start_cue_text))
+            trimmed_start = True
             continue
         if cue.start < start or cue.end > end:
             raise KitError(
@@ -343,6 +379,10 @@ def clean_transcript(
                 "at a cue boundary rather than retaining speech outside the approved audio"
             )
         kept.append(Cue(cue.start - start, cue.end - start, cue.text))
+    if start_cue_text is not None and not trimmed_start:
+        raise KitError(
+            "Manifest start_cue_text is set but no retained cue crosses the start cut; remove it"
+        )
     if not kept:
         raise KitError("No reviewed transcript cues remain inside the selected cut window")
 
@@ -458,7 +498,13 @@ def write_upload_sheet(
         "EXACT EDITS:\n"
         f"Kept source audio from {manifest['cut_start_seconds']:.3f}s through "
         f"{manifest['cut_end_seconds']:.3f}s using {audio_edit}.\n"
-        f"Rationale: {manifest['edit_rationale'].strip()}\n"
+        + (
+            "The start cut falls inside a Whisper cue; the transcript keeps only its reviewed "
+            f"last words: {' '.join(manifest['start_cue_text'].split())!r}.\n"
+            if manifest.get("start_cue_text")
+            else ""
+        )
+        + f"Rationale: {manifest['edit_rationale'].strip()}\n"
         f"Transcript method: {transcript_method}.\n",
         encoding="utf-8",
     )
@@ -858,7 +904,9 @@ def resume(
         final_txt = stage / f"{base}.txt"
         cut_start = manifest["cut_start_seconds"]
         cut_end = manifest["cut_end_seconds"]
-        cue_count = clean_transcript(draft_vtt, final_vtt, final_txt, cut_start, cut_end)
+        cue_count = clean_transcript(
+            draft_vtt, final_vtt, final_txt, cut_start, cut_end, manifest.get("start_cue_text")
+        )
         local_mix = {}
         audio_edit = "ffmpeg stream copy (no re-encoding)"
         edit_method = "ffmpeg input seek and stream copy; no audio re-encoding"

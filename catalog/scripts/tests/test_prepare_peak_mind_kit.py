@@ -57,6 +57,19 @@ class InputValidationTests(unittest.TestCase):
                     with self.assertRaisesRegex(kit.KitError, "selection_evidence"):
                         self.read_manifest(root, data)
 
+    def test_manifest_start_cue_text_must_hold_words(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for value in (None, 3, "", " ... "):
+                data = self.manifest_data()
+                data["start_cue_text"] = value
+                with self.subTest(value=value):
+                    with self.assertRaisesRegex(kit.KitError, "start_cue_text"):
+                        self.read_manifest(root, data)
+            data = self.manifest_data()
+            data["start_cue_text"] = "we got news"
+            self.assertEqual(self.read_manifest(root, data)["start_cue_text"], "we got news")
+
     def test_manifest_requires_explicit_valid_ruled_out_candidates(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -206,6 +219,72 @@ dead air hallucination
                         kit.clean_transcript(
                             draft, root / "final.vtt", root / "final.txt", 10.0, 16.0
                         )
+
+    def test_start_cue_text_keeps_reviewed_tail_of_cue_crossing_start(self):
+        draft = """WEBVTT
+
+00:00:05.000 --> 00:00:09.000
+pre-show chat
+
+00:00:09.000 --> 00:00:13.000
+sounds good so um before we get into it we got news
+
+00:00:13.000 --> 00:00:16.000
+Program ends.
+"""
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "draft.vtt"
+            source.write_text(draft, encoding="utf-8")
+            count = kit.clean_transcript(
+                source, root / "final.vtt", root / "final.txt", 10.0, 16.0,
+                "Before we get into it, we got news",
+            )
+            self.assertEqual(count, 2)
+            self.assertEqual(
+                (root / "final.txt").read_text(encoding="utf-8"),
+                "Before we get into it, we got news\nProgram ends.\n",
+            )
+            self.assertIn(
+                "00:00:00.000 --> 00:00:03.000\nBefore we get into it",
+                (root / "final.vtt").read_text(encoding="utf-8"),
+            )
+
+    def test_start_cue_text_rejects_rewording_and_unused_trims(self):
+        crossing = "WEBVTT\n\n00:00:09.000 --> 00:00:13.000\nsounds good so we got news\n"
+        clean = "WEBVTT\n\n00:00:10.500 --> 00:00:13.000\nwe got news\n"
+        cases = (
+            (crossing, "we got the news", "last words of the cue"),
+            (crossing, "sounds good so we got news", "last words of the cue"),
+            (crossing, "...", "last words of the cue"),
+            (clean, "we got news", "no retained cue crosses the start cut"),
+            ("WEBVTT\n\n00:00:09.000 --> 00:00:17.000\nsounds good so we got news\n",
+             "we got news", "also crosses the end cut"),
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for index, (text, tail, message) in enumerate(cases):
+                draft = root / f"draft-{index}.vtt"
+                draft.write_text(text, encoding="utf-8")
+                with self.subTest(tail=tail, message=message):
+                    with self.assertRaisesRegex(kit.KitError, message):
+                        kit.clean_transcript(
+                            draft, root / "final.vtt", root / "final.txt", 10.0, 16.0, tail
+                        )
+
+    def test_end_cut_still_rejects_crossing_cue_with_start_cue_text(self):
+        text = (
+            "WEBVTT\n\n00:00:09.000 --> 00:00:13.000\nhi so we got news\n\n"
+            "00:00:15.000 --> 00:00:17.000\nMixed cut speech.\n"
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            draft = root / "draft.vtt"
+            draft.write_text(text, encoding="utf-8")
+            with self.assertRaisesRegex(kit.KitError, "straddles a cut boundary"):
+                kit.clean_transcript(
+                    draft, root / "final.vtt", root / "final.txt", 10.0, 16.0, "we got news"
+                )
 
 
 class WorkflowTests(unittest.TestCase):
