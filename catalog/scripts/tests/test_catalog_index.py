@@ -12,7 +12,8 @@ INDEX_ROW = re.compile(r"^\| [^|]+ \| \[[^\]]+\]\((posts/[^)]+)\) \|", re.MULTIL
 INLINE_LINK = re.compile(r"\]\(<?([^\s)>]+)>?(?:\s+\"[^\"]*\")?\)")
 WIKI_LINK = re.compile(r"\[\[([^\]#|]+)(?:[#|][^\]]*)?\]\]")
 PENDING_NOTES = "<!-- catalog: pending-notes -->"
-HTML_COMMENT = re.compile(r"<!--.*?(?:-->|\Z)", re.DOTALL)
+HTML_COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
+UNCLOSED_COMMENT = re.compile(r"^ {0,3}<!--.*\Z", re.MULTILINE | re.DOTALL)
 LINK_DEFINITION = re.compile(
     r"^ {0,3}\[[^\]\n]+\]:[ \t]*"
     r"(?:<[^<>\n]*>|[^\s<>]+)"
@@ -58,6 +59,7 @@ class CatalogIndexTests(unittest.TestCase):
                         "the record to catalog/README.md.",
                     )
                 else:
+                    notes = UNCLOSED_COMMENT.sub("", notes)
                     self.assertTrue(
                         LINK_DEFINITION.sub("", notes).strip(),
                         "## Notes is missing, blank, or contains only HTML comments "
