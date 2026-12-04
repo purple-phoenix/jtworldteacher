@@ -286,6 +286,7 @@ Program ends.
         cases = (
             ("hi. Welcome, Beyonc\u00e9.", "Welcome, Beyonc\u00e9."),
             ("\u5927\u5bb6\u597d\u3002\u4f60\u597d\u3002", "\u4f60\u597d\u3002"),
+            ("\u266aWelcome back.", "Welcome back."),
         )
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

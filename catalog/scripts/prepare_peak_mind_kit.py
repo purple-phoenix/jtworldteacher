@@ -336,13 +336,18 @@ WORD_JOINERS = frozenset("'\u2018\u2019\u02bc-\u2010\u2011")
 
 
 def word_boundary_before(previous: str, first: str) -> bool:
-    """True when the tail starts a new word: after a space, or after punctuation
-    that does not join words (apostrophes and hyphens do)."""
+    """True when the tail starts a new word: after a space, or after any
+    punctuation or symbol (such as a music note) that does not join words
+    (apostrophes and hyphens do)."""
     if unicodedata.category(first).startswith("M"):
         return False
     if previous.isspace():
         return True
-    return unicodedata.category(previous).startswith("P") and previous not in WORD_JOINERS
+    return (
+        not previous.isalnum()
+        and previous not in WORD_JOINERS
+        and not unicodedata.category(previous).startswith("M")
+    )
 
 
 def trim_start_cue(cue: Cue, start: float, end: float, start_cue_text: str) -> Cue:
