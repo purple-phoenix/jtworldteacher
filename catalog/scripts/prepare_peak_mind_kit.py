@@ -341,7 +341,8 @@ def word_boundary_before(previous: str, first: str) -> bool:
     (apostrophes and hyphens do)."""
     if unicodedata.category(first).startswith("M"):
         return False
-    if previous.isspace():
+    # U+200B separates words even though Python does not classify it as whitespace.
+    if previous.isspace() or previous == "\u200b":
         return True
     # Only visible punctuation (P*) or symbols (S*) end a word; format
     # characters such as a soft hyphen or zero-width joiner sit inside words.
