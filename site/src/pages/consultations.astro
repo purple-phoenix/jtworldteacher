@@ -56,7 +56,7 @@ const isntList = [
                   <span class="consult__card-length eyebrow-strong">{c.length}</span>
                   <span class="consult__card-price">{c.price}</span>
                 </div>
-                <h3 class="consult__card-title font-display">{c.title}</h3>
+                <span class="consult__card-title font-display">{c.title}</span>
                 <p class="consult__card-pitch font-display">{c.pitch}</p>
                 <ul class="consult__card-points">
                   {c.points.map((p) => (
@@ -258,6 +258,7 @@ const isntList = [
   }
   .consult__card-title {
     margin-top: 20px;
+    font-weight: 300;
     font-size: 26px;
     line-height: 1.1;
   }
@@ -455,7 +456,7 @@ const isntList = [
     color: var(--accent);
   }
   .consult__isnt-h.isnt {
-    color: var(--oxblood);
+    color: #c36f61;
   }
   .consult__isnt-list {
     margin: 16px 0 0;
