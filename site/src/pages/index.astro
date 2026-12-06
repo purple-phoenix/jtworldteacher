@@ -104,11 +104,11 @@ const dateFmt = new Intl.DateTimeFormat("en-US", {
                         </>
                       )}
                     </div>
-                    <h3 class="latest__title font-display">
+                    <h2 class="latest__title font-display">
                       <a href={base + `podcast/${latestSlug}/`} class="link-u">
                         {latest.data.title}
                       </a>
-                    </h3>
+                    </h2>
                     <p class="latest__blurb">{latest.data.description}</p>
                   </div>
                 </div>
@@ -272,6 +272,11 @@ const dateFmt = new Intl.DateTimeFormat("en-US", {
     line-height: 0.92;
     letter-spacing: -0.025em;
     font-size: clamp(60px, 11vw, 168px);
+  }
+  @media (max-width: 400px) {
+    .hero__wordmark {
+      font-size: clamp(40px, 15vw, 60px);
+    }
   }
   .hero__tagline {
     margin: 28px 0 0;
