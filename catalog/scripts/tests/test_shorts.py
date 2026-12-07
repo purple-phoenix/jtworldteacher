@@ -75,6 +75,49 @@ class ShortsTests(unittest.TestCase):
         self.assertEqual(week.x_len("See http://x.test and https://example.test/a/long/path"), 55)
 
 
+class ClipMomentTests(unittest.TestCase):
+    def test_reads_numbered_moments_in_the_four_notes_starting_at_two(self):
+        cases = [
+            ("2026-10-07-proof-of-work-and-the-simulations-challenge-rating", 2,
+             "JT talks about obsessive gamers", "#Gaming"),
+            ("2026-10-07-proof-of-work-and-the-simulations-challenge-rating", 3,
+             "JT explores a speculative idea", "#SimulationTheory"),
+            ("2026-10-21-the-big-51-and-the-naming-taboo", 2,
+             "JT describes how people can read opposing political biases", "#MediaLiteracy"),
+            ("2026-10-28-head-in-a-jar-and-the-dead-on-the-throne", 2,
+             "JT argues that a person's religious and political outlook", "#Paranormal"),
+            ("2026-10-28-head-in-a-jar-and-the-dead-on-the-throne", 3,
+             "JT recounts an unsettling urban myth", "#BodyHorror"),
+            ("2026-11-04-black-october-and-the-age-of-blackouts", 2,
+             "JT explains what he hopes", "#Podcast"),
+            ("2026-11-04-black-october-and-the-age-of-blackouts", 3,
+             "JT adds pets to the blackout conversation", "#Pets"),
+        ]
+        for episode, number, caption_start, tag in cases:
+            with self.subTest(episode=episode, moment=number):
+                _, caption, tags = week.moment({"episode": episode, "moment": number})
+                self.assertTrue(caption.startswith(caption_start), caption)
+                self.assertEqual(tags, [tag, "#PeakMind"])
+
+    def test_missing_moment_or_field_names_the_note_and_requested_number(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        note = root / "catalog/social/clips/example.md"
+        note.parent.mkdir(parents=True)
+        note.write_text(
+            "# Example episode: social clips\n\n"
+            "### 1. Missing caption\n- **Caption:**  \n- **Hashtags:** #one\n\n"
+            "### 2. Missing hashtags\n- **Caption:** Example caption\n\n"
+            "## Outside the moments\n- **Hashtags:** #outside\n",
+            encoding="utf-8",
+        )
+        with patch.object(week, "REPO", str(root)):
+            for number, error in ((1, "Caption"), (2, "Hashtags"), (8, "not found")):
+                with self.subTest(moment=number):
+                    message = rf"{re.escape(str(note))}.*moment {number}.*{error}"
+                    with self.assertRaisesRegex(ValueError, message):
+                        week.moment({"episode": "example", "moment": number})
+
+
 class PostingKitTests(unittest.TestCase):
     def setUp(self):
         root = Path(self.enterContext(tempfile.TemporaryDirectory()))
