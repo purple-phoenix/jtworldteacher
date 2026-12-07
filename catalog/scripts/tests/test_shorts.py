@@ -1,5 +1,7 @@
 """Offline shorts regressions using in-memory word timings and temporary kits."""
+import http.client
 import importlib
+import io
 import json
 from pathlib import Path
 import re
@@ -7,7 +9,7 @@ import sys
 import tempfile
 from types import ModuleType
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 SHORTS = Path(__file__).resolve().parents[2] / "social" / "shorts"
 PIL = ModuleType("PIL")
@@ -19,6 +21,8 @@ with patch.object(sys, "path", [str(SHORTS), *sys.path]), patch.dict(
 ):
     render_short = importlib.import_module("render_short")
     week = importlib.import_module("week")
+    align_words = importlib.import_module("align_words")
+    review_server = importlib.import_module("review_server")
 
 
 class ShortsTests(unittest.TestCase):
@@ -71,8 +75,120 @@ class ShortsTests(unittest.TestCase):
             ("02 - Clean.mp4", False),
         ])
 
+    def test_bleep_span_stays_inside_the_samples_and_caps_the_tone(self):
+        cases = [
+            (0.75, 1.35, 48_000, (36_000, 48_000)),
+            (0.25, 1.25, 48_000, (12_000, 40_800)),
+            (-0.25, 0.25, 48_000, (0, 12_000)),
+            (1.25, 1.75, 48_000, (48_000, 48_000)),
+            (0.5, 0.25, 48_000, (24_000, 24_000)),
+            (0.0, 0.5, 0, (0, 0)),
+        ]
+        for start, end, sample_count, expected in cases:
+            with self.subTest(start=start, end=end, sample_count=sample_count):
+                self.assertEqual(render_short.bleep_span(start, end, sample_count), expected)
+
     def test_x_len_counts_each_url_as_23_characters(self):
         self.assertEqual(week.x_len("See http://x.test and https://example.test/a/long/path"), 55)
+
+
+class ClipMomentTests(unittest.TestCase):
+    def test_reads_numbered_moments_in_the_four_notes_starting_at_two(self):
+        cases = [
+            ("2026-10-07-proof-of-work-and-the-simulations-challenge-rating", 2,
+             "JT talks about obsessive gamers", "#Gaming"),
+            ("2026-10-07-proof-of-work-and-the-simulations-challenge-rating", 3,
+             "JT explores a speculative idea", "#SimulationTheory"),
+            ("2026-10-21-the-big-51-and-the-naming-taboo", 2,
+             "JT describes how people can read opposing political biases", "#MediaLiteracy"),
+            ("2026-10-28-head-in-a-jar-and-the-dead-on-the-throne", 2,
+             "JT argues that a person's religious and political outlook", "#Paranormal"),
+            ("2026-10-28-head-in-a-jar-and-the-dead-on-the-throne", 3,
+             "JT recounts an unsettling urban myth", "#BodyHorror"),
+            ("2026-11-04-black-october-and-the-age-of-blackouts", 2,
+             "JT explains what he hopes", "#Podcast"),
+            ("2026-11-04-black-october-and-the-age-of-blackouts", 3,
+             "JT adds pets to the blackout conversation", "#Pets"),
+        ]
+        for episode, number, caption_start, tag in cases:
+            with self.subTest(episode=episode, moment=number):
+                _, caption, tags = week.moment({"episode": episode, "moment": number})
+                self.assertTrue(caption.startswith(caption_start), caption)
+                self.assertEqual(tags, [tag, "#PeakMind"])
+
+    def test_missing_moment_or_field_names_the_note_and_requested_number(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        note = root / "catalog/social/clips/example.md"
+        note.parent.mkdir(parents=True)
+        note.write_text(
+            "# Example episode: social clips\n\n"
+            "### 1. Missing caption\n- **Caption:**  \n- **Hashtags:** #one\n\n"
+            "### 2. Missing hashtags\n- **Caption:** Example caption\n\n"
+            "## Outside the moments\n- **Hashtags:** #outside\n",
+            encoding="utf-8",
+        )
+        with patch.object(week, "REPO", str(root)):
+            for number, error in ((1, "Caption"), (2, "Hashtags"), (8, "not found")):
+                with self.subTest(moment=number):
+                    message = rf"{re.escape(str(note))}.*moment {number}.*{error}"
+                    with self.assertRaisesRegex(ValueError, message):
+                        week.moment({"episode": "example", "moment": number})
+
+
+class WordTimingTests(unittest.TestCase):
+    def test_vtt_rounds_to_milliseconds_before_splitting_time_fields(self):
+        cases = [
+            (-0.025, "00:00:00.000"),
+            (1.2346, "00:00:01.235"),
+            (59.9994, "00:00:59.999"),
+            (59.9996, "00:01:00.000"),
+            (3599.9996, "01:00:00.000"),
+        ]
+        for seconds, expected in cases:
+            with self.subTest(seconds=seconds):
+                self.assertEqual(align_words.fmt(seconds), expected)
+
+
+class ReviewRangeTests(unittest.TestCase):
+    def test_serves_byte_ranges_without_a_socket(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        (root / "clip.mp4").write_bytes(b"0123456789")
+        cases = [
+            (None, 200, None, b"0123456789"),
+            ("bytes=2-4", 206, "bytes 2-4/10", b"234"),
+            ("bytes=-3", 206, "bytes 7-9/10", b"789"),
+            ("bytes=10-20", 416, "bytes */10", b""),
+            ("bytes=bad", 416, None, None),
+            ("", 416, None, None),
+        ]
+        for header, status, content_range, body in cases:
+            with self.subTest(header=header):
+                handler = review_server.ReviewHandler.__new__(review_server.ReviewHandler)
+                handler.directory = str(root)
+                handler.path = "/clip.mp4"
+                handler.command = "GET"
+                handler.request_version = "HTTP/1.1"
+                handler.headers = http.client.HTTPMessage()
+                handler.wfile = io.BytesIO()
+                if header is not None:
+                    handler.headers["Range"] = header
+                with patch.object(handler, "log_request"), patch.object(handler, "log_error"):
+                    source = handler.send_head()
+                    if source is not None:
+                        with source:
+                            handler.copyfile(source, handler.wfile)
+                handler.wfile.seek(0)
+                connection = Mock()
+                connection.makefile.return_value = handler.wfile
+                with http.client.HTTPResponse(connection) as response:
+                    response.begin()
+                    self.assertEqual(response.status, status)
+                    self.assertEqual(response.getheader("Content-Range"), content_range)
+                    if body is not None:
+                        self.assertEqual(response.read(), body)
+                    if status in (200, 206):
+                        self.assertEqual(response.getheader("Accept-Ranges"), "bytes")
+                        self.assertEqual(response.getheader("Content-Length"), str(len(body)))
 
 
 class PostingKitTests(unittest.TestCase):

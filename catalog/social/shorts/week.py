@@ -67,11 +67,25 @@ def render(week):
 def moment(c):
     if "caption" in c:
         return c["episode_title"], c["caption"], c["hashtags"]
-    text = open(os.path.join(REPO, "catalog/social/clips", c["episode"] + ".md"), encoding="utf-8").read()
+    path = os.path.join(REPO, "catalog/social/clips", c["episode"] + ".md")
+    number = c["moment"]
+    with open(path, encoding="utf-8") as note:
+        text = note.read()
+    headings = re.finditer(r"^###[ \t]+([0-9]+)\.[ \t]+[^\n]*(?:\n|$)", text, re.MULTILINE)
+    heading = next((match for match in headings if int(match[1]) == number), None)
+    if heading is None:
+        raise ValueError(f"{path}: moment {number} not found")
+    block = re.split(r"^#{1,3}[ \t]+", text[heading.end():], maxsplit=1, flags=re.MULTILINE)[0]
+
+    caption = re.search(r"^[ \t]*(?:-[ \t]+)?\*\*Caption:\*\*[ \t]+(\S[^\n]*)", block, re.MULTILINE)
+    if caption is None:
+        raise ValueError(f"{path}: moment {number} is missing a Caption line")
+    hashtags = re.search(r"^[ \t]*(?:-[ \t]+)?\*\*Hashtags:\*\*[ \t]+(\S[^\n]*)", block, re.MULTILINE)
+    if hashtags is None:
+        raise ValueError(f"{path}: moment {number} is missing a Hashtags line")
+
     title = re.match(r"# (.+): social clips", text).group(1)
-    block = re.split(r"\n(?=### \d+\. )", text)[c["moment"]]
-    get = lambda k: re.search(rf"\*\*{k}:\*\* (.+)", block).group(1).strip()
-    return title, get("Caption"), get("Hashtags").split()
+    return title, caption[1].strip(), hashtags[1].split()
 
 
 def x_len(text):

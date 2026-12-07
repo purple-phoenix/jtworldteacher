@@ -18,9 +18,10 @@ SHIFT = -0.05
 
 
 def fmt(t):
-    h, rem = divmod(max(t, 0), 3600)
+    seconds, ms = divmod(round(max(t, 0) * 1000), 1000)
+    h, rem = divmod(seconds, 3600)
     m, s = divmod(rem, 60)
-    return f"{int(h):02d}:{int(m):02d}:{s:06.3f}"
+    return f"{h:02d}:{m:02d}:{s:02d}.{ms:03d}"
 
 
 def main(audio, out):
