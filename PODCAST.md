@@ -86,6 +86,7 @@ python3.13 catalog/scripts/check_feed_audio.py site/dist/feed.xml
 ```
 
 The read-only check compares the declared type and byte length with each enclosure's HTTP headers and checks for a `206` response to a one-byte range request. It exits nonzero if any enclosure fails. Run the same command without the path to check the live feed.
+The check sends one HEAD request and one one-byte range request per episode to the live audio host and writes nothing.
 
 ### 3. Create the episode markdown
 

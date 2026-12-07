@@ -2,9 +2,10 @@
 
 import argparse
 from http.client import HTTPException
+import subprocess
 import sys
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 import xml.etree.ElementTree as ET
 
@@ -17,6 +18,7 @@ class NoRedirects(HTTPRedirectHandler):
 
 HTTP = build_opener(NoRedirects())
 LIVE_FEED = "https://jtworldteacher.com/feed.xml"
+ENCLOSURE_TIMEOUT = 15
 
 
 def open_request(url, method="GET", byte_range=None):
@@ -89,13 +91,49 @@ def check_enclosure(enclosure):
     return passed
 
 
+def check_enclosure_with_deadline(enclosure):
+    url = enclosure.get("url", "")
+    label = url or "(missing URL)"
+    command = [sys.executable, __file__, "--probe-enclosure", url,
+               enclosure.get("type", ""), enclosure.get("length", "")]
+    # Bound both requests with one deadline, even if DNS or response headers stall.
+    try:
+        result = subprocess.run(command, capture_output=True, text=True,
+                                timeout=ENCLOSURE_TIMEOUT)
+    except subprocess.TimeoutExpired:
+        print(f"FAIL {label}\n  audio check exceeded {ENCLOSURE_TIMEOUT} seconds")
+        return False
+    except OSError as error:
+        print(f"FAIL {label}\n  cannot start audio check: {error}")
+        return False
+
+    if result.stdout:
+        print(result.stdout, end="")
+    elif result.returncode:
+        print(f"FAIL {label}\n  audio check exited with status {result.returncode}")
+    print(result.stderr, end="", file=sys.stderr)
+    return result.returncode == 0
+
+
+def matches_episode(item, enclosure, selector):
+    if selector == enclosure.get("url"):
+        return True
+    try:
+        path = urlsplit(item.findtext("link", "")).path.rstrip("/")
+    except ValueError:
+        return False
+    return bool(path) and unquote(path.rsplit("/", 1)[-1]) == selector
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("feed", nargs="?", default=LIVE_FEED,
                         help="path to a built RSS file or a feed URL (default: %(default)s)")
+    parser.add_argument("--episode", metavar="SLUG_OR_URL",
+                        help="check only the episode with this page slug or enclosure URL")
     args = parser.parse_args(argv)
     try:
-        enclosures = read_feed(args.feed).findall("channel/item/enclosure")
+        items = read_feed(args.feed).findall("channel/item")
     except HTTPError as error:
         with error:
             print(f"Cannot read feed {args.feed}: HTTP {error.code}", file=sys.stderr)
@@ -104,14 +142,29 @@ def main(argv=None):
         print(f"Cannot read feed {args.feed}: {error}", file=sys.stderr)
         return 1
 
-    if not enclosures:
+    enclosures = [
+        enclosure for item in items for enclosure in item.findall("enclosure")
+        if args.episode is None or matches_episode(item, enclosure, args.episode)
+    ]
+    if args.episode is not None:
+        if not enclosures:
+            print(f"No episode enclosure matches {args.episode!r} in {args.feed}.", file=sys.stderr)
+            return 1
+        if len(enclosures) > 1:
+            print(f"Multiple episode enclosures match {args.episode!r} in {args.feed}.",
+                  file=sys.stderr)
+            return 1
+    elif not enclosures:
         print(f"Feed {args.feed} has no episode enclosures.", file=sys.stderr)
         return 1
 
-    failures = sum(not check_enclosure(enclosure) for enclosure in enclosures)
+    failures = sum(not check_enclosure_with_deadline(enclosure) for enclosure in enclosures)
     print(f"{len(enclosures)} enclosures checked, {failures} failed.")
     return int(failures > 0)
 
 
 if __name__ == "__main__":
+    if len(sys.argv) == 5 and sys.argv[1] == "--probe-enclosure":
+        url, media_type, length = sys.argv[2:]
+        sys.exit(int(not check_enclosure({"url": url, "type": media_type, "length": length})))
     sys.exit(main())
