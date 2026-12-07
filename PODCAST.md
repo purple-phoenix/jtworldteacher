@@ -79,7 +79,13 @@ rclone copy catalog/spaces/audio/YYYY-MM-DD-slug.m4a r2:jtworldteacher-podcast/e
   --metadata --metadata-set content-type=audio/mp4
 ```
 
-The final URL will be `https://media.jtworldteacher.com/episodes/YYYY-MM-DD-slug.m4a`. Check that it serves `Content-Type: audio/mp4`, the right `Content-Length`, and a `206` for a range request.
+The final URL will be `https://media.jtworldteacher.com/episodes/YYYY-MM-DD-slug.m4a`. After uploading and building the feed with the episode included (steps 3 and 4), run this from the repository root:
+
+```bash
+python3.13 catalog/scripts/check_feed_audio.py site/dist/feed.xml
+```
+
+The read-only check compares the declared type and byte length with each enclosure's HTTP headers and checks for a `206` response to a one-byte range request. It exits nonzero if any enclosure fails. Run the same command without the path to check the live feed.
 
 ### 3. Create the episode markdown
 
