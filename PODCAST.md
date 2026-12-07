@@ -131,6 +131,7 @@ npm run test:head
 npm run test:pubdate-tz
 npm run test:topics
 npm run test:quotes
+npm run test:a11y
 ```
 
 Preview from `site/`:

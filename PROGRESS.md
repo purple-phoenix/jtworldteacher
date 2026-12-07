@@ -107,6 +107,7 @@ npm run test:head
 npm run test:pubdate-tz
 npm run test:topics
 npm run test:quotes
+npm run test:a11y
 ```
 
 ## Key file locations
@@ -125,7 +126,8 @@ jtworldteacher/
 │   │   ├── test-head.mjs            # page metadata and sitemap
 │   │   ├── test-pubdate-tz.mjs      # publication dates across time zones
 │   │   ├── test-topic-timestamps.mjs # topic links and timestamps
-│   │   └── test-episode-quotes.mjs   # episode quotes
+│   │   ├── test-episode-quotes.mjs   # episode quotes
+│   │   └── test-a11y.mjs             # accessibility markup
 │   ├── src/
 │   │   ├── content.config.ts     # episode schema
 │   │   ├── content/episodes/     # one .md per episode (publishable)
