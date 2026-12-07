@@ -1,5 +1,7 @@
 """Offline shorts regressions using in-memory word timings and temporary kits."""
+import http.client
 import importlib
+import io
 import json
 from pathlib import Path
 import re
@@ -7,7 +9,7 @@ import sys
 import tempfile
 from types import ModuleType
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 SHORTS = Path(__file__).resolve().parents[2] / "social" / "shorts"
 PIL = ModuleType("PIL")
@@ -20,6 +22,7 @@ with patch.object(sys, "path", [str(SHORTS), *sys.path]), patch.dict(
     render_short = importlib.import_module("render_short")
     week = importlib.import_module("week")
     align_words = importlib.import_module("align_words")
+    review_server = importlib.import_module("review_server")
 
 
 class ShortsTests(unittest.TestCase):
@@ -144,6 +147,48 @@ class WordTimingTests(unittest.TestCase):
         for seconds, expected in cases:
             with self.subTest(seconds=seconds):
                 self.assertEqual(align_words.fmt(seconds), expected)
+
+
+class ReviewRangeTests(unittest.TestCase):
+    def test_serves_byte_ranges_without_a_socket(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        (root / "clip.mp4").write_bytes(b"0123456789")
+        cases = [
+            (None, 200, None, b"0123456789"),
+            ("bytes=2-4", 206, "bytes 2-4/10", b"234"),
+            ("bytes=-3", 206, "bytes 7-9/10", b"789"),
+            ("bytes=10-20", 416, "bytes */10", b""),
+            ("bytes=bad", 416, None, None),
+            ("", 416, None, None),
+        ]
+        for header, status, content_range, body in cases:
+            with self.subTest(header=header):
+                handler = review_server.ReviewHandler.__new__(review_server.ReviewHandler)
+                handler.directory = str(root)
+                handler.path = "/clip.mp4"
+                handler.command = "GET"
+                handler.request_version = "HTTP/1.1"
+                handler.headers = http.client.HTTPMessage()
+                handler.wfile = io.BytesIO()
+                if header is not None:
+                    handler.headers["Range"] = header
+                with patch.object(handler, "log_request"), patch.object(handler, "log_error"):
+                    source = handler.send_head()
+                    if source is not None:
+                        with source:
+                            handler.copyfile(source, handler.wfile)
+                handler.wfile.seek(0)
+                connection = Mock()
+                connection.makefile.return_value = handler.wfile
+                with http.client.HTTPResponse(connection) as response:
+                    response.begin()
+                    self.assertEqual(response.status, status)
+                    self.assertEqual(response.getheader("Content-Range"), content_range)
+                    if body is not None:
+                        self.assertEqual(response.read(), body)
+                    if status in (200, 206):
+                        self.assertEqual(response.getheader("Accept-Ranges"), "bytes")
+                        self.assertEqual(response.getheader("Content-Length"), str(len(body)))
 
 
 class PostingKitTests(unittest.TestCase):

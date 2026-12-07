@@ -20,7 +20,7 @@ class ReviewHandler(http.server.SimpleHTTPRequestHandler):
         size = os.fstat(f.fileno()).st_size
         header = self.headers.get("Range")
         start, end = 0, size - 1
-        if header:
+        if header is not None:
             match = re.fullmatch(r"bytes=(\d*)-(\d*)", header)
             if not match or not any(match.groups()):
                 f.close()
