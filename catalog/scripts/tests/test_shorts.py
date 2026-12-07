@@ -71,6 +71,19 @@ class ShortsTests(unittest.TestCase):
             ("02 - Clean.mp4", False),
         ])
 
+    def test_bleep_span_stays_inside_the_samples_and_caps_the_tone(self):
+        cases = [
+            (0.75, 1.35, 48_000, (36_000, 48_000)),
+            (0.25, 1.25, 48_000, (12_000, 40_800)),
+            (-0.25, 0.25, 48_000, (0, 12_000)),
+            (1.25, 1.75, 48_000, (48_000, 48_000)),
+            (0.5, 0.25, 48_000, (24_000, 24_000)),
+            (0.0, 0.5, 0, (0, 0)),
+        ]
+        for start, end, sample_count, expected in cases:
+            with self.subTest(start=start, end=end, sample_count=sample_count):
+                self.assertEqual(render_short.bleep_span(start, end, sample_count), expected)
+
     def test_x_len_counts_each_url_as_23_characters(self):
         self.assertEqual(week.x_len("See http://x.test and https://example.test/a/long/path"), 55)
 

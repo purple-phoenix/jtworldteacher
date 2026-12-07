@@ -157,6 +157,13 @@ def caption_layer(chunk, active, font):
     return layer
 
 
+def bleep_span(start, end, sample_count):
+    """Return the half-open sample bounds of a bleep in 48 kHz audio."""
+    first = min(sample_count, max(0, int(start * 48000)))
+    last = min(sample_count, max(first, int(min(end, start + 0.6) * 48000)))
+    return first, last
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--audio", required=True)
@@ -180,7 +187,7 @@ def main():
     if a.bleep:
         for start, end, word in read_words(a.words):
             if is_profane(word):
-                i0, i1 = int(start * 48000), int(min(end, start + 0.6) * 48000)
+                i0, i1 = bleep_span(start, end, len(samples))
                 tt = np.arange(i1 - i0) / 48000
                 samples[i0:i1] = 0.18 * np.sin(2 * np.pi * 1000 * tt)
         audio_in = a.out + ".bleeped.wav"
