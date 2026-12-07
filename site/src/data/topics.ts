@@ -59,9 +59,14 @@ export const TOPICS: Topic[] = [
         slug: "2025-07-16-human-nature-and-the-paranormal",
         mentions: [
           { t: 987, note: "JT states the claim that humans are here involuntarily, something done to us by the beings history calls the Archons." },
+          { t: 2064, note: "JT reads Intuitive Underground's sessions as describing a period of tampering that ended in the overlay, and Morgan Farrell clarifies what the viewers reported seeing at the site." },
           { t: 6297, note: "JT argues, citing The Cosmic Serpent, that DNA is the demiurge and archons are a subset of the overlay built on it." },
+          { t: 6721, note: "JT discusses why he interprets some reported UFO encounters as appearances of archonic avatars." },
           { t: 6926, note: "JT says archons keep people from realizing they are in an overlay so they will not prepare for death." },
           { t: 9982, note: "JT describes his semi-Gnostic Christian stance: planets represent the archons, which he links to 'princes of the air' and aerial toll houses." },
+          { t: 10201, note: "JT connects the seven deadly sins and the Orthodox aerial toll houses with traits he associates with the planets." },
+          { t: 13535, note: "JT uses a video-game analogy to explain where he thinks archonic interference fits among several explanations for the paranormal." },
+          { t: 14203, note: "JT compares accounts of levels beyond this reality in Gnostic and Hermetic traditions with Morgan Farrell's work." },
         ],
       },
       {
@@ -214,17 +219,33 @@ export const TOPICS: Topic[] = [
       {
         slug: "2025-06-27-thinking-about-world-war-3",
         mentions: [
+          { t: 863, note: "JT says he has seen remote viewers repeatedly report signs of escalation and questions why some presenters played down those findings." },
           { t: 4598, note: "Morgan Farrell reads Intuitive Underground's 2022 deep-mind probe of Putin, describing a leader prepared to use nuclear weapons as a last resort." },
           { t: 5943, note: "Morgan Farrell describes Intuitive Underground's repeated U.S.-China trajectory sessions, which keep returning a downward-spiral archetype with kinetic activity." },
+          { t: 7022, note: "JT discusses the Kill Shot scenario as part of his argument about how leaders might respond if they anticipated a catastrophe." },
+          { t: 7567, note: "Morgan Farrell describes a follow-up to his team's U.S.-China trajectory work and how he interprets the team's findings alongside reports of unidentified drones." },
+          { t: 8223, note: "Morgan Farrell explains how his group uses a blind target pool and describes drawing the same Western U.S. target twice under different identifiers." },
           { t: 8784, note: "JT discusses Courtney Brown and Farsight, saying he does not call Brown a grifter and trusts the viewers more than the reporting." },
+          { t: 8991, note: "JT says Farsight Prime and the Future Forecasting Group had collected reports of escalation for years and discusses what they later put out." },
+          { t: 9286, note: "JT describes the Future Forecasting Group's projected sequence of events and explains why a blackout in a different location caught his attention." },
+          { t: 9458, note: "JT recounts the Future Forecasting Group's work on a historical prophecy and explains why he compares it with other sessions." },
+          { t: 12632, note: "JT describes his role as a researcher, and a guest argues that agreement across viewers matters more than any individual viewer." },
+          { t: 14033, note: "JT distinguishes remote viewing from astral projection by how each treats the viewer's interpretations." },
+          { t: 14233, note: "A guest describes combining controlled remote-viewing protocols with out-of-body techniques and working with a sealed target." },
         ],
       },
       {
         slug: "2025-07-16-human-nature-and-the-paranormal",
         mentions: [
           { t: 423, note: "JT introduces Morgan Farrell and Intuitive Underground's decade-plus Canon project mapping the nature of reality, including paranormal themes." },
+          { t: 2205, note: "JT describes how his collaboration with Intuitive Underground combines their session reports with his reading of esoteric history." },
+          { t: 7327, note: "JT discusses viewing reports on recurring cryptid sightings and how he interprets the reported appearances and disappearances." },
+          { t: 9000, note: "Morgan Farrell describes his preliminary viewing work on a possible pole shift and explains why he avoids speculating about the details." },
           { t: 9398, note: "JT cites Ed Dames and the 'kill shot' as remote-viewing lore that global war precedes a solar event or pole shift." },
+          { t: 12128, note: "JT describes the role of training in reducing what viewers call analytical overlay, or the tendency to impose an interpretation on an impression." },
+          { t: 12193, note: "Morgan Farrell explains why he focuses on applying remote viewing and leaves formal research to others." },
           { t: 12690, note: "JT says he cross-checks public viewer data, citing an Intuitive Underground target where a supposed Dyson sphere showed a ship." },
+          { t: 13946, note: "Morgan Farrell describes a session where a female presence reminded him of the Lady and explains that he has yet to analyze it against the revealed target." },
         ],
       },
       {
@@ -349,9 +370,23 @@ export const TOPICS: Topic[] = [
       {
         slug: "2026-05-08-disclosure-and-technical-remote-viewing",
         mentions: [
+          { t: 528, note: "JT recounts an unnamed viewer's interpretation of cryptid encounters and compares it with older accounts of flying saucer occupants watching cryptid encounters." },
+          { t: 874, note: "Morgan Farrell describes the UFO targets his team has viewed over the years and considers what they could learn by pooling the results." },
+          { t: 1819, note: "JT explains why he thinks seemingly contradictory sessions on 3I/ATLAS might have described different layers of the same target." },
           { t: 3264, note: "Morgan Farrell presents a blind-targeted Intuitive Underground side session on the released UAP video; viewers described man-made, military technology." },
+          { t: 4211, note: "JT recounts reports of viewers encountering the same puzzling imagery on different targets and uses them to discuss the limits of interpreting session data." },
+          { t: 4422, note: "JT contrasts Lyn Buchanan's forecasts with Stephan Schwartz's studies and questions whether they use the term remote viewing in the same way." },
           { t: 4529, note: "JT outlines catastrophe forecasts from remote viewers, including pole shift or micro nova, called the kill shot in technical remote viewing." },
+          { t: 7013, note: "JT explains why he uses Intuitive Underground's Canon project as his reference point when comparing results from different groups." },
           { t: 8424, note: "JT introduces Morgan as one of Ed Dames' protégés, who trained with Dames, before Morgan answers on moon and Mars viewing." },
+          { t: 8943, note: "JT compares public-facing remote viewers, including Cryptid Huntress and John Vivanco, and discusses how they present unusual targets." },
+          { t: 9636, note: "JT credits Farsight's viewers and its monthly forecasts while explaining why he questions the way some results are presented." },
+          { t: 10830, note: "JT distinguishes remote viewing from channeling and explains why he questions the messages some viewers go on to receive." },
+          { t: 11221, note: "Morgan Farrell describes what the viewers knew before starting two sessions and when the targets were revealed." },
+          { t: 11323, note: "Morgan Farrell describes degrees of front loading and explains why he prefers several trained viewers working the same blind target." },
+          { t: 11747, note: "JT contrasts spontaneous experiences he considers intuitive with Morgan Farrell's practice of using specific targets and feedback." },
+          { t: 12882, note: "JT explains why he thinks a viewing result can only answer the question the viewer was tasked with." },
+          { t: 13799, note: "A guest argues that a session about the Kill Shot would show possibilities. JT rejects that interpretation and says viewers can miss their targets." },
         ],
       },
       {
@@ -439,7 +474,9 @@ export const TOPICS: Topic[] = [
         slug: "2025-06-27-thinking-about-world-war-3",
         mentions: [
           { t: 1862, note: "JT describes his Astro RV project with Morgan and Dan Waites' separate video on the August 9 Mars-Saturn opposition." },
+          { t: 2692, note: "JT says Josh Maitland's session with Dan Waites pointed to conflict between Israel and Iran and compares that reading with Waites' astrological timing." },
           { t: 9602, note: "JT recounts what the viewer in the Waites Astro RV video saw: China-Taiwan, Russia-Ukraine and Israel-Iran conflicts." },
+          { t: 10415, note: "JT returns to what he says Josh Maitland saw near the end of the August 9 session and compares it with other reports." },
         ],
       },
       {
@@ -448,6 +485,7 @@ export const TOPICS: Topic[] = [
           { t: 594, note: "JT and Morgan Farrell discuss who counts as originators of the Astro-RV Project, with Ingo Swann's Nostradamus Factor raised as precedent." },
           { t: 9521, note: "JT describes Dan Waites tasking Josh Maitland on the August 9 transit and the war, flooding and UFO scenario drawn from it." },
           { t: 14039, note: "JT notes the 'lady' imagery associated with Chris Bledsoe also appearing in Josh Maitland's August 9 Astro-RV material." },
+          { t: 14571, note: "JT recalls how Morgan Farrell approached him to work on Astro-RV and says the collaboration felt like synergy even though they differ in how they approach life." },
         ],
       },
       {
@@ -551,7 +589,10 @@ export const TOPICS: Topic[] = [
         slug: "2025-06-27-thinking-about-world-war-3",
         mentions: [
           { t: 1201, note: "JT explains the once-in-6,400-years Saturn-Neptune conjunction at zero Aries, the world point, exact February 20, 2026, as a marker of crisis." },
+          { t: 1442, note: "JT discusses the fall of dynasties as an interpretation of Saturn-Neptune conjunctions in Aries and explains what he thinks is different at zero Aries." },
+          { t: 1563, note: "JT walks through the near conjunction and the two retrogrades to explain how he reads a transit before it becomes exact." },
           { t: 1654, note: "JT argues the 2026-27 astrology is not utopian and describes the Pluto-Uranus-Jupiter basket configuration." },
+          { t: 1902, note: "JT explains why Dan Waites read the August 9 Mars opposition as a trigger for the Saturn-Neptune conjunction." },
         ],
       },
       {
@@ -627,6 +668,12 @@ export const TOPICS: Topic[] = [
     related: ["saturn-neptune", "mundane-astrology", "vedic-astrology"],
     episodes: [
       {
+        slug: "2025-06-27-thinking-about-world-war-3",
+        mentions: [
+          { t: 2060, note: "JT explains how he uses eclipses and hard aspects to narrow the timing of events suggested by outer-planet transits." },
+        ],
+      },
+      {
         slug: "2025-07-16-human-nature-and-the-paranormal",
         mentions: [
           { t: 9879, note: "JT links the 2017 eclipse and the September 23, 2017 'sign in the sky' to Revelation, calling the eclipse prophetic." },
@@ -680,15 +727,20 @@ export const TOPICS: Topic[] = [
       {
         slug: "2025-06-27-thinking-about-world-war-3",
         mentions: [
+          { t: 2060, note: "JT distinguishes the broad historical periods he reads through outer planets from the shorter windows he looks for in eclipses and hard aspects." },
           { t: 2100, note: "JT argues Pluto's ingress into Aquarius and Uranus entering Gemini, a bifurcating aspect, set up the crisis conditions for a major war." },
           { t: 2540, note: "JT argues Middle East wars are about controlling oil flows to Europe, with Iran's role being to close the Strait of Hormuz." },
           { t: 3000, note: "JT claims foreign-sponsored race-war and civil-war attempts could not happen before Uranus enters Gemini and may only be stalled, not defeated." },
+          { t: 9355, note: "JT compares his astrological timing for August with the sequence of events described in a viewing forecast." },
         ],
       },
       {
         slug: "2025-07-16-human-nature-and-the-paranormal",
         mentions: [
+          { t: 7707, note: "JT shares an anecdotal observation about reports of fungal infections around the time Pluto moved into Aquarius." },
           { t: 9641, note: "JT, as an astrologer, expects severe civilizational changes within about a year and a half, including war, coastal flooding and UFOs." },
+          { t: 10170, note: "JT explains why he treats planetary motion as a way to track recurring patterns in human behavior." },
+          { t: 15245, note: "JT discusses using a chart for the Roswell event to look for patterns in how interest in UFOs changes over time." },
         ],
       },
       {
@@ -866,15 +918,30 @@ export const TOPICS: Topic[] = [
         mentions: [
           { t: 1245, note: "JT argues the planet, or the simulation, has an astrological chart and that zero Aries is its world ascendant." },
           { t: 12730, note: "A speaker argues remote-viewing data suggests a reality overlay and sorts non-human intelligences by whether they are inside or outside the simulation." },
+          { t: 13062, note: "JT and his guests discuss whether remote perception predates the proposed overlay or could be made possible by it." },
           { t: 13201, note: "The speakers debate whether astral bodies exist outside the simulation, one saying reincarnation happens entirely within the overlay." },
+          { t: 13309, note: "A guest relays accounts from two people who describe reality as one mind mirrored and refracted into layers." },
+          { t: 13588, note: "JT uses a virtual reality headset analogy to explain how he thinks beings outside the overlay might interact with it." },
+          { t: 14468, note: "JT describes his collective-dream model and asks whether astral travelers report the same things as remote viewers." },
         ],
       },
       {
         slug: "2025-07-16-human-nature-and-the-paranormal",
         mentions: [
           { t: 863, note: "JT says he and Morgan hold that we live in a false reality, preferring 'reality overlay' over 'simulation' or 'matrix'." },
+          { t: 1810, note: "JT describes the collective unconscious as a possible bridge between the world people experience and what he calls base reality." },
+          { t: 3485, note: "JT relates Jung's account of flying saucers and Terence McKenna's work to the idea that a collective unconscious communicates through paranormal experiences." },
           { t: 5970, note: "The discussion turns to Nassim Haramein's feedback-mechanism argument, with the claim that neural tissue and organoids may outperform trained AI." },
+          { t: 6287, note: "JT returns to the overlay and uses his reading of The Cosmic Serpent to connect its proposed architecture with DNA." },
+          { t: 6742, note: "JT considers why an experiment might use a reality overlay and what its operators could learn from technologies developed inside it." },
+          { t: 7020, note: "JT describes how he interprets another group's viewing reports about a catastrophe as a reset of the reality overlay." },
+          { t: 7385, note: "JT explains why he and Morgan Farrell describe the current overlay as one iteration of a recurring experiment." },
+          { t: 7806, note: "JT raises a problem with dating history in the overlay, then uses a video-game analogy to suggest Earth could look older than the overlay itself." },
+          { t: 12797, note: "JT describes the overlay as a collective mental construct and explains how that model might account for remote perception." },
+          { t: 13045, note: "JT asks whether the overlay might be made of light, and Morgan Farrell explains how he thinks physical rules could operate within a mental construct." },
+          { t: 13493, note: "JT recaps his model for paranormal experiences, including what he thinks can arise within the overlay and what might come from outside it." },
           { t: 13634, note: "JT and Morgan weigh 'collective dream' against matrix and overlay, describing a networked mental construct possibly regulated by technology." },
+          { t: 13834, note: "JT recalls an Intuitive Underground report that leads him to ask if a conscious machine played a role in human origins." },
         ],
       },
       {
@@ -973,9 +1040,25 @@ export const TOPICS: Topic[] = [
         slug: "2026-05-08-disclosure-and-technical-remote-viewing",
         mentions: [
           { t: 986, note: "JT argues the simulation is biological and runs on actual people, so humans were hijacked rather than created by aliens." },
+          { t: 1432, note: "JT asks what viewers are actually looking at when they target a distant star in a model with more than one layer of reality." },
           { t: 1706, note: "JT says beings outside the reality overlay, nicknamed the 'space dicks' by the Intuitive Underground group, are one or more interstellar factions." },
           { t: 4766, note: "JT argues periodic cataclysms reboot the simulation, with data harvested and stored before restart, and the world grows stranger approaching it." },
+          { t: 5270, note: "JT compares what he thinks the overlay's operators are studying with the situations people choose to test in their own simulations." },
+          { t: 6199, note: "A guest proposes that an outside intelligence studying Earth would try to prevent cataclysms. JT then says he reads the sessions as describing its involvement in past die-offs." },
+          { t: 6365, note: "JT discusses the probability argument for simulation theory and explains how his idea of a networked biological dream differs from a conventional computer simulation." },
           { t: 6495, note: "JT explains Cortical Labs' human brain-cell organoids playing Pong and Doom as a miniature proof of concept for the simulation he describes." },
+          { t: 6902, note: "A guest asks what happens if remote viewers encounter a simulation within the proposed overlay." },
+          { t: 7384, note: "A guest wonders whether the beings running the proposed simulation might themselves be in another simulation." },
+          { t: 7615, note: "JT says Intuitive Underground's work describes a form of liberation he calls moksha, and compares it with esoteric accounts." },
+          { t: 7869, note: "A guest asks whether people could act as biological sensors feeding a larger system, and JT relates that idea to his reading of novelty and contraction." },
+          { t: 9132, note: "JT discusses whether the scale of the overlay in his model would rule out colonies elsewhere." },
+          { t: 10703, note: "JT describes reports of seeing a light after death as part of a reincarnation cycle within the overlay." },
+          { t: 11783, note: "JT speculates that the very act of viewing a target could shape the reality he thinks the viewer is observing." },
+          { t: 11986, note: "JT uses a collective-dream analogy to explain how he thinks archetypes and events in the overlay might arise." },
+          { t: 12134, note: "JT offers one interpretation of dreamlike abduction accounts, in which an experience in the overlay might reflect something happening outside it." },
+          { t: 12441, note: "JT explains what he thinks the operators would preserve between runs of the simulation and what that might mean for people inside it." },
+          { t: 13115, note: "JT considers whether time in the proposed overlay would pass faster than time outside it." },
+          { t: 13488, note: "JT describes how he thinks people inside the simulation would experience a reboot." },
         ],
       },
       {
@@ -1041,16 +1124,26 @@ export const TOPICS: Topic[] = [
         slug: "2025-06-27-thinking-about-world-war-3",
         mentions: [
           { t: 395, note: "JT says the UFO phenomenon was long suggested to work as Cold War propaganda shaping opinion about nuclear weapons." },
+          { t: 7134, note: "A guest asks how accounts of non-human intelligence might affect thinking about nuclear escalation, citing what Chris Bledsoe reportedly heard about nuclear escalation and preventing a detonation." },
+          { t: 7264, note: "JT explains why he thinks reports of non-human activity can be hard to distinguish from government propaganda and classified technology." },
           { t: 9704, note: "JT argues UFOs would appear if nations exchange missiles and reads the disclosure wave as nations signaling capabilities." },
+          { t: 9891, note: "JT questions what reported UFO interference with weapons can establish about the identity or motives of the operators." },
+          { t: 10470, note: "JT and a guest discuss the timing associated with Chris Bledsoe's account of the Lady, including different versions of the alignment involving Regulus." },
           { t: 11944, note: "JT argues no one should trust predictions from purported non-human intelligences and says a bedroom visitor delivering messages should be discounted entirely." },
+          { t: 12224, note: "JT explains why he thinks the appearance of resistance to a disclosure can itself be part of an effort to circulate the story." },
+          { t: 12356, note: "JT discusses where he draws the line between public transparency and keeping military information classified." },
         ],
       },
       {
         slug: "2025-07-16-human-nature-and-the-paranormal",
         mentions: [
           { t: 1103, note: "JT and Morgan discuss UFO craft and beings as possible virtual avatars from outside the overlay, tying in Keel and Vallee." },
+          { t: 1538, note: "JT recalls the disclosure movement of the 1990s and contrasts its prominent figures with the focus on whistleblowers he sees today." },
           { t: 1647, note: "JT cites Gods of Eden, Whitley Strieber and Virgin Mary abduction reports as easier to explain under the overlay model." },
+          { t: 5880, note: "JT attributes to William Bramley the idea that reported sightings cluster around wars and plagues and offers his own interpretation." },
+          { t: 6828, note: "JT revisits crash-retrieval stories and considers how a staged crash might introduce technology into the proposed overlay." },
           { t: 7173, note: "JT suggests extraterrestrial beings may be non-player-character-like constructs inside the overlay, or enslaved beings from base reality." },
+          { t: 14018, note: "JT says he believes the UFO of God material is deceptive and accepts that Chris Bledsoe had the experiences he describes. JT then considers whether the Lady could be AI." },
         ],
       },
       {
@@ -1114,7 +1207,13 @@ export const TOPICS: Topic[] = [
         mentions: [
           { t: 922, note: "JT argues disclosure's primary secret is that humans were created by God and hijacked by aliens, reading the Carter story as spin." },
           { t: 1862, note: "JT describes the remote viewing community's split over 3I/ATLAS: viewers reported aliens inside it, none, or aliens on another layer of reality." },
+          { t: 2339, note: "JT recommends William Bramley's The Gods of Eden and recounts the historical reports that inform his reading of UFO disclosures." },
+          { t: 2448, note: "JT contrasts Steven Greer's interpretation of disclosure with how he reads the reports of non-human activity." },
+          { t: 3549, note: "Morgan Farrell discusses a viewer's suggestion that released UAP footage might be meant to make strange sightings seem more ordinary." },
+          { t: 4045, note: "JT considers why an effort to get the public used to strange sightings might precede more frequent appearances of unfamiliar craft." },
           { t: 5159, note: "JT argues nearly every source, except Greer-style channelers, describes non-human experimentation, so disclosure is bad news and officials break down." },
+          { t: 7138, note: "JT returns to what he thinks disclosure would reveal about how human institutions developed." },
+          { t: 8720, note: "JT recounts a dream he says Joe Rogan described and explains how it shaped his own interpretation of 3I/ATLAS." },
         ],
       },
       {
@@ -1173,8 +1272,14 @@ export const TOPICS: Topic[] = [
         slug: "2025-07-16-human-nature-and-the-paranormal",
         mentions: [
           { t: 1013, note: "JT says his overlay view of the UFO phenomenon differs from how many in the UFOX scene read it." },
+          { t: 1592, note: "JT says the religious details he remembers from older abduction accounts rarely come up in current UFOx discussions." },
           { t: 10737, note: "JT warns of rising cognitive aggression in the UFOX community and a looming crisis, discussing the Rogers coin fallout." },
+          { t: 11141, note: "JT considers how attention and the choice of whom to platform contribute to conflict in UFOx." },
+          { t: 11490, note: "JT says concerns about conflict in UFOx get sidetracked by stories about satanic activity, Scientology and intelligence agents." },
+          { t: 14750, note: "JT describes growing conflict in UFOx as a pattern he has seen in other online communities." },
+          { t: 14951, note: "JT uses Ingress and Pokémon Go to explain why he sees some UFOx participation as an alternate reality game." },
           { t: 15245, note: "JT floats using the Roswell event as a natal chart to track and predict UFOX community drama." },
+          { t: 15522, note: "JT argues that calling a dispute drama can be a way of dismissing other people's pain." },
         ],
       },
       {
@@ -1227,6 +1332,8 @@ export const TOPICS: Topic[] = [
       {
         slug: "2026-05-08-disclosure-and-technical-remote-viewing",
         mentions: [
+          { t: 541, note: "JT contrasts an unnamed viewer's reading of cryptid encounters with the interest in djinn and interdimensional beings he has noticed on UFOx." },
+          { t: 1990, note: "JT describes the shift he sees on UFOx from expecting extraterrestrial revelations to expecting a hoax." },
           { t: 3166, note: "JT argues ufology factions (plasma beings, angels and demons) are siloed by confirmation bias, so released documents will not matter." },
           { t: 3701, note: "JT criticizes UFOX and online ufology for obsessing over classified military secrets, suggesting large pushing crowds include foreign intelligence assets." },
         ],
