@@ -19,6 +19,7 @@ with patch.object(sys, "path", [str(SHORTS), *sys.path]), patch.dict(
 ):
     render_short = importlib.import_module("render_short")
     week = importlib.import_module("week")
+    align_words = importlib.import_module("align_words")
 
 
 class ShortsTests(unittest.TestCase):
@@ -129,6 +130,20 @@ class ClipMomentTests(unittest.TestCase):
                     message = rf"{re.escape(str(note))}.*moment {number}.*{error}"
                     with self.assertRaisesRegex(ValueError, message):
                         week.moment({"episode": "example", "moment": number})
+
+
+class WordTimingTests(unittest.TestCase):
+    def test_vtt_rounds_to_milliseconds_before_splitting_time_fields(self):
+        cases = [
+            (-0.025, "00:00:00.000"),
+            (1.2346, "00:00:01.235"),
+            (59.9994, "00:00:59.999"),
+            (59.9996, "00:01:00.000"),
+            (3599.9996, "01:00:00.000"),
+        ]
+        for seconds, expected in cases:
+            with self.subTest(seconds=seconds):
+                self.assertEqual(align_words.fmt(seconds), expected)
 
 
 class PostingKitTests(unittest.TestCase):
