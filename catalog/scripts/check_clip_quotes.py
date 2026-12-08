@@ -25,6 +25,11 @@ FILLER = re.compile(
 )
 OMISSION = re.compile(r"…|\.{3,}")
 MAX_OMITTED_WORDS = 25
+DISCOURSE_FILLER = re.compile(
+    r"(?:^\s*|[,.;!?]\s+)(?P<filler>you\s+know|i\s+mean|like|right)(?=[,.!?](?:\s|$))"
+)
+RESTART = re.compile(r"\s*(?:,\s*|\.[ \t]*\n\s*)")
+MAX_REPEAT_WORDS = 3
 
 EXACT = "exact"
 CLEANED = "exact after clean-ups"
@@ -36,7 +41,51 @@ def words(text):
     return " ".join(WORD.findall(text.lower().replace("’", "'")))
 
 
-def match_quote(quote, transcript_words, cleaned_words):
+def cleaned_transcript(text):
+    text = FILLER.sub(" ", text).lower().replace("’", "'")
+    matches = list(WORD.finditer(text))
+    tokens = [match[0] for match in matches]
+    positions = {match.start(): index for index, match in enumerate(matches)}
+    skips = {}
+    for match in DISCOURSE_FILLER.finditer(text):
+        start = positions[match.start("filler")]
+        skips[start] = start + len(match["filler"].split())
+
+    for start in range(len(tokens)):
+        if start in skips:
+            continue
+        for size in range(MAX_REPEAT_WORDS, 0, -1):
+            middle = start + size
+            end = middle + size
+            if end > len(tokens) or tokens[start:middle] != tokens[middle:end]:
+                continue
+            separators = [
+                text[a.end():b.start()]
+                for a, b in zip(matches[start:end - 1], matches[start + 1:end])
+            ]
+            if RESTART.fullmatch(separators[size - 1]) and all(
+                gap.isspace() for index, gap in enumerate(separators) if index != size - 1
+            ):
+                skips[start] = middle
+                break
+    return tokens, skips
+
+
+def possible_starts(positions, skips, max_gap, size):
+    # A marked omission can skip spoken words. Fillers and repeats can be skipped as a unit.
+    candidates = set()
+    for _ in range(max_gap + 1):
+        for position in positions:
+            while position not in candidates:
+                candidates.add(position)
+                if position not in skips:
+                    break
+                position = skips[position]
+        positions = {position + 1 for position in candidates if position < size}
+    return candidates
+
+
+def match_quote(quote, transcript_words, tokens, skips):
     if FILLER.search(quote):
         return NOT_FOUND
 
@@ -44,10 +93,22 @@ def match_quote(quote, transcript_words, cleaned_words):
     if not verbatim:
         return NOT_FOUND
 
-    parts = [part for part in map(words, OMISSION.split(quote)) if part]
-    gap = rf" (?:[^ ]+ ){{0,{MAX_OMITTED_WORDS}}}"
-    passage = gap.join(map(re.escape, parts))
-    if not re.search(f" {passage} ", cleaned_words):
+    parts = [part.split() for part in map(words, OMISSION.split(quote)) if part]
+    first = parts[0][0]
+    positions = {index + 1 for index, word in enumerate(tokens) if word == first}
+    for part_number, part in enumerate(parts):
+        for word_number, word in enumerate(part):
+            if part_number == word_number == 0:
+                continue
+            gap = MAX_OMITTED_WORDS if word_number == 0 else 0
+            candidates = possible_starts(positions, skips, gap, len(tokens))
+            positions = {
+                position + 1 for position in candidates
+                if position < len(tokens) and tokens[position] == word
+            }
+            if not positions:
+                return NOT_FOUND
+    if not positions:
         return NOT_FOUND
     if f" {verbatim} " in transcript_words:
         return EXACT
@@ -78,6 +139,7 @@ def check_catalog(catalog, output):
     used_exceptions = set()
     reported = Counter()
     failed = False
+    allowed = 0
 
     for clip in sorted((catalog / "social/clips").glob("*.md")):
         note = clip.read_text(encoding="utf-8")
@@ -97,19 +159,21 @@ def check_catalog(catalog, output):
         except FileNotFoundError:
             text = ""
         transcript_words = f" {words(text)} "
-        cleaned_words = f" {words(FILLER.sub(' ', text))} "
+        tokens, skips = cleaned_transcript(text)
 
         for number, quote in cards:
             key = (clip.name, quote)
             status = (
-                match_quote(quote, transcript_words, cleaned_words)
+                match_quote(quote, transcript_words, tokens, skips)
                 if transcript_words.strip()
                 else MISSING
             )
             detail = f"{transcript.relative_to(catalog)}"
-            if status == NOT_FOUND and key in exceptions:
-                detail += f"; allowed: {exceptions[key]}"
+            if status != MISSING and key in exceptions:
+                label = "allowed" if status == NOT_FOUND else "listed exception"
+                detail += f"; {label}: {exceptions[key]}"
                 used_exceptions.add(key)
+                allowed += status == NOT_FOUND
             elif status in (NOT_FOUND, MISSING):
                 failed = True
             reported[status] += 1
@@ -122,7 +186,7 @@ def check_catalog(catalog, output):
 
     counts = ", ".join(f"{reported[status]} {status}" for status in (EXACT, CLEANED, NOT_FOUND, MISSING))
     total = reported.total()
-    print(f"{total} quote cards: {counts}; {len(used_exceptions)} allowed", file=output)
+    print(f"{total} quote cards: {counts}; {allowed} allowed ({len(used_exceptions)} listed)", file=output)
     return int(failed or not total)
 
 

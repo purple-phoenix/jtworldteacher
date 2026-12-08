@@ -44,7 +44,7 @@
 - **Speaker:** JT
 - **Why it works:** A video-game analogy flips the young-earth debate on its head, and JT owns the "simulation theory is creationism for nerds" jab instead of dodging it.
 - **Caption:** Any God who could create a planet could create an old one. Nobody builds a video game set in a Hong Kong that sprang into existence yesterday. JT on why simulation theory gets called "creationism for nerds," and why that's partly fair.
-- **Quote card:** "Any God that could create a planet… and fill it with life could create an old planet and fill it with life."
+- **Quote card:** "Any God that could create a planet and fill it with life could create an old planet and fill it with life."
 - **Hashtags:** #SimulationTheory #Creationism #RealityOverlay #Philosophy
 
 > The people who defended young earth creationism were just, I mean, no offense to them, I'm sure they're perfectly wonderful people, they weren't the most intelligent people. They were intellectually sloppy, and none of them ever seized on the obvious fact that any God that could create a planet and fill it with life could create an old planet and fill it with life. When we create a video game and we set it in Hong Kong, we don't set it in a Hong Kong that sprang into existence yesterday. We set it in a Hong Kong that exists in a video game world that is ostensibly in a universe that's 14 billion years old. It's the same thing. And when you get into simulation theory and the reality overlay, they often call it creationism for nerds, right? That's the accusation that's often made. It's just creationism adapted to technophiles. And there's a truth to that, because the basic principles apply.

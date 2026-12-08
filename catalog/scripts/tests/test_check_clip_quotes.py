@@ -80,6 +80,54 @@ class ClipQuoteTests(unittest.TestCase):
         self.assertEqual(code, 0, report)
         self.assertIn("clip.md:2: exact after clean-ups (", report)
 
+    def test_each_filler_and_punctuated_restart_can_be_omitted(self):
+        self.note("We can go home now.")
+        for text in (
+            "We can, um, go home now.",
+            "We can, uh, go home now.",
+            "We can, you know, go home now.",
+            "We can, I mean, go home now.",
+            "We can, like, go home now.",
+            "We can go. Right. Home now.",
+            "We can go, right? Home now.",
+            "We can go, go home now.",
+            "We can go home, go home now.",
+            "We can go home, can go home now.",
+            "We can go.\nGo home now.",
+        ):
+            with self.subTest(text=text):
+                self.transcript(text)
+                code, report = self.check()
+                self.assertEqual(code, 0, report)
+                self.assertIn("clip.md:2: exact after clean-ups (", report)
+
+    def test_card_can_keep_one_filler_and_omit_another(self):
+        self.note("You know, we can go home now.")
+        self.transcript("You know, we can, like, go home now.")
+        code, report = self.check()
+        self.assertEqual(code, 0, report)
+        self.assertIn("clip.md:2: exact after clean-ups (", report)
+
+    def test_cleanups_still_reject_changes_to_spoken_words(self):
+        for transcript, quote in (
+            ("We, you know, go straight home.", "We go home."),
+            ("We, I mean, go straight home.", "We go directly home."),
+            ("We, like, go straight home.", "We go home straight."),
+            ("We, you know, go home.", "We know go home."),
+            ("We go home.", "We go straight home."),
+            ("We like walking home.", "We walking home."),
+            ("We turn right at the corner.", "We turn at the corner."),
+            ("If you know the way, go home.", "If the way, go home."),
+            ("You thought I mean every word.", "You thought every word."),
+            ("We knew she had had lunch.", "We knew she had lunch."),
+        ):
+            with self.subTest(transcript=transcript, quote=quote):
+                self.transcript(transcript)
+                self.note(quote)
+                code, report = self.check()
+                self.assertEqual(code, 1, report)
+                self.assertIn("clip.md:2: not found (", report)
+
     def test_words_connected_to_fillers_cannot_be_dropped(self):
         self.note("We read the example footnote.")
         for joiner in ("-", "’", "‑"):
@@ -186,6 +234,15 @@ class ClipQuoteTests(unittest.TestCase):
         self.exceptions({"clip": "clip.md", "quote": "We go home.", "reason": "  "})
         with self.assertRaisesRegex(ValueError, "missing reason for clip.md"):
             self.check()
+
+    def test_existing_exception_can_now_match_after_cleanups(self):
+        self.note("We go home.")
+        self.transcript("We go, go home.")
+        self.exceptions({"clip": "clip.md", "quote": "We go home.", "reason": "Drops the repeated verb."})
+        code, report = self.check()
+        self.assertEqual(code, 0, report)
+        self.assertIn("exact after clean-ups (spaces/transcripts/clip.txt; listed exception: Drops the repeated verb.)", report)
+        self.assertIn("0 allowed (1 listed)", report)
 
     def test_duplicate_exception_fails_instead_of_overwriting_its_reason(self):
         self.note("We go home.")

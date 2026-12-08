@@ -11,7 +11,7 @@
 - **Speaker:** JT
 - **Why it works:** Takes a familiar simulation-theory idea and lands on a twist punchline: the rarest thing you can be right now is decent.
 - **Caption:** If we're in a simulation, the idea goes, the most interesting outcome is the one that gets conserved. JT's take on how to stand out: most people right now are kind of being scumbags, so just don't be one.
-- **Quote card:** "Most people in the world right now are kind of being scumbags… What you could truly do to be different from other people is, is not be."
+- **Quote card:** "Most people in the world right now are kind of being scumbags… What you could truly do to be different from other people is not be."
 - **Hashtags:** #SimulationTheory #Gnosticism #Archons #Philosophy
 
 > Elon Musk actually talks about this, because he's a proponent of simulation theory. And he says, look, the most interesting outcome is the one that's conserved. Because when you run a simulation, you're looking for the most interesting or unusual outcome. So if we're in a simulation, what he would say is, you have to be as interesting, as unusual, as different from other people as possible in order to make sure that you're conserved in the simulation. Now, everyone else… not everyone here, everyone here is great, but let's face it, most people in the world right now are kind of being scumbags. So what you could truly do to be different from other people is… not be. It might not seem very glamorous to try to focus on overcoming those patterns and habits of behavior, but it really is something that almost no one does, and it differentiates you from pretty much everyone.

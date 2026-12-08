@@ -22,7 +22,7 @@
 - **Speaker:** JT
 - **Why it works:** A self-aware joke about live audio: why a co-host matters, ending on JT's catchphrase.
 - **Caption:** Why does a Space need a co-host? Because the app will drop you right at the climax of your rant, and then there's no one left to keep it going.
-- **Quote card:** "It's going to drop me… at like a very climactic moment when I'm in the middle of some rant."
+- **Quote card:** "It's going to drop me… when I'm in the middle of some rant."
 - **Hashtags:** #XSpaces #BehindTheScenes #LiveAudio #Podcasting
 
 > The reason this is important is that it's going to drop me at like a very climactic moment when I'm in the middle of some rant, and then all of a sudden I'm going to get dropped and Morgan isn't the co-host then, and there's going to be no one to keep the space going. … We're booming hard right now, as I like to say.

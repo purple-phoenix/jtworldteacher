@@ -22,7 +22,7 @@
 - **Speaker:** JT
 - **Why it works:** A fun, specific, quotable image, and he hedges it himself ("I'm not saying it will happen, but don't be surprised").
 - **Caption:** White moose, tree kangaroos that were thought to be extinct, and now what? JT says the paranormal peak of Saturn-Neptune at 0° Aries would be someone standing next to a Bigfoot on the news. He's not saying it will happen, but don't be surprised.
-- **Quote card:** "What would be like the, the paranormal epitome of this transit? It would be someone standing next to either a living or dead Bigfoot on the news."
+- **Quote card:** "The paranormal epitome of this transit… would be someone standing next to either a living or dead Bigfoot on the news."
 - **Hashtags:** #Bigfoot #Cryptids #SaturnNeptune #Astrology #Paranormal
 
 > And this is the crystallization of Saturn and Neptune. These cryptids, or pseudo-cryptids, crystallizing out of our imaginations into reality. That doesn't mean they haven't always physically been there, but they weren't physically there in our awareness, right? They weren't in videos. People weren't holding them in front of the camera. So what would be super, super Saturn conjunct Neptune at the Aries point would be if someone caught a Bigfoot. I'm not saying it will happen … If you wanted to say what would be the paranormal epitome of this transit, it would be someone standing next to either a living or dead Bigfoot on the news. … So I'm not saying it will happen, but don't be surprised.
@@ -44,7 +44,7 @@
 - **Speaker:** JT
 - **Why it works:** A clear Against-the-Archons thesis in one line, then a funny, concrete punchline ("we gave you a boat").
 - **Caption:** JT's warning about entreating the archons: if you make a deal with your captor, you're not a captive anymore. You're a willing participant. And when you try to leave, they'll remind you they gave you the boat.
-- **Quote card:** "If you're making a deal with your captor, you're not a captive anymore. Right. You're a willing participant."
+- **Quote card:** "If you're making a deal with your captor, you're not a captive anymore. You're a willing participant."
 - **Hashtags:** #Archons #Gnosticism #ChaosMagic #Spirituality
 
 > I'm just saying, be careful. Try not to entreat the archons, to make deals with them, because if you're making a deal with your captor, you're not a captive anymore. You're a willing participant. You're saying, look, this place sucks and I'm not here voluntarily, but I would be here voluntarily if I had a boat. And if I had a hot wife, give me three million. … Setting goals is one thing, but there's a line someplace between goal setting and being willing to accept favors from non-human intelligence. And I just don't think you want to get involved in that. You can't stand blamelessly. If you're trying to get out of here and you're sitting in front of them and they say, well, dude, we gave you a boat. You wanted a boat. We gave you a boat. You want to be here.

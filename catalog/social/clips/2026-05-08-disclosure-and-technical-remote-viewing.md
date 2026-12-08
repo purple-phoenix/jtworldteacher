@@ -11,7 +11,7 @@
 - **Speaker:** JT
 - **Why it works:** Funny, concrete image that flips straight into the dark punchline: aliens aren't the scary part of disclosure, being test subjects is.
 - **Caption:** Nobody would panic if a Martian landed, drank a coffee and flew home. JT says the thing that actually scares people is being the subjects of an experiment they can't stop.
-- **Quote card:** "If a Martian landed, got out of the thing… walked around, drank a, a, a frap or a cup of coffee and then went back to Mars. The whole world would breathe a sigh of relief."
+- **Quote card:** "If a Martian landed… drank a frap or a cup of coffee and then went back to Mars, the whole world would breathe a sigh of relief."
 - **Hashtags:** #Disclosure #UFOs #SimulationTheory #NonHumanIntelligence #Podcast
 
 > No one gives a shit if Martians are visiting the earth at this point. We've been all psyoped out. If a Martian landed, got out of the thing, walked around, drank a frap or a cup of coffee and then went back to Mars, the whole world would breathe a sigh of relief. "Oh shit, that wasn't that bad. What were they making a big deal out of it for?" … What freaks people out is that we are in a powerless situation where we are the subjects of an experiment, a very highly unethical criminal experiment, but nothing we can do about it.
