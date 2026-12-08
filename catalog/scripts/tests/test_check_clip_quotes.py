@@ -48,12 +48,18 @@ class ClipQuoteTests(unittest.TestCase):
         self.assertIn("catalog/social/clips/clip.md:2: exact (", report)
 
     def test_source_named_in_note_overrides_the_filename(self):
-        self.note("Welcome to the show.", source="recording")
         self.transcript("Welcome to the show.", name="recording")
         self.transcript("A different conversation.")
-        code, report = self.check()
-        self.assertEqual(code, 0, report)
-        self.assertIn("clip.md:3: exact (spaces/transcripts/recording.txt)", report)
+        for extension in ("vtt", "txt"):
+            with self.subTest(extension=extension):
+                self.write(
+                    "social/clips/clip.md",
+                    f"# Example\n- **Timestamps:** from `catalog/spaces/transcripts/recording.{extension}`"
+                    '\n- **Quote card:** "Welcome to the show."\n',
+                )
+                code, report = self.check()
+                self.assertEqual(code, 0, report)
+                self.assertIn("clip.md:3: exact (spaces/transcripts/recording.txt)", report)
 
     def test_ignores_index_headings_and_checks_every_card_line(self):
         self.note("First card.")
@@ -84,8 +90,15 @@ class ClipQuoteTests(unittest.TestCase):
                 self.assertIn("clip.md:2: not found (", report)
 
     def test_quote_with_spoken_filler_fails(self):
-        self.note("Um, we leave.")
-        self.transcript("Um, we leave.")
+        self.note("Uh, huh, we leave.")
+        self.transcript("Uh-huh, we leave.")
+        code, report = self.check()
+        self.assertEqual(code, 1, report)
+        self.assertIn("clip.md:2: not found (", report)
+
+    def test_quote_punctuation_cannot_restore_removed_transcript_filler(self):
+        self.note("Uh-huh, that's right.")
+        self.transcript("Uh, huh, that's right.")
         code, report = self.check()
         self.assertEqual(code, 1, report)
         self.assertIn("clip.md:2: not found (", report)
@@ -128,6 +141,25 @@ class ClipQuoteTests(unittest.TestCase):
         self.assertEqual(code, 1, report)
         self.assertIn("clip.md:3: no matching transcript (spaces/transcripts/missing.txt)", report)
 
+    def test_empty_transcript_counts_as_missing(self):
+        self.note("We go home.")
+        self.transcript("")
+        code, report = self.check()
+        self.assertEqual(code, 1, report)
+        self.assertIn("clip.md:2: no matching transcript (spaces/transcripts/clip.txt)", report)
+
+    def test_no_cards_fails_the_check(self):
+        code, report = self.check()
+        self.assertEqual(code, 1, report)
+        self.assertIn("0 quote cards:", report)
+
+    def test_curly_wrappers_are_removed_from_the_report(self):
+        self.write("social/clips/clip.md", "# Example\n- **Quote card:** “We go home.”\n")
+        self.transcript("We go home.")
+        code, report = self.check()
+        self.assertEqual(code, 0, report)
+        self.assertIn("exact (spaces/transcripts/clip.txt) We go home.\n", report)
+
     def test_exception_reports_reason_and_applies_to_one_note_and_quote(self):
         self.note("We go home.")
         self.transcript("We go to the park.")
@@ -147,3 +179,18 @@ class ClipQuoteTests(unittest.TestCase):
         self.assertEqual(code, 1, report)
         self.assertIn("clip.md:2: not found (spaces/transcripts/clip.txt)", report)
         self.assertIn("Unused exception in clip.md: We go home.", report)
+
+    def test_exception_requires_a_nonempty_reason(self):
+        self.note("We go home.")
+        self.transcript("We go to the park.")
+        self.exceptions({"clip": "clip.md", "quote": "We go home.", "reason": "  "})
+        with self.assertRaisesRegex(ValueError, "missing reason for clip.md"):
+            self.check()
+
+    def test_duplicate_exception_fails_instead_of_overwriting_its_reason(self):
+        self.note("We go home.")
+        self.transcript("We go to the park.")
+        entry = {"clip": "clip.md", "quote": "We go home.", "reason": "Check the recording."}
+        self.exceptions(entry, {**entry, "reason": "Check the speaker."})
+        with self.assertRaisesRegex(ValueError, "duplicate exception .* for clip.md"):
+            self.check()

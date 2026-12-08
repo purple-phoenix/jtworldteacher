@@ -43,15 +43,15 @@ def match_quote(quote, transcript_words, cleaned_words):
     verbatim = words(quote)
     if not verbatim:
         return NOT_FOUND
-    if f" {verbatim} " in transcript_words:
-        return EXACT
 
     parts = [part for part in map(words, OMISSION.split(quote)) if part]
     gap = rf" (?:[^ ]+ ){{0,{MAX_OMITTED_WORDS}}}"
     passage = gap.join(map(re.escape, parts))
-    if re.search(f" {passage} ", cleaned_words):
-        return CLEANED
-    return NOT_FOUND
+    if not re.search(f" {passage} ", cleaned_words):
+        return NOT_FOUND
+    if f" {verbatim} " in transcript_words:
+        return EXACT
+    return CLEANED
 
 
 def unquote(text):

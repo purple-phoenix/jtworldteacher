@@ -10,6 +10,16 @@
     "reason": "The transcript says \"I think\" where the card says \"they think\". The change in viewpoint needs an audio check."
   },
   {
+    "clip": "2025-07-16-human-nature-and-the-paranormal.md",
+    "quote": "It's pretty much what a bunch of dudes from 4chan would put together if they created their own universe.",
+    "reason": "The transcript says \"will put together\" in a conditional ending \"if they created their own universe\". Confirm the verb by ear."
+  },
+  {
+    "clip": "2025-07-16-human-nature-and-the-paranormal.md",
+    "quote": "Human beings don't remember things. We remember the last time we remembered things.",
+    "reason": "The transcript reads \"the last time we remember things\"; the same example shortly afterward uses \"the last time you remembered it\". Confirm the tense by ear."
+  },
+  {
     "clip": "2025-09-18-this-simulation-is-fake-as-fuck.md",
     "quote": "Um, and some individuals sort of translate that access to information and competence in accessing information to like, um, like a level of a spiritual insight or something like that's not there.",
     "reason": "Verbatim in the transcript, including two instances of \"um\" that the episode quote rule rejects in cards."
@@ -98,6 +108,11 @@
     "clip": "2026-04-01-the-return-of-the-king.md",
     "quote": "This man is not in control. He is acting out a role. He has reverted into NPC mode.",
     "reason": "Compresses an interrupted thought and a separate sentence after an intervening explanation. A single quotation would change the passage."
+  },
+  {
+    "clip": "2026-04-01-the-return-of-the-king.md",
+    "quote": "Getting back at people, believe it or not, is one of the things that traps people here.",
+    "reason": "The transcript says \"getting back at all the people\" just after \"harm other people\". Confirm the disputed phrase by ear."
   },
   {
     "clip": "2026-04-01-the-return-of-the-king.md",
