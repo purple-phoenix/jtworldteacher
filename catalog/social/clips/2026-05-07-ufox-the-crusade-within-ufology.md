@@ -44,7 +44,7 @@
 - **Speaker:** JT
 - **Why it works:** Takes apart a buzzword everyone in UFO spaces uses with a memorable, slightly cheeky comparison.
 - **Caption:** Everyone says the phenomenon is "interdimensional." JT says that's 1970s Dungeons & Dragons cosmology, and the word is just a filler for a place we can't perceive.
-- **Quote card:** "Interdimensional is just a filler word for someplace, something we can't perceive."
+- **Quote card:** "You say interdimensional, but it really is just a filler word for someplace, something we can't perceive."
 - **Hashtags:** #Interdimensional #Ufology #NHI #DungeonsAndDragons #UAP
 
 > It's 1970s D&D, right? It's an internalization of, like, 1970s Dungeons & Dragons cosmology to explain the universe, right? Like, dimensions are height, width, depth, time, and whatever the other hypothetical three to six dimensions are, right? That's what a dimension is. You're not really interdimensional. You could have something that has an added dimension, right? Like, above height, width, depth, and time. I think they're using the term "dimension" with the connotation of planes of reality, parallel realities that exist someplace else that aren't adjacent to us. The problem with that, obviously, is the universe. The meaning of the word universe is everything that exists. So you can't really say "outside the universe," because that's really bad semantics. So you have to pick a word, and so you say "interdimensional," but it really is just a filler word for someplace, something we can't perceive, right?
@@ -55,7 +55,7 @@
 - **Speaker:** JT
 - **Why it works:** Names a real cultural shift (young converts going Orthodox and traditional Catholic) and lands on the episode's title line.
 - **Caption:** Young people converting to Christianity aren't joining evangelical churches anymore. JT says they're going Orthodox and traditional Catholic, something nobody in 1990s New England would have predicted, and now that wave is reaching the paranormal.
-- **Quote card:** "It really should be the crusade coming into ufology. The crusade has shown up."
+- **Quote card:** "It really should be the crusade coming into ufology, right? Like, the crusade has shown up."
 - **Hashtags:** #OrthodoxChristianity #Catholic #Ufology #Paranormal #Christianity
 
 > As we've seen, right, there's this huge resurgence. As you guys probably have seen, young people who convert to Christianity aren't getting involved in evangelicalism anymore. They're converting to Orthodoxy and fundamental Catholicism. It is a trip, man. It is a trip. Because if you told someone in the 1990s, particularly someone from New England, that was something that would ever happen, not in a million years would I have ever predicted that was possible. And I don't think anyone I knew would have. The stigma and the outflow from the Catholic Church in the U.S. related to the priest scandals, like, that was huge. It was overwhelming. … It's not the case anymore. Those are huge, growing communities. And now they're approaching the paranormal. So we're in this situation where, in a sense, and that's the name of the space, right, the crusade within ufology. It really should be the crusade coming into ufology, right? Like, the crusade has shown up.

@@ -1,0 +1,149 @@
+"""Exercise the clip quote checker against a small, isolated catalog."""
+
+import io
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from check_clip_quotes import check_catalog
+
+
+class ClipQuoteTests(unittest.TestCase):
+    def setUp(self):
+        scratch = TemporaryDirectory()
+        self.addCleanup(scratch.cleanup)
+        self.catalog = Path(scratch.name) / "catalog"
+        for folder in ("scripts", "social/clips", "spaces/transcripts"):
+            (self.catalog / folder).mkdir(parents=True)
+        self.exceptions()
+
+    def note(self, quote, source=None, name="clip"):
+        header = "# Example\n"
+        if source:
+            header += f"- **Timestamps:** from `catalog/spaces/transcripts/{source}.vtt`\n"
+        self.write(f"social/clips/{name}.md", f'{header}- **Quote card:** "{quote}"\n')
+
+    def transcript(self, text, name="clip"):
+        self.write(f"spaces/transcripts/{name}.txt", text)
+
+    def write(self, relative, text):
+        (self.catalog / relative).write_text(text, encoding="utf-8")
+
+    def exceptions(self, *entries):
+        self.write("scripts/clip_quote_exceptions.json", json.dumps(entries))
+
+    def check(self):
+        output = io.StringIO()
+        return check_catalog(self.catalog, output), output.getvalue()
+
+    def test_exact_matches_across_lines_ignoring_case_and_punctuation(self):
+        self.note("CAFÉ’s now open!")
+        self.transcript("The café's now\nopen, so let's go.")
+        code, report = self.check()
+        self.assertEqual(code, 0, report)
+        self.assertIn("catalog/social/clips/clip.md:2: exact (", report)
+
+    def test_source_named_in_note_overrides_the_filename(self):
+        self.note("Welcome to the show.", source="recording")
+        self.transcript("Welcome to the show.", name="recording")
+        self.transcript("A different conversation.")
+        code, report = self.check()
+        self.assertEqual(code, 0, report)
+        self.assertIn("clip.md:3: exact (spaces/transcripts/recording.txt)", report)
+
+    def test_ignores_index_headings_and_checks_every_card_line(self):
+        self.note("First card.")
+        with (self.catalog / "social/clips/clip.md").open("a", encoding="utf-8") as note:
+            note.write('> Supporting evidence.\n- **Quote card:** "Second card."\n')
+        self.transcript("First card. Second card.")
+        self.write("social/clips/INDEX.md", "| Episode | Quote card |\n")
+        code, report = self.check()
+        self.assertEqual(code, 0, report)
+        self.assertIn("clip.md:2: exact (", report)
+        self.assertIn("clip.md:4: exact (", report)
+        self.assertIn("2 quote cards: 2 exact", report)
+
+    def test_standalone_fillers_can_be_dropped_from_the_transcript(self):
+        self.note("Today we leave.")
+        self.transcript("Um, today, uh, we, er, ah, hmm, leave.")
+        code, report = self.check()
+        self.assertEqual(code, 0, report)
+        self.assertIn("clip.md:2: exact after clean-ups (", report)
+
+    def test_words_connected_to_fillers_cannot_be_dropped(self):
+        self.note("We read the example footnote.")
+        for joiner in ("-", "’", "‑"):
+            with self.subTest(joiner=joiner):
+                self.transcript(f"We read the example{joiner}um footnote.")
+                code, report = self.check()
+                self.assertEqual(code, 1, report)
+                self.assertIn("clip.md:2: not found (", report)
+
+    def test_quote_with_spoken_filler_fails(self):
+        self.note("Um, we leave.")
+        self.transcript("Um, we leave.")
+        code, report = self.check()
+        self.assertEqual(code, 1, report)
+        self.assertIn("clip.md:2: not found (", report)
+
+    def test_both_ellipsis_styles_bridge_25_words(self):
+        for omission in ("…", "..."):
+            with self.subTest(omission=omission):
+                self.note(f"Start here{omission}finish there.")
+                self.transcript("Start here " + "word " * 25 + "finish there.")
+                code, report = self.check()
+                self.assertEqual(code, 0, report)
+                self.assertIn("clip.md:2: exact after clean-ups (", report)
+
+    def test_omission_cannot_bridge_26_words(self):
+        self.note("Start here…finish there.")
+        self.transcript("Start here " + "word " * 26 + "finish there.")
+        code, report = self.check()
+        self.assertEqual(code, 1, report)
+        self.assertIn("clip.md:2: not found (", report)
+
+    def test_omission_requires_a_marker(self):
+        self.note("We go home.")
+        self.transcript("We go directly home.")
+        code, report = self.check()
+        self.assertEqual(code, 1, report)
+        self.assertIn("clip.md:2: not found (", report)
+
+    def test_matching_requires_whole_words(self):
+        self.note("We camp.")
+        self.transcript("We campaign.")
+        code, report = self.check()
+        self.assertEqual(code, 1, report)
+        self.assertIn("clip.md:2: not found (", report)
+
+    def test_missing_source_fails_even_with_an_exception_and_same_slug_file(self):
+        self.note("We go home.", source="missing")
+        self.transcript("We go home.")
+        self.exceptions({"clip": "clip.md", "quote": "We go home.", "reason": "Review needed."})
+        code, report = self.check()
+        self.assertEqual(code, 1, report)
+        self.assertIn("clip.md:3: no matching transcript (spaces/transcripts/missing.txt)", report)
+
+    def test_exception_reports_reason_and_applies_to_one_note_and_quote(self):
+        self.note("We go home.")
+        self.transcript("We go to the park.")
+        self.exceptions({"clip": "clip.md", "quote": "We go home.", "reason": "Possible transcription error."})
+        code, report = self.check()
+        self.assertEqual(code, 0, report)
+        self.assertIn("not found (spaces/transcripts/clip.txt; allowed: Possible transcription error.)", report)
+
+        self.note("We go home.", name="other")
+        self.transcript("We go to the park.", name="other")
+        code, report = self.check()
+        self.assertEqual(code, 1, report)
+        self.assertIn("other.md:2: not found (spaces/transcripts/other.txt)", report)
+
+        self.note("We go back.")
+        code, report = self.check()
+        self.assertEqual(code, 1, report)
+        self.assertIn("clip.md:2: not found (spaces/transcripts/clip.txt)", report)
+        self.assertIn("Unused exception in clip.md: We go home.", report)

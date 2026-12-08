@@ -22,7 +22,7 @@
 - **Speaker:** JT
 - **Why it works:** Opens with a big metaphysical claim (what holds the soul in this world), gets a laugh ("I just want to eat"), then lands it in everyday life: needing the last word.
 - **Caption:** What keeps a soul coming back to a world it doesn't even like? JT's answer: lust, appetite, and above all the urge to get back at people. You can watch the same trap play out in a single lifetime.
-- **Quote card:** "Getting back at people, believe it or not, is one of the things that traps people here."
+- **Quote card:** "Getting back at all the people, believe it or not, is one of the things that traps people here."
 - **Hashtags:** #Reincarnation #Karma #Moksha #Gnosticism #Spirituality
 
 > When your soul, your spirit is trying to leave this world, there are desires and obligations that hold you here, right? Like some people, they want to come back 'cause they're all sexed up… or some people, I mean, maybe myself, man, I hope to God that I don't leave this life and then come back specifically 'cause I just want to eat. That would be horrible and humiliating… Or people want to harm other people, right? And getting back at people, believe it or not, is one of the things that traps people here. The desire to return to a world that is fundamentally unpleasant to them in order to have the satisfaction of harming somebody because they wronged you… You don't have to look at it in this grand, like, reincarnation, life to life. How many times in life is a person ready to move on to something else, but then they turn around and they get themselves trapped because they have to get the last word, or they have to just hurt the person a little bit more.

@@ -44,7 +44,7 @@
 - **Speaker:** JT
 - **Why it works:** Ties astrology and AI together with a relatable hook: the context window as a metaphor for needing sleep.
 - **Caption:** Astrology is a mirror for patterns we can't see in ourselves. JT says AI is the same kind of mirror: it fills its context window and has to restart, and we hit our limit and have to sleep.
-- **Quote card:** "AI has a context window… human beings have a certain context window. Beyond that, you have to sleep."
+- **Quote card:** "AI has a context window… and human beings have like a certain context window. And beyond that, they get exhausted and you have to sleep and you reboot your consciousness."
 - **Hashtags:** #AI #Astrology #Consciousness #SimulationTheory #Philosophy
 
 > That's what astrology does. Astrology gives us a mirror. It gives us an analog simulation model that lets us see aspects of human nature that we're not capable of directly perceiving. Cycles and patterns in human behavior that we don't recognize unless we have this mirror to look in. And so technology is doing the same thing. And AI, I think that's the purpose of AI right at this time. We're going to continue to generate technologies that show us an external version of things about our own nature that we're not capable of directly perceiving, so that we can see it in the AI and say, wait, that's weird. Like it's weird that AI has a context window, and once you fill it up you've got to, quote, kill the AI and generate another one. And human beings have a certain context window, and beyond that they get exhausted and you have to sleep and you reboot your consciousness. It's metaphorical, but it's a metaphor to help us understand our nature.

@@ -11,7 +11,7 @@
 - **Speaker:** JT
 - **Why it works:** Counterintuitive hook ("even zero-point energy wouldn't fix this") with a concrete list of what oil really does, and it closes on a historical punchline: Pearl Harbor.
 - **Caption:** Even if someone released unlimited free energy tomorrow, you can't eat it and you can't make medicine out of it. JT on why an oil shock is a different kind of crisis, and what happened the last time the U.S. cut a country's oil off.
-- **Quote card:** "Even if they released unlimited free energy tomorrow, if the oil doesn't flow, the world is in crisis."
+- **Quote card:** "Even if they released unlimited free energy tomorrow, if the oil doesn't flow, the world is in a serious, serious life-threatening crisis for many people."
 - **Hashtags:** #OilShock #StraitOfHormuz #LongEmergency #PeakOil #Geopolitics
 
 > But when you go after the oil, like when you shut off the oil, there is no way, there is nothing that can mitigate that crisis. Even if they came out with free energy tomorrow and said, this is zero point energy, plug this in. Okay. You can't eat it. You can't make medicine out of it. … So even if they released unlimited free energy tomorrow, if the oil doesn't flow, the world is in a serious, serious life-threatening crisis for many people. … If you were in one of these countries and, you know, suddenly you don't have any fuel, what are you going to do? You can either roll over or you can say, this is the time we got to do it. The U.S. did this to Japan, right? Like prior to Pearl Harbor, we shut off their oil to the Japanese. And the Japanese made the decision at that point that they had to attack us.
@@ -44,7 +44,7 @@
 - **Speaker:** JT
 - **Why it works:** An unexpected, practical self-help turn in a doom episode. It has a clear setup, step-by-step instructions, and a payoff (stronger immune markers eight weeks later).
 - **Caption:** Twenty minutes a day, five days, writing about the thing you're most ashamed of. JT describes the research linking secrets and shame to the immune system, and what changed for the people who wrote it out.
-- **Quote card:** "There's a connection between our shame, the secrets we hold, and our immune system."
+- **Quote card:** "There's a psychoneuroimmunological connection between our shame, right? And like secrets that we hold and our immune system."
 - **Hashtags:** #MindBodyConnection #Psychoneuroimmunology #Journaling #ImmuneHealth #Wellness
 
 > There's a psychoneuroimmunological connection between our shame, right? And like secrets that we hold and our immune system. This is true. … They would have people come in and journal for five days on the thing in their life they were most ashamed about, that they would never tell anyone about. We all have something we've done. We're super, super ashamed about it. We're never going to tell anyone about it. Spend 20 minutes each day for five days writing about it. Don't worry about grammar. Don't worry about structure. Just write stream of consciousness. … And over the course of those five days it would go from this giant scrawled, crazy letter to a very well-written, almost essay. … But they found that people's immune systems, at least eight weeks later, were significantly stronger, by measuring T cells and other immune factors.

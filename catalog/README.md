@@ -92,3 +92,5 @@ Source: manual screenshots from X (X blocks scraping), and `yt-dlp` for Space au
 ## Adding new material
 
 See [WORKFLOW.md](WORKFLOW.md) for the full workflow (tweets, Spaces, transcription).
+
+Run `python3.13 catalog/scripts/check_clip_quotes.py` from the repository root to compare social clip quote cards with their episode transcripts. The report gives each card's file, line and match status. It follows the episode quote check's rules for standalone filler sounds and marked omissions of up to 25 words. Missing transcripts and unlisted mismatches fail the check. [Reviewed exceptions](scripts/clip_quote_exceptions.json) print their reasons and still need editorial review before reuse.

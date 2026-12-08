@@ -33,7 +33,7 @@
 - **Speaker:** JT
 - **Why it works:** Contrarian twist on "awakening" talk, with a quotable punchline ("a real bummer, man") and a tidy close that ties back to Revelation.
 - **Caption:** Everyone's waiting for the great awakening. JT's warning: an expansion of consciousness doesn't have to be a hippie utopia. We could just become more aware of a bad situation.
-- **Quote card:** "You can have an expansion of consciousness but not have it be a hippie utopia."
+- **Quote card:** "We can have an expansion of consciousness, but not have it be a hippie utopia."
 - **Hashtags:** #Awakening #Consciousness #Eschatology #Spirituality
 
 > I'm not a member of either of the two dominant Protestant theologies that govern this country, and the world by proxy. So I find it difficult to look at the things that are happening and to see it as a positive sign. I don't necessarily know if our association of awakening with positive… that's highly questionable. So you can have an awakening, we can have an expansion of consciousness, but not have it be a hippie utopia. As a matter of fact, it could even make things sort of worse. We could be more conscious of a bad situation… of human nature and the flaws of human nature. The expansion of consciousness indicated by the presence of these interstellar objects could be a bummer, man. It could be a real bummer, and that's why we're not directly perceiving it, because we're expecting something utopian. We've been conditioned to believe that anytime there's a great crisis, it's followed by something really good… And again, that goes back to eschatology. It goes back to the Book of Revelation.

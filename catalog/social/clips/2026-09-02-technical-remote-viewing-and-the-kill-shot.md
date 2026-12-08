@@ -33,7 +33,7 @@
 - **Speaker:** JT
 - **Why it works:** A fresh, timely crossover hook (remote viewing meets prompt/context engineering) that tech audiences will get immediately, and JT flags it as speculation himself.
 - **Caption:** When his brother explained how AI works, JT had an epiphany: Ed Dames' approach to remote viewing looks a lot like context engineering. Tight wording, limited context, fewer hallucinations. His speculation, flagged as such.
-- **Quote card:** "When Matt explained to me how AI works, I immediately had an epiphany. I think Ed understood how AI worked."
+- **Quote card:** "When Matt explained to me how AI works, I immediately had an epiphany and I was like, I think Ed understood how AI worked."
 - **Hashtags:** #RemoteViewing #AI #ContextEngineering #EdDames #Consciousness
 
 > When Matt, my brother right here, when Matt explained to me how AI works, I immediately had an epiphany and I was like, I think Ed understood how AI worked. I don't know if he had any firsthand knowledge of it, if he had RV knowledge of it, if there was overlap between the programs, which I think is most likely… but who knows. But it seems to me that the way he thought about remote viewing was very similar to the way a context engineer would think about utilizing AI in order to get the best possible result from that unit, including things like streamlining and using the right syntax and grammar. Which, from what Matt has explained to me, AI has a context window, and you have to limit the amount of context that you use so that you don't get hallucination or other issues. And in that same way, I think that TRV is designed to streamline it and get specific answers, as opposed to bringing back information that is extraneous to the project.

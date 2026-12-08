@@ -44,7 +44,7 @@
 - **Speaker:** JT
 - **Why it works:** Connects Indian serpent-beings with cities on the ocean floor to modern USO talk and congressional whistleblowers, and ends on JT's own disclaimer.
 - **Caption:** In Indian legend, the Nagas are serpent-like, fish-like humanoids with cities at the bottom of the ocean. JT on why that matters for the USO theory, from before the "aliens or demons" talk took over.
-- **Quote card:** "For as many UFOs as we see in the sky, we see a lot more unidentified objects under the ocean."
+- **Quote card:** "For as many UFOs as we see in the sky, we see a lot more unidentified objects, very large unidentified objects with, like, glowing lights and shit zipping around under the ocean."
 - **Hashtags:** #Nagas #USO #UFOs #VedicMythology #UFOTwitter
 
 > And the Nagas are a serpent-like, fish-like humanoid that lives underwater, possibly underground as well, but definitely underwater. So they have cities at the bottom of the ocean. So, the reason that might interest someone from UFOx is … that's one of the big theories that was floating around before they got onto this whole aliens-or-demons thing, which is a psyop in my opinion. … For as many UFOs as we see in the sky, we see a lot more unidentified objects, very large unidentified objects with, like, glowing lights … zipping around under the ocean. Always have. … Whistleblowers were giving presentations to Congress where they were referring to these, quote, extraterrestrials as actually being from the ocean, deep in the ocean. Now, am I saying that's true? No, I'm saying that's what people said, okay?

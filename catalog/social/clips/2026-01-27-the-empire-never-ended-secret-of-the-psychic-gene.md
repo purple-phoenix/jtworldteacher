@@ -44,7 +44,7 @@
 - **Speaker:** JT
 - **Why it works:** A striking image (Matrix pods in ancient Rome) that makes Philip K. Dick's "Black Iron Prison" idea easy to grasp.
 - **Caption:** Philip K. Dick believed the original Christians were the first inmates of a prison reality, the Black Iron Prison. JT puts it in Matrix terms: the pods weren't built in 2100. They were built around the year 300.
-- **Quote card:** "Instead of the pods being created in 2100, the pods would have been created in 300."
+- **Quote card:** "Instead of the pods being created in, you know, 2100, the pods would have been created in, you know, 300."
 - **Hashtags:** #PhilipKDick #BlackIronPrison #SimulationTheory #VALIS #TheMatrix
 
 > So from Philip K. Dick's perspective, the people who were trapped in this reality were the apostles. He very strongly believed that the original Christian church were the ones who were placed into the prison reality. The Black Iron Prison is what he called it. And while we perceive there being a history, we perceive time being linear, right… in fact, we're still in ancient Rome and in prison there. If we're looking at like The Matrix, instead of the pods being created in 2100, the pods would have been created in, you know, 300. Or 50, 75, 80. From Philip K. Dick's perspective, that is when the simulation began.
