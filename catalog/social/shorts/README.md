@@ -18,7 +18,9 @@ Run the catalog tests from the repo root with `python3.13 -m unittest discover -
 
 Set `output_subdir` on each clip (for example, `week-03`) to keep its videos below the Shorts folder; rendering, kit paths and staging all use that subfolder. `audio` may be an absolute path to a saved isolated cut.
 
-Week files may include `caption`, `episode_title` and `hashtags` for transcript-grounded copy from Studio, plus `review_url`, `duration_seconds` and `why` for review. Set `promote_live: false` to omit live-show promotion. List optional `spare: true` clips after the dated slots with `post_on: null`; the kit labels them as undated spares. Staging refuses a file containing spares, so first make a manifest containing only the approved dated choices.
+Week files may include `caption`, `episode_title` and `hashtags` for transcript-grounded copy from Studio, plus `review_url`, `duration_seconds` and `why` for review. Set `promote_live: false` to omit live-show promotion. List optional `spare: true` clips after the dated slots with `post_on: null`; the kit labels them as undated spares. Staging requires approved dated clips. With `--dated-only`, it skips spares and undated clips.
+
+The `week-NN-dropped.json` files record clips removed from the week's schedule. The `week-NN-held.json` files record clips held for a decision. These are review lists. The kit writes local review copy for them without scheduling or posting anything.
 
 When the kit reads a clip note, it looks up the moment by its heading number.
 

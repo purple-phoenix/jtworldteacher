@@ -1,4 +1,5 @@
 """Offline shorts regressions using in-memory word timings and temporary kits."""
+import gc
 import http.client
 import importlib
 import io
@@ -10,6 +11,7 @@ import tempfile
 from types import ModuleType
 import unittest
 from unittest.mock import Mock, patch
+import warnings
 
 SHORTS = Path(__file__).resolve().parents[2] / "social" / "shorts"
 PIL = ModuleType("PIL")
@@ -93,6 +95,25 @@ class ShortsTests(unittest.TestCase):
 
 
 class ClipMomentTests(unittest.TestCase):
+    def test_reads_caption_and_hashtags_after_markdown_markers(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        note = root / "catalog/social/clips/example.md"
+        note.parent.mkdir(parents=True)
+        with patch.object(week, "REPO", str(root)):
+            for marker in ("", "- ", "* ", "> ", "1. ", "2) "):
+                with self.subTest(marker=marker):
+                    note.write_text(
+                        "# Example episode: social clips\n\n"
+                        "### 1. A moment\n"
+                        f"{marker}**Caption:** Example caption.\n"
+                        f"{marker}**Hashtags:** #one #two\n",
+                        encoding="utf-8",
+                    )
+                    self.assertEqual(
+                        week.moment({"episode": "example", "moment": 1}),
+                        ("Example episode", "Example caption.", ["#one", "#two"]),
+                    )
+
     def test_reads_numbered_moments_in_the_four_notes_starting_at_two(self):
         cases = [
             ("2026-10-07-proof-of-work-and-the-simulations-challenge-rating", 2,
@@ -270,6 +291,43 @@ class PostingKitTests(unittest.TestCase):
         with self.assertRaisesRegex(AssertionError, "kit must not contain em dashes"):
             self.make_kit([self.clip(1, caption="A caption\u2014with a dash.")])
         self.assertFalse(self.kit_path.exists())
+
+    def test_kit_marks_an_undated_non_spare_as_undated(self):
+        clip = self.clip(53, post_on=None, spare=False)
+        kit_text = self.make_kit([clip])
+
+        self.assertIn("## UNDATED (no posting date): #53 Headline 53", kit_text)
+        self.assertNotIn("Live tonight", kit_text)
+        self.assertEqual((self.out / self.kit_path.name).read_text(encoding="utf-8"), kit_text)
+
+    def test_stage_treats_undated_non_spares_as_unapproved(self):
+        clips = [self.clip(1), self.clip(53, post_on=None, spare=False)]
+        self.make_kit(clips[:1])
+        self.fake_video(1)
+
+        with self.assertRaisesRegex(ValueError, "pass --dated-only"):
+            week.stage(clips, self.week_path)
+        staging = self.repo / ".upload-tmp"
+        self.assertFalse(staging.exists())
+
+        week.stage(clips, self.week_path, dated_only=True)
+        posts = json.loads((staging / "posts.json").read_text(encoding="utf-8"))
+        self.assertEqual([post["n"] for post in posts], [1])
+
+    def test_kit_and_stage_leave_no_files_open(self):
+        clips = [self.clip(1)]
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always", ResourceWarning)
+            self.make_kit(clips)
+            self.fake_video(1)
+            week.stage(clips, self.week_path)
+            gc.collect()
+
+        self.assertEqual(
+            [str(warning.message) for warning in caught
+             if issubclass(warning.category, ResourceWarning)],
+            [],
+        )
 
     def test_stage_refuses_spares_before_writing_anything(self):
         clips = [self.clip(1), self.clip(2, post_on=None, spare=True)]

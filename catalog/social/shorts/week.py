@@ -77,10 +77,11 @@ def moment(c):
         raise ValueError(f"{path}: moment {number} not found")
     block = re.split(r"^#{1,3}[ \t]+", text[heading.end():], maxsplit=1, flags=re.MULTILINE)[0]
 
-    caption = re.search(r"^[ \t]*(?:-[ \t]+)?\*\*Caption:\*\*[ \t]+(\S[^\n]*)", block, re.MULTILINE)
+    prefix = r"^[ \t]*(?:>[ \t]*)?(?:(?:[-*]|[0-9]+[.)])[ \t]+)?"
+    caption = re.search(prefix + r"\*\*Caption:\*\*[ \t]+(\S[^\n]*)", block, re.MULTILINE)
     if caption is None:
         raise ValueError(f"{path}: moment {number} is missing a Caption line")
-    hashtags = re.search(r"^[ \t]*(?:-[ \t]+)?\*\*Hashtags:\*\*[ \t]+(\S[^\n]*)", block, re.MULTILINE)
+    hashtags = re.search(prefix + r"\*\*Hashtags:\*\*[ \t]+(\S[^\n]*)", block, re.MULTILINE)
     if hashtags is None:
         raise ValueError(f"{path}: moment {number} is missing a Hashtags line")
 
@@ -103,7 +104,8 @@ def kit(week, week_path):
         title, caption, tags = moment(c)
         x_file, yt_file = files_for(c)
         spare = c.get("spare", False)
-        day = None if spare else dt.date.fromisoformat(c["post_on"])
+        post_on = c.get("post_on")
+        day = dt.date.fromisoformat(post_on) if post_on and not spare else None
         wed = day is not None and day.weekday() == 2 and c.get("promote_live", True)
         live = ["\n\nPeak Mind is live tonight at 7 PM ET.", "\n\nLive tonight, 7 PM ET."] if wed else [""]
         variants = [caption + lv + lead + SPOTIFY + ("\n\n" + " ".join(tags[:n]) if n else "")
@@ -114,7 +116,10 @@ def kit(week, week_path):
         if c.get("promote_live", True):
             show_line = "JT and Matt McCarthy, live on X every Wednesday at 7 PM ET."
         yt_desc = (f"{caption}\n\nListen to Peak Mind on Spotify: {SPOTIFY}\n{show_line}\n\n" + " ".join(tags[:5]))
-        slot = "SPARE (no posting date)" if spare else day.strftime('%a %b %-d')
+        if day is not None:
+            slot = day.strftime("%a %b %-d")
+        else:
+            slot = "SPARE (no posting date)" if spare else "UNDATED (no posting date)"
         lines += [
             f"## {slot}: #{c['n']} {c['headline']}\n",
             f"- **From:** {title} (recorded {c['recorded']})",
@@ -134,7 +139,8 @@ def kit(week, week_path):
     out = os.path.splitext(week_path)[0] + "-kit.md"
     text = "\n".join(lines)
     assert "\u2014" not in text, "kit must not contain em dashes"
-    open(out, "w", encoding="utf-8").write(text)
+    with open(out, "w", encoding="utf-8") as kit_file:
+        kit_file.write(text)
     os.makedirs(OUT, exist_ok=True)
     shutil.copy(out, os.path.join(OUT, os.path.basename(out)))
     print("wrote", out)
@@ -143,12 +149,13 @@ def kit(week, week_path):
 def stage(week, week_path, dated_only=False):
     """Copy the week's files into .upload-tmp/ (chrome-devtools-axi only uploads from inside the repo) and write posts.json.
 
-    dated_only drops undated spares, for when Matt approved exactly the dated slots."""
+    dated_only keeps the dated, non-spare clips approved for posting."""
     if dated_only:
-        week = [c for c in week if not c.get("spare")]
-    if any(c.get("spare") for c in week):
-        raise ValueError("Choose the approved dated clips and remove spares before staging (or pass --dated-only)")
-    kit_text = open(os.path.splitext(week_path)[0] + "-kit.md", encoding="utf-8").read()
+        week = [c for c in week if c.get("post_on") and not c.get("spare")]
+    elif any(c.get("spare") or not c.get("post_on") for c in week):
+        raise ValueError("Choose the approved dated clips before staging (or pass --dated-only)")
+    with open(os.path.splitext(week_path)[0] + "-kit.md", encoding="utf-8") as kit_file:
+        kit_text = kit_file.read()
     os.makedirs(os.path.join(REPO, ".upload-tmp"), exist_ok=True)
     posts = []
     # only the dated slot sections ("Wed Nov 18: #21 ..."); hand-written notes after them are skipped
@@ -161,13 +168,15 @@ def stage(week, week_path, dated_only=False):
         shutil.copy(yt_file, os.path.join(REPO, ".upload-tmp", f"yt-{n:02d}.mp4"))
         posts.append({"n": n, "post_on": c["post_on"], "x": x_text, "title": title, "desc": desc})
     assert sorted(p["n"] for p in posts) == sorted(c["n"] for c in week), "kit and week file list different clips"
-    json.dump(posts, open(os.path.join(REPO, ".upload-tmp", "posts.json"), "w"), indent=1, ensure_ascii=False)
+    with open(os.path.join(REPO, ".upload-tmp", "posts.json"), "w", encoding="utf-8") as posts_file:
+        json.dump(posts, posts_file, indent=1, ensure_ascii=False)
     print(f"staged {len(posts)} posts in .upload-tmp/ (delete it when done)")
 
 
 if __name__ == "__main__":
     cmd, path = sys.argv[1], sys.argv[2]
     dated_only = "--dated-only" in sys.argv[3:]
-    week = json.load(open(path, encoding="utf-8"))
+    with open(path, encoding="utf-8") as week_file:
+        week = json.load(week_file)
     {"render": lambda: render(week), "kit": lambda: kit(week, path),
      "stage": lambda: stage(week, path, dated_only)}[cmd]()
