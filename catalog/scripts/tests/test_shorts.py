@@ -302,7 +302,8 @@ class PostingKitTests(unittest.TestCase):
 
     def test_stage_treats_undated_non_spares_as_unapproved(self):
         clips = [self.clip(1), self.clip(53, post_on=None, spare=False)]
-        self.make_kit(clips[:1])
+        kit_text = self.make_kit(clips)
+        self.assertIn("## UNDATED (no posting date): #53", kit_text)
         self.fake_video(1)
 
         with self.assertRaisesRegex(ValueError, "pass --dated-only"):
@@ -313,6 +314,21 @@ class PostingKitTests(unittest.TestCase):
         week.stage(clips, self.week_path, dated_only=True)
         posts = json.loads((staging / "posts.json").read_text(encoding="utf-8"))
         self.assertEqual([post["n"] for post in posts], [1])
+
+    def test_stage_dated_only_preserves_existing_posts_when_every_clip_is_undated(self):
+        staging = self.repo / ".upload-tmp"
+        staging.mkdir()
+        posts_path = staging / "posts.json"
+        posts_path.write_text('[{"n": 1}]', encoding="utf-8")
+
+        for spare in (True, False):
+            with self.subTest(spare=spare):
+                clips = [self.clip(53, post_on=None, spare=spare)]
+                self.make_kit(clips)
+                with self.assertRaisesRegex(ValueError, "No dated clips to stage"):
+                    week.stage(clips, self.week_path, dated_only=True)
+
+        self.assertEqual(posts_path.read_text(encoding="utf-8"), '[{"n": 1}]')
 
     def test_kit_and_stage_leave_no_files_open(self):
         clips = [self.clip(1)]

@@ -4,7 +4,7 @@ usage (from the repo root):
   python3 -I catalog/social/shorts/week.py render catalog/social/shorts/week-01.json
   python3 -I catalog/social/shorts/week.py kit catalog/social/shorts/week-01.json
   python3 -I catalog/social/shorts/week.py stage catalog/social/shorts/week-01.json   # after approval
-  python3 -I catalog/social/shorts/week.py stage catalog/social/shorts/week-04.json --dated-only   # drop undated spares
+  python3 -I catalog/social/shorts/week.py stage catalog/social/shorts/week-04.json --dated-only   # keep dated clips
 
 The week file lists clips (episode slug, moment number in catalog/social/clips/<slug>.md, post date,
 headline, recording date, source audio name). Audio comes from ~/Downloads/JT social clips/Ready to post/
@@ -152,6 +152,8 @@ def stage(week, week_path, dated_only=False):
     dated_only keeps the dated, non-spare clips approved for posting."""
     if dated_only:
         week = [c for c in week if c.get("post_on") and not c.get("spare")]
+        if not week:
+            raise ValueError("No dated clips to stage")
     elif any(c.get("spare") or not c.get("post_on") for c in week):
         raise ValueError("Choose the approved dated clips before staging (or pass --dated-only)")
     with open(os.path.splitext(week_path)[0] + "-kit.md", encoding="utf-8") as kit_file:

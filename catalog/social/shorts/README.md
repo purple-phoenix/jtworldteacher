@@ -20,9 +20,9 @@ Set `output_subdir` on each clip (for example, `week-03`) to keep its videos bel
 
 Week files may include `caption`, `episode_title` and `hashtags` for transcript-grounded copy from Studio, plus `review_url`, `duration_seconds` and `why` for review. Set `promote_live: false` to omit live-show promotion. List optional `spare: true` clips after the dated slots with `post_on: null`; the kit labels them as undated spares. Staging requires approved dated clips. With `--dated-only`, it skips spares and undated clips.
 
-The `week-NN-dropped.json` files record clips removed from the week's schedule. The `week-NN-held.json` files record clips held for a decision. These are review lists. The kit writes local review copy for them without scheduling or posting anything.
+The `week-NN-dropped.json` files record clips removed from the week's schedule. The `week-NN-held.json` files record clips held for a decision. The kit writes local review copy for both without scheduling or posting anything. It labels clips without a posting date as `UNDATED` or `SPARE`.
 
-When the kit reads a clip note, it looks up the moment by its heading number.
+When the kit reads a clip note, it looks up the moment by its heading number. It reads Caption and Hashtags fields on plain lines, list items starting with `-`, `*` or a number, and blockquotes starting with `>`.
 
 ## Scheduling (after Matt approves the week's kit)
 

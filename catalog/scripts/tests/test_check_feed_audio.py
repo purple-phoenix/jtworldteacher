@@ -50,9 +50,13 @@ def run_stubbed_worker():
 
     def open_https(request):
         if scenario == "range" and request.full_url == AUDIO_URL:
-            time.sleep(2)
+            time.sleep(1 if request.get_method() == "HEAD" else 2.5)
         if scenario == "head" and request.get_method() == "HEAD":
             time.sleep(5)
+        if request.full_url == FEED_URL:
+            assert request.get_method() == "GET" and request.get_header("Range") is None
+            if scenario == "feed-404":
+                return transport.response(FEED_URL, Message(), 404)
         response = transport.open_https(request)
         if scenario in {"feed-body", "feed-alarm"} and request.full_url == FEED_URL:
             read = response.read
@@ -64,10 +68,17 @@ def run_stubbed_worker():
             response.read = slow_read
         return response
 
-    real_alarm = signal.alarm
-    alarm = patch.object(signal, "alarm", side_effect=lambda _: real_alarm(1))
-    with (patch.object(HTTPSHandler, "https_open", side_effect=open_https),
-          alarm if scenario in {"head", "feed-alarm"} else nullcontext()):
+    alarm = nullcontext()
+    if scenario in {"head", "feed-alarm"}:
+        real_alarm = signal.alarm
+        signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGALRM})
+
+        def shorten_alarm(seconds):
+            assert seconds == 15, seconds
+            return real_alarm(1)
+
+        alarm = patch.object(signal, "alarm", side_effect=shorten_alarm)
+    with patch.object(HTTPSHandler, "https_open", side_effect=open_https), alarm:
         runpy.run_path(script, run_name="__main__")
 
 
@@ -223,6 +234,7 @@ class CheckFeedAudioTests(unittest.TestCase):
         self.assertNotIn("request: ", output)
         self.assertIn("2 enclosures checked, 1 failed.", output)
 
+    @unittest.skipUnless(hasattr(signal, "SIGALRM"), "requires a POSIX alarm")
     def test_names_head_when_the_probe_alarm_fires(self):
         with (patch.object(audit, "ENCLOSURE_TIMEOUT", 3), self.stub_worker("head")):
             status, output = self.run_audit(AUDIO_URL, inline=False)
@@ -231,6 +243,7 @@ class CheckFeedAudioTests(unittest.TestCase):
         self.assertIn(f"FAIL {AUDIO_URL}\n  audio check exceeded 3 seconds during HEAD", output)
         self.assertIn("1 enclosures checked, 1 failed.", output)
 
+    @unittest.skipUnless(hasattr(signal, "SIGALRM"), "requires a POSIX alarm")
     def test_stalled_workers_exit_without_a_supervising_audit(self):
         cases = [
             ("head", ["--probe-enclosure", AUDIO_URL, "audio/mp4", "1234"]),
@@ -252,10 +265,20 @@ class CheckFeedAudioTests(unittest.TestCase):
         self.assertIn(f"Cannot read feed {FEED_URL}: feed download exceeded 0.5 seconds", output)
         self.assertEqual(self.requests, [])
 
+    def test_reports_remote_feed_http_error_before_requesting_audio(self):
+        with self.stub_worker("feed-404"):
+            status, output = self.run_audit(remote=True)
+
+        self.assertEqual(status, 1, output)
+        self.assertEqual(output, f"Cannot read feed {FEED_URL}: HTTP 404\n")
+        self.assertEqual(self.requests, [])
+
     def test_names_failed_enclosure_when_worker_cannot_report_result(self):
         cases = (
             (OSError("process unavailable"), "cannot start audio check: process unavailable"),
             (subprocess.CompletedProcess([], -9, "", ""), "audio check exited with status -9"),
+            (subprocess.TimeoutExpired([], 15, stderr="request: HEAD\n"),
+             "audio check exceeded 15 seconds during HEAD"),
         )
         for result, diagnostic in cases:
             with self.subTest(diagnostic=diagnostic), patch.object(

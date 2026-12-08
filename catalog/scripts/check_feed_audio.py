@@ -31,6 +31,7 @@ def arm_worker_deadline(seconds):
     if ALARM_SIGNAL is not None:
         # The kernel enforces this even if the audit process dies while a request blocks.
         signal.signal(ALARM_SIGNAL, signal.SIG_DFL)
+        signal.pthread_sigmask(signal.SIG_UNBLOCK, {ALARM_SIGNAL})
         signal.alarm(seconds)
 
 
@@ -149,8 +150,9 @@ def check_enclosure_with_deadline(enclosure):
         stderr = result.stderr
     except subprocess.TimeoutExpired as error:
         result = None
-        # TimeoutExpired carries bytes even when subprocess.run uses text mode.
-        stderr = (error.stderr or b"").decode(errors="replace")
+        stderr = error.stderr or ""
+        if isinstance(stderr, bytes):
+            stderr = stderr.decode(errors="replace")
     except OSError as error:
         print(f"FAIL {label}\n  cannot start audio check: {error}")
         return False
