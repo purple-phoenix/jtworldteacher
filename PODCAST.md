@@ -141,6 +141,8 @@ npm run test:quotes
 npm run test:a11y
 ```
 
+For dependency updates, run `npm audit --package-lock-only` from `site/` and save a copy of `dist/` from each clean build. Run `node scripts/compare-builds.mjs <before-output> <after-output>` to compare the HTML, feed and sitemap.
+
 Preview from `site/`:
 
 ```bash
