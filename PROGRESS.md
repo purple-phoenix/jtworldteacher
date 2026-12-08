@@ -169,6 +169,7 @@ jtworldteacher/
     │       └── youtube.sh        # YouTube scheduling helpers
     └── scripts/
         ├── align_local_track.py  # align a local mic track to a Space recording
+        ├── check_feed_audio.py  # audit enclosure headers and byte-range support
         ├── compose_peak_mind_cover.sh # compose an episode cover
         ├── parallel-pipeline.sh  # parallel download + sequential transcribe
         ├── download-space.sh     # single-URL download
@@ -180,6 +181,7 @@ jtworldteacher/
         ├── record_local_mic.sh   # capture a separate mic track
         └── tests/
             ├── test_catalog_index.py
+            ├── test_check_feed_audio.py
             ├── test_generate_episode_pages.py
             ├── test_intake_scripts.py
             ├── test_peak_mind_local_mix.py

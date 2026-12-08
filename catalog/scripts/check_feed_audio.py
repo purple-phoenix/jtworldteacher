@@ -2,6 +2,9 @@
 
 import argparse
 from http.client import HTTPException
+from io import BytesIO
+import shutil
+import signal
 import subprocess
 import sys
 from urllib.error import HTTPError, URLError
@@ -19,6 +22,21 @@ class NoRedirects(HTTPRedirectHandler):
 HTTP = build_opener(NoRedirects())
 LIVE_FEED = "https://jtworldteacher.com/feed.xml"
 ENCLOSURE_TIMEOUT = 15
+FEED_TIMEOUT = 15
+REQUEST_MARKER = "request: "
+ALARM_SIGNAL = getattr(signal, "SIGALRM", None)
+
+
+def arm_worker_deadline(seconds):
+    if ALARM_SIGNAL is not None:
+        # The kernel enforces this even if the audit process dies while a request blocks.
+        signal.signal(ALARM_SIGNAL, signal.SIG_DFL)
+        signal.pthread_sigmask(signal.SIG_UNBLOCK, {ALARM_SIGNAL})
+        signal.alarm(seconds)
+
+
+def worker_timed_out(result):
+    return result is None or (ALARM_SIGNAL is not None and result.returncode == -ALARM_SIGNAL)
 
 
 def open_request(url, method="GET", byte_range=None):
@@ -29,13 +47,41 @@ def open_request(url, method="GET", byte_range=None):
 
 
 def read_feed(source):
-    if source.startswith(("https://", "http://")):
+    if not source.startswith(("https://", "http://")):
+        return ET.parse(source)
+
+    # A socket read timeout alone still allows a feed to arrive one byte at a time.
+    try:
+        result = subprocess.run([sys.executable, __file__, "--download-feed", source],
+                                capture_output=True, timeout=FEED_TIMEOUT)
+    except subprocess.TimeoutExpired:
+        result = None
+    if worker_timed_out(result):
+        raise TimeoutError(f"feed download exceeded {FEED_TIMEOUT:g} seconds")
+    if result.returncode:
+        detail = result.stderr.decode(errors="replace").strip()
+        raise ValueError(detail or f"feed download exited with status {result.returncode}")
+    return ET.parse(BytesIO(result.stdout))
+
+
+def download_feed(source):
+    try:
         with open_request(source) as response:
-            return ET.parse(response)
-    return ET.parse(source)
+            shutil.copyfileobj(response, sys.stdout.buffer)
+    except HTTPError as error:
+        with error:
+            print(f"HTTP {error.code}", file=sys.stderr)
+        return 1
+    except (OSError, HTTPException, ValueError) as error:
+        print(error, file=sys.stderr)
+        return 1
+    return 0
 
 
-def probe(url, method, byte_range=None):
+def probe(url, method, byte_range=None, *, report_progress=False):
+    if report_progress:
+        request = "range GET" if byte_range else method
+        print(f"{REQUEST_MARKER}{request}", file=sys.stderr, flush=True)
     try:
         with open_request(url, method, byte_range) as response:
             return response.status, response.headers, f"HTTP {response.status}"
@@ -59,7 +105,7 @@ def byte_count(value):
     return None
 
 
-def check_enclosure(enclosure):
+def check_enclosure(enclosure, *, report_progress=False):
     url = enclosure.get("url", "")
     declared_type = enclosure.get("type", "")
     declared_length = enclosure.get("length", "")
@@ -74,8 +120,9 @@ def check_enclosure(enclosure):
         print("  enclosure needs an HTTP(S) URL, a type and a byte length")
         return False
 
-    head_status, headers, head_result = probe(url, "HEAD")
-    range_status, _, range_result = probe(url, "GET", byte_range="bytes=0-0")
+    head_status, headers, head_result = probe(url, "HEAD", report_progress=report_progress)
+    range_status, _, range_result = probe(url, "GET", byte_range="bytes=0-0",
+                                          report_progress=report_progress)
     served_type = headers.get("Content-Type", "")
     served_length = headers.get("Content-Length", "")
     passed = (
@@ -100,18 +147,31 @@ def check_enclosure_with_deadline(enclosure):
     try:
         result = subprocess.run(command, capture_output=True, text=True,
                                 timeout=ENCLOSURE_TIMEOUT)
-    except subprocess.TimeoutExpired:
-        print(f"FAIL {label}\n  audio check exceeded {ENCLOSURE_TIMEOUT} seconds")
-        return False
+        stderr = result.stderr
+    except subprocess.TimeoutExpired as error:
+        result = None
+        stderr = error.stderr or ""
+        if isinstance(stderr, bytes):
+            stderr = stderr.decode(errors="replace")
     except OSError as error:
         print(f"FAIL {label}\n  cannot start audio check: {error}")
         return False
 
+    phase = None
+    for line in stderr.splitlines(keepends=True):
+        if line.startswith(REQUEST_MARKER):
+            phase = line.removeprefix(REQUEST_MARKER).strip()
+        else:
+            print(line, end="", file=sys.stderr)
+
+    if worker_timed_out(result):
+        timing = f"during {phase}" if phase else "before a request started"
+        print(f"FAIL {label}\n  audio check exceeded {ENCLOSURE_TIMEOUT:g} seconds {timing}")
+        return False
     if result.stdout:
         print(result.stdout, end="")
     elif result.returncode:
         print(f"FAIL {label}\n  audio check exited with status {result.returncode}")
-    print(result.stderr, end="", file=sys.stderr)
     return result.returncode == 0
 
 
@@ -134,10 +194,6 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         items = read_feed(args.feed).findall("channel/item")
-    except HTTPError as error:
-        with error:
-            print(f"Cannot read feed {args.feed}: HTTP {error.code}", file=sys.stderr)
-        return 1
     except (OSError, HTTPException, ValueError, ET.ParseError) as error:
         print(f"Cannot read feed {args.feed}: {error}", file=sys.stderr)
         return 1
@@ -164,7 +220,12 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
+    if len(sys.argv) == 3 and sys.argv[1] == "--download-feed":
+        arm_worker_deadline(FEED_TIMEOUT)
+        sys.exit(download_feed(sys.argv[2]))
     if len(sys.argv) == 5 and sys.argv[1] == "--probe-enclosure":
+        arm_worker_deadline(ENCLOSURE_TIMEOUT)
         url, media_type, length = sys.argv[2:]
-        sys.exit(int(not check_enclosure({"url": url, "type": media_type, "length": length})))
+        enclosure = {"url": url, "type": media_type, "length": length}
+        sys.exit(int(not check_enclosure(enclosure, report_progress=True)))
     sys.exit(main())

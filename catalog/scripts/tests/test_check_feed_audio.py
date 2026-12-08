@@ -5,6 +5,7 @@ from email.message import Message
 from io import BytesIO, StringIO
 from pathlib import Path
 import runpy
+import signal
 import subprocess
 import sys
 import tempfile
@@ -36,17 +37,48 @@ def feed_xml(*urls):
     return f"<rss><channel>{''.join(items)}</channel></rss>".encode()
 
 
-def run_slow_probe():
-    script = sys.argv.pop(1)
+def stubbed_worker_command(command, scenario):
+    bootstrap = "import runpy, sys; runpy.run_path(sys.argv.pop(1))['run_stubbed_worker']()"
+    return [command[0], "-c", bootstrap, __file__, scenario, *command[1:]]
+
+
+def run_stubbed_worker():
+    scenario, script = sys.argv[1:3]
+    del sys.argv[1:3]
     transport = CheckFeedAudioTests()
     transport.setUp()
 
     def open_https(request):
-        if request.full_url == AUDIO_URL:
-            time.sleep(2)
-        return transport.open_https(request)
+        if scenario == "range" and request.full_url == AUDIO_URL:
+            time.sleep(1 if request.get_method() == "HEAD" else 2.5)
+        if scenario == "head" and request.get_method() == "HEAD":
+            time.sleep(5)
+        if request.full_url == FEED_URL:
+            assert request.get_method() == "GET" and request.get_header("Range") is None
+            if scenario == "feed-404":
+                return transport.response(FEED_URL, Message(), 404)
+        response = transport.open_https(request)
+        if scenario in {"feed-body", "feed-alarm"} and request.full_url == FEED_URL:
+            read = response.read
 
-    with patch.object(HTTPSHandler, "https_open", side_effect=open_https):
+            def slow_read(*args):
+                time.sleep(5)
+                return read(*args)
+
+            response.read = slow_read
+        return response
+
+    alarm = nullcontext()
+    if scenario in {"head", "feed-alarm"}:
+        real_alarm = signal.alarm
+        signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGALRM})
+
+        def shorten_alarm(seconds):
+            assert seconds == 15, seconds
+            return real_alarm(1)
+
+        alarm = patch.object(signal, "alarm", side_effect=shorten_alarm)
+    with patch.object(HTTPSHandler, "https_open", side_effect=open_https), alarm:
         runpy.run_path(script, run_name="__main__")
 
 
@@ -105,6 +137,14 @@ class CheckFeedAudioTests(unittest.TestCase):
                     status = error.code
         return status, stdout.getvalue() + stderr.getvalue()
 
+    def stub_worker(self, scenario):
+        run = subprocess.run
+
+        def launch_fake_transport(command, **kwargs):
+            return run(stubbed_worker_command(command, scenario), **kwargs)
+
+        return patch.object(subprocess, "run", side_effect=launch_fake_transport)
+
     def test_checks_all_local_feed_enclosures_with_one_head_and_one_byte_range(self):
         status, output = self.run_audit(AUDIO_URL, OTHER_URL)
         self.assertEqual(status, 0, output)
@@ -123,11 +163,15 @@ class CheckFeedAudioTests(unittest.TestCase):
         self.head_responses[AUDIO_URL] = (
             200, {"Content-Type": "audio/mp4a-latm", "Content-Length": "1234"}
         )
-        status, output = self.run_audit(remote=True)
+        with self.stub_worker("healthy"):
+            status, output = self.run_audit(remote=True)
         self.assertEqual(status, 1, output)
         self.assertIn(f"FAIL {AUDIO_URL}", output)
         self.assertIn("type: audio/mp4 -> audio/mp4a-latm", output)
-        self.assertEqual(self.requests[0], (FEED_URL, "GET", None))
+        self.assertEqual(self.requests, [
+            (AUDIO_URL, "HEAD", None),
+            (AUDIO_URL, "GET", "bytes=0-0"),
+        ])
 
     def test_reports_wrong_content_length(self):
         self.head_responses[AUDIO_URL] = (
@@ -180,28 +224,61 @@ class CheckFeedAudioTests(unittest.TestCase):
         self.assertEqual(self.requests, [])
 
     def test_shares_deadline_between_requests_and_continues_to_next_enclosure(self):
-        run = subprocess.run
-
-        def launch_fake_transport(command, **kwargs):
-            bootstrap = (
-                "import runpy, sys; "
-                "runpy.run_path(sys.argv.pop(1))['run_slow_probe']()"
-            )
-            return run([command[0], "-c", bootstrap, __file__, *command[1:]], **kwargs)
-
         with (patch.object(audit, "ENCLOSURE_TIMEOUT", 3, create=True),
-              patch.object(subprocess, "run", side_effect=launch_fake_transport)):
+              self.stub_worker("range")):
             status, output = self.run_audit(AUDIO_URL, OTHER_URL, inline=False)
 
         self.assertEqual(status, 1, output)
-        self.assertIn(f"FAIL {AUDIO_URL}\n  audio check exceeded 3 seconds", output)
+        self.assertIn(f"FAIL {AUDIO_URL}\n  audio check exceeded 3 seconds during range GET", output)
         self.assertIn(f"OK {OTHER_URL}", output)
+        self.assertNotIn("request: ", output)
         self.assertIn("2 enclosures checked, 1 failed.", output)
+
+    @unittest.skipUnless(hasattr(signal, "SIGALRM"), "requires a POSIX alarm")
+    def test_names_head_when_the_probe_alarm_fires(self):
+        with (patch.object(audit, "ENCLOSURE_TIMEOUT", 3), self.stub_worker("head")):
+            status, output = self.run_audit(AUDIO_URL, inline=False)
+
+        self.assertEqual(status, 1, output)
+        self.assertIn(f"FAIL {AUDIO_URL}\n  audio check exceeded 3 seconds during HEAD", output)
+        self.assertIn("1 enclosures checked, 1 failed.", output)
+
+    @unittest.skipUnless(hasattr(signal, "SIGALRM"), "requires a POSIX alarm")
+    def test_stalled_workers_exit_without_a_supervising_audit(self):
+        cases = [
+            ("head", ["--probe-enclosure", AUDIO_URL, "audio/mp4", "1234"]),
+            ("feed-alarm", ["--download-feed", FEED_URL]),
+        ]
+        for scenario, args in cases:
+            with self.subTest(scenario=scenario):
+                command = [sys.executable, audit.__file__, *args]
+                result = subprocess.run(stubbed_worker_command(command, scenario),
+                                        capture_output=True, timeout=3)
+                self.assertEqual(result.returncode, -signal.SIGALRM)
+
+    def test_total_remote_feed_deadline_covers_the_response_body(self):
+        with (patch.object(audit, "FEED_TIMEOUT", 0.5, create=True),
+              self.stub_worker("feed-body")):
+            status, output = self.run_audit(remote=True)
+
+        self.assertEqual(status, 1, output)
+        self.assertIn(f"Cannot read feed {FEED_URL}: feed download exceeded 0.5 seconds", output)
+        self.assertEqual(self.requests, [])
+
+    def test_reports_remote_feed_http_error_before_requesting_audio(self):
+        with self.stub_worker("feed-404"):
+            status, output = self.run_audit(remote=True)
+
+        self.assertEqual(status, 1, output)
+        self.assertEqual(output, f"Cannot read feed {FEED_URL}: HTTP 404\n")
+        self.assertEqual(self.requests, [])
 
     def test_names_failed_enclosure_when_worker_cannot_report_result(self):
         cases = (
             (OSError("process unavailable"), "cannot start audio check: process unavailable"),
             (subprocess.CompletedProcess([], -9, "", ""), "audio check exited with status -9"),
+            (subprocess.TimeoutExpired([], 15, stderr="request: HEAD\n"),
+             "audio check exceeded 15 seconds during HEAD"),
         )
         for result, diagnostic in cases:
             with self.subTest(diagnostic=diagnostic), patch.object(
