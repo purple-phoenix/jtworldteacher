@@ -55,7 +55,7 @@
 - **Speaker:** JT
 - **Why it works:** A concise Gnostic origin story (archons put us in a simulation and gave us our vices) that ties directly into why astrology works through projection.
 - **Caption:** In the Gnostic story, the archons hijacked humanity, put us in a simulation, and gave us our vices. JT explains why we ended up projecting those patterns onto the planets.
-- **Quote card:** "We were one way. The archons hijacked us. They put us into a simulation and then gave us these vices."
+- **Quote card:** "We were one way. The archons hijacked us. They put us into a simulation and then they gave us these vices."
 - **Hashtags:** #Archons #Gnosticism #Astrology #SimulationTheory
 
 > So the original Gnostic conception of the archons were beings that hijacked humanity. Beings that put us into a simulation. And when they put us into a simulation, they endowed us with certain character traits, certain instinctual behaviors that had not previously been part of our nature. So we were one way, the archons hijacked us. They put us into a simulation and then they gave us these vices. And those vices… were projected. … So the patterns of behavior that we refer to as vices exist within us. To a large degree, those patterns are transpersonal. We can't directly perceive them. But they govern how we interact with ourselves and with each other and the world around us. In order to become consciously aware of those patterns of behavior, we project them on the planets.

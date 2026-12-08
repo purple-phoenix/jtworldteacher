@@ -44,7 +44,7 @@
 - **Speaker:** JT
 - **Why it works:** Takes apart a buzzword everyone in UFO spaces uses with a memorable, slightly cheeky comparison.
 - **Caption:** Everyone says the phenomenon is "interdimensional." JT says that's 1970s Dungeons & Dragons cosmology, and the word is just a filler for a place we can't perceive.
-- **Quote card:** "Interdimensional is just a filler word for someplace, something we can't perceive."
+- **Quote card:** "You say interdimensional, but it really is just a filler word for someplace, something we can't perceive."
 - **Hashtags:** #Interdimensional #Ufology #NHI #DungeonsAndDragons #UAP
 
 > It's 1970s D&D, right? It's an internalization of, like, 1970s Dungeons & Dragons cosmology to explain the universe, right? Like, dimensions are height, width, depth, time, and whatever the other hypothetical three to six dimensions are, right? That's what a dimension is. You're not really interdimensional. You could have something that has an added dimension, right? Like, above height, width, depth, and time. I think they're using the term "dimension" with the connotation of planes of reality, parallel realities that exist someplace else that aren't adjacent to us. The problem with that, obviously, is the universe. The meaning of the word universe is everything that exists. So you can't really say "outside the universe," because that's really bad semantics. So you have to pick a word, and so you say "interdimensional," but it really is just a filler word for someplace, something we can't perceive, right?

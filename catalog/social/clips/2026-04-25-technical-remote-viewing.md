@@ -44,7 +44,7 @@
 - **Speaker:** JT
 - **Why it works:** This is the episode's central idea in one clip: TRV's short cues work like good AI prompts. The "hot fudge sundae" example is funny and easy to picture.
 - **Caption:** A five-word prompt beats a 50-word one, for AI and for remote viewers. JT asks whether Ed Dames was doing context engineering decades before the term existed.
-- **Quote card:** "Was Ed Dames the first context engineer? I think it's a real question."
+- **Quote card:** "Was he the first context engineer? I think it's a real question."
 - **Hashtags:** #RemoteViewing #TechnicalRemoteViewing #EdDames #PromptEngineering #AI
 
 > A three-word prompt, or a five-word prompt that's written correctly, is actually a far more efficient prompt than a 50-word prompt. Because your goal is to have it not have to look up all that extraneous context to figure out what the fuck you're talking about. So look at "optimum trajectory." "JT McCarthy, optimum trajectory, hot fudge sundae." That might seem like a less efficient prompt than, you know, "Go into Massachusetts, go to his town, find the ice cream place that he usually goes to, find out when he's there, and now tell me what flavors he would choose." But it's actually far more efficient. So, I mean, is it happenstance? Is it a coincidence that Ed was… was he the first context engineer? I mean, I think it's a real question.

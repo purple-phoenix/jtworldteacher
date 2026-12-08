@@ -22,7 +22,7 @@
 - **Speaker:** JT
 - **Why it works:** One vivid metaphor (a coma patient's dreams being harvested) recasts the end-of-age catastrophe, and it ends on a strong apocalyptic image.
 - **Caption:** JT's take on why every age seems to end in fire and flood: the catastrophe is how a dreaming mind experiences being wiped.
-- **Quote card:** "The buildings are collapsing, the sky is on fire, the oceans are boiling. It's the psychic processing of the shutdown."
+- **Quote card:** "The buildings are collapsing, the sky is on fire, the oceans are boiling, and it's the psychic processing of the trauma of the shutdown."
 - **Hashtags:** #SimulationTheory #Catastrophism #PoleShift #Esoteric
 
 > So we're having a dream. The information is being extracted from the dreaming mind and put onto a piece of media and stored away. And the dreaming mind is experiencing that inside the dream as the dream of a massive crisis. It's actually really sad and Gothic to think about, but think about someone in a coma, right? … It's a dreaming coma. They're having all this dreaming, and somebody extracts all the information from those dreams. And that mind in the coma is responding to that event by having this dream of this massive, horrible crisis, this massive, massive catastrophe, because that's what it is. Everything is being stripped from it. … The buildings are collapsing, the sky is on fire, the oceans are boiling, and it's the psychic processing of the trauma of the shutdown, of the wiping of one simulation and the start of another simulation.
@@ -55,7 +55,7 @@
 - **Speaker:** JT
 - **Why it works:** A relatable point (star performers aren't automatically good teachers), set in remote-viewing history. Works outside the niche too.
 - **Caption:** When the remote-viewing program ended, the viewers marketed themselves on how good they were at viewing. JT says that's the same mistake as assuming the best athlete makes the best coach.
-- **Quote card:** "How often do you find the best athletes are the best coaches? It's two different abilities."
+- **Quote card:** "How often do you find the best athletes are the best coaches? … It's two different abilities."
 - **Hashtags:** #RemoteViewing #EdDames #TRV #Leadership
 
 > There's a cult of the hero mentality, right? The cult of the hero mentality in our society. And the way that materialized in remote viewing was when everyone left the program, right? The way people marketed themselves was to focus on the strength of the remote viewer. And then the inference was, well, if I'm the best remote viewer in the program, one of the best, therefore I'm the best qualified to teach you. And that's completely ass-backwards. Now we have that going on everywhere in our society, where we say if that person is the best at what they do, therefore they're the best teacher. Those are two completely separate things. … How often do you find the best athletes are the best coaches? You just don't find that very often, because it's two different abilities.

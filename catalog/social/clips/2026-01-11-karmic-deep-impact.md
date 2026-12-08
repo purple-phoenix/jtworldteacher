@@ -22,7 +22,7 @@
 - **Speaker:** JT
 - **Why it works:** A fun, specific, quotable image, and he hedges it himself ("I'm not saying it will happen, but don't be surprised").
 - **Caption:** White moose, tree kangaroos that were thought to be extinct, and now what? JT says the paranormal peak of Saturn-Neptune at 0° Aries would be someone standing next to a Bigfoot on the news. He's not saying it will happen, but don't be surprised.
-- **Quote card:** "The paranormal epitome of this transit would be someone standing next to a living or dead Bigfoot on the news."
+- **Quote card:** "The paranormal epitome of this transit… would be someone standing next to either a living or dead Bigfoot on the news."
 - **Hashtags:** #Bigfoot #Cryptids #SaturnNeptune #Astrology #Paranormal
 
 > And this is the crystallization of Saturn and Neptune. These cryptids, or pseudo-cryptids, crystallizing out of our imaginations into reality. That doesn't mean they haven't always physically been there, but they weren't physically there in our awareness, right? They weren't in videos. People weren't holding them in front of the camera. So what would be super, super Saturn conjunct Neptune at the Aries point would be if someone caught a Bigfoot. I'm not saying it will happen … If you wanted to say what would be the paranormal epitome of this transit, it would be someone standing next to either a living or dead Bigfoot on the news. … So I'm not saying it will happen, but don't be surprised.

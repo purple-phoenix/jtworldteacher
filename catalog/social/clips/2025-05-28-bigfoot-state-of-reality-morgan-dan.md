@@ -44,7 +44,7 @@
 - **Speaker:** Dan Mann
 - **Why it works:** One concrete, quotable claim (emotions dialed up 40–50% on purpose) that reframes why humans are so easy to manipulate.
 - **Caption:** From Intuitive Underground's remote-viewing work on human origins, Dan Mann's reading: the non-human intelligences that engineered us turned our emotions up 40–50% past where evolution would have left them, to make us easier to confuse and control.
-- **Quote card:** "More easily confused, more easily controlled, and our emotions so much stronger."
+- **Quote card:** "More easily confused, more easily controlled, and make our emotions so much more stronger."
 - **Hashtags:** #RemoteViewing #HumanOrigins #Archons #AncientAliens #Consciousness
 
 > So, they increased our ability to feel emotion. Probably, if we were talking on a scale of zero to a hundred percent, probably an extra 40 or 50 percent more than what we would have been had evolution taken its course and produced homo sapiens sapiens as the DNA would have had us develop. So, essentially, the genetic alterations were to be able to make us more easily confused, more easily controlled, and make our emotions so much stronger, so that we could not make a well-informed decision about anything.

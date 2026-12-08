@@ -11,7 +11,7 @@
 - **Speaker:** JT
 - **Why it works:** Funny, concrete image that flips straight into the dark punchline: aliens aren't the scary part of disclosure, being test subjects is.
 - **Caption:** Nobody would panic if a Martian landed, drank a coffee and flew home. JT says the thing that actually scares people is being the subjects of an experiment they can't stop.
-- **Quote card:** "If a Martian landed, drank a frap and went back to Mars, the world would sigh with relief."
+- **Quote card:** "If a Martian landed… drank a frap or a cup of coffee and then went back to Mars, the whole world would breathe a sigh of relief."
 - **Hashtags:** #Disclosure #UFOs #SimulationTheory #NonHumanIntelligence #Podcast
 
 > No one gives a shit if Martians are visiting the earth at this point. We've been all psyoped out. If a Martian landed, got out of the thing, walked around, drank a frap or a cup of coffee and then went back to Mars, the whole world would breathe a sigh of relief. "Oh shit, that wasn't that bad. What were they making a big deal out of it for?" … What freaks people out is that we are in a powerless situation where we are the subjects of an experiment, a very highly unethical criminal experiment, but nothing we can do about it.
@@ -33,7 +33,7 @@
 - **Speaker:** JT
 - **Why it works:** A real-world tech hook (lab-grown human brain cells playing Pong, then Doom) that builds to a big claim: the server racks look like what remote viewers describe at the origin of our universe.
 - **Caption:** Cortical Labs grows computers out of human brain cells. JT points out the first thing those cells ever experienced was Pong, then Doom, and says the racks of networked pods look almost exactly like what remote viewers describe at the origin of our reality.
-- **Quote card:** "The very first thing they ever experienced was the game Pong. It was a simulation."
+- **Quote card:** "The very first thing they ever experienced… was originally the game Pong. It was a simulation."
 - **Hashtags:** #SimulationTheory #CorticalLabs #BrainOrganoids #RemoteViewing #AI
 
 > The first thing that Cortical Labs did when they developed this technology was teach these organoids how to play Pong. So the very first thing they ever experienced, because they have no sense perception, their only experience of anything beyond their own existence, however limited that might be, was originally the game Pong. It was a simulation. The second thing they taught these brain organoids to do is to play the game Doom, which is a simulated first-person shooter set in hell, basically. So the organoids in the tubes play Pong, and they play Doom. … They have now begun to wire them together. They have begun building server farms … a data center in Melbourne and a data center in Singapore. And those data centers are giant racks with these pods that look like CPAP machines, one after another after another, which is nearly identical to what remote viewers see when they look at the origin of our universe and the question about whether we live in a simulation.
