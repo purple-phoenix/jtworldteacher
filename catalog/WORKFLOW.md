@@ -141,6 +141,38 @@ Keep both generated files as `transcripts/YYYY-MM-DD-slug.txt` and `transcripts/
 
 ### Automated intake and failures
 
+`bash catalog/scripts/download-space.sh <url>` saves the audio and its catalog
+record. `bash catalog/scripts/process-spaces.sh -f urls.txt` also transcribes
+each recording. Both intake commands use Python 3.9 or later and check the
+Space ID before downloading or transcribing.
+
+A known ID resumes under its existing catalog filename even if the title
+changes. Intake keeps the existing post, any downloaded M4A, and any saved
+TXT or VTT byte-for-byte. The batch command fills in a missing transcript
+using the same rules as the watcher below.
+
+For a new ID, intake checks the proposed key against catalog posts, local audio
+and transcripts, episode page slugs, and enclosure filenames. For example:
+
+```text
+Filename collision for 2026-12-08-roundtable. Incoming Space 1ExampleBBBBB conflicts with catalog/posts/2026-12-08-roundtable-space.md (Space 1ExampleAAAAA).
+```
+
+An orphaned M4A or transcript is reported as having `no trustworthy Space ID`.
+Check the reported path against the recording's source before resolving the
+name. Intake leaves the reported path in place.
+`download-space.sh` exits nonzero on a collision. `process-spaces.sh` continues
+with unrelated URLs, counts the collisions in its final status, and exits
+nonzero.
+
+Concurrent intake runs lock the ID and filename in `catalog/spaces/audio/.intake/`.
+Intake saves the catalog record before linking the finished M4A into
+`catalog/spaces/audio/`, so the watcher only picks up completed downloads from
+these commands. The operating system releases locks when intake exits. Keep the
+lock files in place while any intake run is active. The check uses the
+recorded ID to establish ownership, so it cannot verify that audio saved
+before this check was added matches its record.
+
 Run `bash catalog/scripts/parallel-pipeline.sh catalog/spaces/queue.txt` for
 parallel downloads and sequential transcription, or run
 `bash catalog/scripts/transcribe-pending.sh` for one transcription pass.
