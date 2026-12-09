@@ -67,13 +67,8 @@ class SpaceRecordIndexTests(unittest.TestCase):
     def generate_record(self, catalog, script_name):
         script = catalog / "scripts" / script_name
         script.parent.mkdir(parents=True)
-        shutil.copyfile(SCRIPTS / script_name, script)
-
-        audio = catalog / "spaces" / "audio" / f"{SLUG}.m4a"
-        transcript = catalog / "spaces" / "transcripts" / f"{SLUG}.txt"
-        for fixture in (audio, transcript):
-            fixture.parent.mkdir(parents=True)
-            fixture.write_text("fixture\n", encoding="utf-8")
+        for name in (script_name, "intake-space.py", "transcribe-pending.sh"):
+            shutil.copyfile(SCRIPTS / name, script.parent / name)
 
         home = catalog.parent / "home"
         model = home / ".whisper-models" / "ggml-large-v3-turbo.bin"
@@ -82,12 +77,22 @@ class SpaceRecordIndexTests(unittest.TestCase):
 
         bin_dir = catalog.parent / "bin"
         bin_dir.mkdir()
-        metadata = (
-            'test "$1" = --print || exit 1\n'
-            'echo "space-id|Example Space|20260101"'
-        )
-        for name, command in (("yt-dlp", metadata), ("ffmpeg", "exit 1"),
-                              ("whisper-cli", "exit 1")):
+        tools = {
+            "yt-dlp": (
+                'if [ "$1" = --print ]; then\n'
+                '  echo "space-id|Example Space|20260101"\n'
+                'else\n'
+                '  echo audio > "$3"\n'
+                'fi'
+            ),
+            "ffmpeg": 'for output do :; done\necho wav > "$output"',
+            "whisper-cli": (
+                'while [ "$1" != -of ]; do shift; done\n'
+                'echo transcript > "$2.txt"\n'
+                'echo WEBVTT > "$2.vtt"'
+            ),
+        }
+        for name, command in tools.items():
             tool = bin_dir / name
             tool.write_text(f"#!/bin/sh\n{command}\n", encoding="utf-8")
             tool.chmod(0o755)

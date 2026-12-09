@@ -4,6 +4,7 @@
 #
 # Usage:
 #   bash transcribe-pending.sh         # one pass over what's there now, then exit
+#   bash transcribe-pending.sh --file <path> # one completed intake M4A
 #   bash transcribe-pending.sh --watch # after each pass, check audio/.stop-transcriber
 #                                      # only the flag requests a final pass
 #                                      # otherwise sleep 10 seconds before the next pass
@@ -217,7 +218,15 @@ run_pass() {
   done
 }
 
-if $watch_mode; then
+if [[ "${1:-}" == "--file" ]]; then
+  audio="${2:-}"
+  if [[ "${audio%/*}" != "$AUDIO_DIR" || "$audio" != *.m4a || ! -f "$audio" || -L "$audio" ]]; then
+    echo "Expected a completed M4A directly under $AUDIO_DIR: $audio" >&2
+    exit 1
+  fi
+  # Intake links the final name only after the downloader finishes.
+  process_one "$audio" true
+elif $watch_mode; then
   echo "watcher: starting (use .stop-transcriber to finish)"
   while true; do
     run_pass
