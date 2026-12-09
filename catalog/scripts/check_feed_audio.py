@@ -261,7 +261,9 @@ def main(argv=None):
     for index, item in enumerate(items, 1):
         enclosures = item.findall("enclosure")
         if len(enclosures) != 1:
-            print(f"FAIL {item_label(item, index)}")
+            label = item_label(item, index)
+            header = label if label == f"item {index}" else f"item {index} ({label})"
+            print(f"FAIL {header}")
             print(f"  {enclosure_count_reason(len(enclosures))}")
             item_failures += 1
             continue

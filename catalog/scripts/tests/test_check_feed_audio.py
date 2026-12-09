@@ -333,8 +333,8 @@ class CheckFeedAudioTests(unittest.TestCase):
 
     def test_reports_missing_enclosure_and_checks_other_valid_items(self):
         cases = (
-            ("missing-audio", episode_item(slug="missing-audio"), "FAIL missing-audio", True),
-            ("title-only", episode_item(title="Bonus Talk"), "FAIL Bonus Talk", True),
+            ("missing-audio", episode_item(slug="missing-audio"), "FAIL item 1 (missing-audio)", True),
+            ("title-only", episode_item(title="Bonus Talk"), "FAIL item 1 (Bonus Talk)", True),
             ("unlabeled", episode_item(), "FAIL item 2", False),
         )
         for name, invalid_item, expected_header, invalid_first in cases:
@@ -371,7 +371,7 @@ class CheckFeedAudioTests(unittest.TestCase):
                 )
                 status, output = self.run_audit(feed_bytes=feed)
                 self.assertEqual(status, 1, output)
-                self.assertIn(f"FAIL {slug}", output)
+                self.assertIn(f"FAIL item 2 ({slug})", output)
                 self.assertIn("episode item has 2 enclosures (expected 1)", output)
                 self.assertIn(f"OK {AUDIO_URL}", output)
                 self.assertIn(
@@ -385,13 +385,15 @@ class CheckFeedAudioTests(unittest.TestCase):
 
     def test_canceling_missing_and_duplicate_enclosures_both_fail_without_probing(self):
         feed = custom_feed_xml(
-            episode_item(slug="missing-audio"),
-            episode_item(slug="duplicate-audio", enclosures=(AUDIO_URL, OTHER_URL)),
+            episode_item(slug="same-slug"),
+            episode_item(slug="same-slug", enclosures=(AUDIO_URL, OTHER_URL)),
         )
         status, output = self.run_audit(feed_bytes=feed)
         self.assertEqual(status, 1, output)
-        self.assertIn("FAIL missing-audio", output)
-        self.assertIn("FAIL duplicate-audio", output)
+        self.assertIn("FAIL item 1 (same-slug)", output)
+        self.assertIn("episode item has no enclosure (expected 1)", output)
+        self.assertIn("FAIL item 2 (same-slug)", output)
+        self.assertIn("episode item has 2 enclosures (expected 1)", output)
         self.assertIn(
             "0 enclosures checked, 0 failed; 2 episode items failed enclosure count check.",
             output,
@@ -440,9 +442,9 @@ class CheckFeedAudioTests(unittest.TestCase):
         with self.stub_worker("healthy"):
             status, output = self.run_audit(feed_bytes=feed, inline=False)
         self.assertEqual(status, 1, output)
-        self.assertIn("FAIL missing-audio", output)
+        self.assertIn("FAIL item 1 (missing-audio)", output)
         self.assertIn(f"OK {AUDIO_URL}", output)
-        self.assertIn("FAIL duplicate-audio", output)
+        self.assertIn("FAIL item 3 (duplicate-audio)", output)
         self.assertIn(
             "1 enclosures checked, 0 failed; 2 episode items failed enclosure count check.",
             output,
