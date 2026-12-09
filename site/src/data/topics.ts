@@ -73,15 +73,28 @@ export const TOPICS: Topic[] = [
         slug: "2026-01-11-karmic-deep-impact",
         mentions: [
           { t: 7246, note: "JT says conscious awareness of the archons is returning and being debated, and imagines Bailey foresaw non-human intelligence openly ruling." },
+          { t: 7621, note: "JT introduces his idea of a reality hack, which he relates to strategic nonviolence, Taoism and changing circumstances without bargains with the Archons." },
+          { t: 7740, note: "Lou asks about the Monad in accounts of the Archons, and JT questions how online videos frame the idea." },
+          { t: 8006, note: "A guest asks about chaos magic. JT calls it a gateway to petitioning the Archons and discusses Grant Morrison's idea of the hypersigil." },
           { t: 8282, note: "JT cautions against chaos magic and making deals with the archons, arguing a bargain with your captor makes you a willing participant." },
         ],
       },
       {
         slug: "2026-01-20-thunderdome-saturn-neptune-and-the-archons",
         mentions: [
+          { t: 2862, note: "JT connects the Intuitive Underground material on the Archons to traditions he traces to Zoroaster and early Christianity." },
           { t: 3659, note: "JT walks through the ancient model: aerial toll houses, ascent through seven planetary spheres, and archons who must let a soul pass." },
+          { t: 3797, note: "JT describes accounts of spells recited at planetary gates and compares them with the Christian tradition of an angelic escort." },
           { t: 3896, note: "JT says the archons built an artificial eighth sphere, a matrix, a motif found in esoteric Buddhism and later Theosophy." },
+          { t: 3998, note: "JT compares Intuitive Underground's reported post-death tribunal to stories about the weighing of the heart." },
+          { t: 4218, note: "JT explains how he distinguishes being aware of the supposed afterlife trap from making changes in how a person lives." },
           { t: 5042, note: "JT maps the seven planets onto archonic behavior patterns that must be addressed while alive, linking them to karma." },
+          { t: 5761, note: "JT proposes a connection between the aerial toll houses and the seven deadly sins and expands on how he associates Jupiter with wealth." },
+          { t: 6076, note: "JT argues that people imitate the Archons when they oppress others, and connects his idea of awakening with changing that behavior." },
+          { t: 6855, note: "JT asks what the conjunction could mean for escaping the Archons and explains why he sees the next few months as a chance for individual awakening." },
+          { t: 7321, note: "JT recounts the Archons imprisoning Adam in the Apocryphon of John and compares the story with modern remote-viewing accounts." },
+          { t: 8015, note: "JT explains his reading of Paul's references to rulers and principalities as references to the Archons." },
+          { t: 9367, note: "JT describes why he thinks the Archons encourage conflict and why he emphasizes how people treat each other." },
         ],
       },
       {
@@ -252,13 +265,16 @@ export const TOPICS: Topic[] = [
         slug: "2026-01-11-karmic-deep-impact",
         mentions: [
           { t: 1642, note: "JT says remote viewing is one of his three interests, explaining the former government psychic programs and private consulting groups that followed." },
+          { t: 1715, note: "JT explains why he thinks remote viewers work in groups, with other viewers compensating when someone struggles with a target." },
         ],
       },
       {
         slug: "2026-01-20-thunderdome-saturn-neptune-and-the-archons",
         mentions: [
-          { t: 2104, note: "JT cites Intuitive Underground sessions forecasting a three-stage crisis: an April urban blackout, a July political transition, and autumn coastal flooding." },
+          { t: 1163, note: "JT recounts an Intuitive Underground session about US and Chinese technological parity and explains how he reads it against current events." },
+          { t: 2104, note: "JT recounts a Future Forecasting Group prediction of a three-stage crisis involving a blackout, political transition, and coastal flooding." },
           { t: 3611, note: "JT discusses Intuitive Underground data on the tunnel of light as a trap and a corrupt post-death tribunal, matching ancient sources." },
+          { t: 4139, note: "JT recalls Ingo Swann's ideas about psychic perception after death and why some remote viewers emphasized training it." },
           { t: 4228, note: "JT argues remote viewers and astrologers are awareness specialists who mistake awareness for the answer to the afterlife problem." },
         ],
       },
@@ -285,6 +301,7 @@ export const TOPICS: Topic[] = [
         slug: "2026-03-27-you-re-screwed-astrology-questions-answered",
         mentions: [
           { t: 4720, note: "JT cites Intuitive Underground remote viewing data on China overtaking the US as support for his forecast." },
+          { t: 5524, note: "Buddy (Alien Protocols) describes a timeline feature in controlled remote viewing and asks about forecasts five and ten years ahead." },
           { t: 8950, note: "JT discusses remote viewer sessions on the Kill Shot, pole shifts and a Doom Room scenario, framed as a thought exercise." },
         ],
       },
@@ -315,7 +332,14 @@ export const TOPICS: Topic[] = [
         slug: "2026-04-22-suck-it-dan-waites",
         mentions: [
           { t: 4584, note: "JT recounts a guest's claim that Lyn Buchanan's CRV timelines predict event timing, and objects that viewers vary by about five years." },
+          { t: 5581, note: "Morgan Farrell describes why he finds exact calendar dates and open-ended future targets difficult to express in remote-viewing tasking." },
+          { t: 5948, note: "JT asks Morgan Farrell about recognizing fictional targets and how that distinction figures in a viewer's training." },
+          { t: 6316, note: "Morgan Farrell explains how he relates Jung's model of the psyche to remote viewing and discusses the risk of taking on a tasker's expectations." },
+          { t: 6456, note: "JT distinguishes the skills of a remote viewer from the skills of a teacher and compares the two roles to athletes and coaches." },
+          { t: 6630, note: "JT contrasts tracking individual viewers' scores with training a team and looking for agreement across its reports." },
           { t: 6792, note: "Morgan Farrell says Ed Dames knew he wasn't the best viewer but led remote viewing's expansion and refinement beyond its military roots." },
+          { t: 7002, note: "Morgan Farrell responds to criticism of Dames's protocol and explains why he considers it a more efficient form of controlled remote viewing." },
+          { t: 7242, note: "JT says learning how AI works gave him a way to explain what he values in technical remote viewing." },
           { t: 7397, note: "JT defends technical remote viewing and says the TRV community is needed now, with Ed Dames gone." },
         ],
       },
@@ -540,8 +564,12 @@ export const TOPICS: Topic[] = [
         slug: "2026-04-22-suck-it-dan-waites",
         mentions: [
           { t: 3473, note: "JT says he and Morgan Farrell developed Astro RV and criticizes a second project launched by Dan Waites' World Astrology Report." },
+          { t: 4214, note: "JT reviews Dan Waites's April 19 Astro-RV forecast and wonders whether its results reflected Waites's own expectations." },
           { t: 4729, note: "JT argues Astro RV could narrow remote viewing's multi-year prediction windows and widen what viewers can perceive in the future." },
           { t: 4940, note: "Morgan Farrell says his one-word summary of how Astro RV has gone is disappointment, as it has been treated as a toy." },
+          { t: 5085, note: "JT argues that the predictable positions of the planets could provide reference points for combining astrology and remote viewing." },
+          { t: 5497, note: "JT likens the use of astrological transits in remote viewing to giving a viewer coordinates in the future." },
+          { t: 5765, note: "Morgan Farrell proposes using astrology separately to estimate when an event identified in remote viewing might occur." },
         ],
       },
       {
@@ -599,14 +627,26 @@ export const TOPICS: Topic[] = [
         slug: "2026-01-11-karmic-deep-impact",
         mentions: [
           { t: 1004, note: "JT introduces 'Karmic Deep Impact': a once-in-6,400-year Saturn-Neptune alignment on February 20 with a roughly three-year orb." },
+          { t: 1261, note: "JT describes Saturn as a limit on the ideals he associates with Neptune and explains how he thinks the move from Pisces to Aries could play out in daily life." },
+          { t: 2690, note: "JT describes the 36-year cycle and explains how he thinks ideas, inventions and social movements take definite form at the conjunction." },
           { t: 2845, note: "JT argues zero degrees Aries is the world's ascendant, the identity point of reality, so events there shape history for long." },
           { t: 3179, note: "JT argues 36 years of internet self-disclosure can now be scraped and profiled by AI; he calls that the karmic deep impact." },
+          { t: 4160, note: "JT describes the conjunction at the Aries point as a low point for the world that he expects to unfold over several years." },
+          { t: 4307, note: "JT explains why the conjunction's proximity to the IC, the point he associates with home in the US chart, matters in his reading." },
+          { t: 4615, note: "JT discusses how he thinks the same conjunction could help some people bring a creative project into tangible form." },
+          { t: 5359, note: "JT speculates that spiritual knowledge could re-emerge around the conjunction and considers whether it could spread through new leaders or shared experiences." },
+          { t: 5629, note: "JT traces how he thinks a spiritual impulse could take different forms as Saturn and Neptune move through successive signs." },
+          { t: 5841, note: "JT explains why he is watching for Mars to cross the conjunction degree before drawing conclusions about its effects." },
+          { t: 6074, note: "Lou asks whether the period would bring the consequences of personal and collective actions to a head at the same time." },
+          { t: 6308, note: "JT gives a hypothetical Bigfoot sighting as an example of how a subject of speculation could become widely accepted during the conjunction." },
         ],
       },
       {
         slug: "2026-01-20-thunderdome-saturn-neptune-and-the-archons",
         mentions: [
+          { t: 1728, note: "JT describes Mars entering Aries as a possible trigger for events he associates with the Saturn-Neptune conjunction." },
           { t: 2533, note: "JT argues the US is hit hardest because the Saturn-Neptune conjunction at 0 Aries lands on its natal IC." },
+          { t: 2767, note: "JT links the conjunction and the other outer-planet shifts to the possibility of new religious or spiritual movements." },
           { t: 6654, note: "JT says the conjunction brings collective delusion and fraud alongside mass awakening, so everyone will think they are awakening." },
           { t: 8994, note: "JT closes by calling this once-in-6,400-years crystallization of karma and reality a go moment to focus on archonic traits." },
         ],
@@ -625,7 +665,11 @@ export const TOPICS: Topic[] = [
         mentions: [
           { t: 2023, note: "JT calls the February 20 Saturn-Neptune conjunction the most notable in lifetimes, with Mars crossing zero Aries as trigger." },
           { t: 2200, note: "JT explains zero Aries as the world point and argues an outer-planet conjunction there can shape history for centuries." },
+          { t: 2275, note: "JT discusses his reading of the Saturn-Neptune conjunction as a marker of changes to civilization and connects Neptune with oil." },
+          { t: 2493, note: "JT lays out how he expects the conjunction to unfold, from early signs to what he sees as a turning point when Mars crosses zero degrees Aries." },
           { t: 3514, note: "JT argues Saturn-Neptune conjunctions in Aries historically coincide with Russia fighting a war, and says none has occurred since antiquity." },
+          { t: 5122, note: "JT connects his reading of Mars crossing zero degrees Aries with a possible further disruption to oil supplies." },
+          { t: 9975, note: "JT links Mars crossing zero degrees Aries around Orthodox Easter to his reading of the conjunction as a time of religious change." },
         ],
       },
       {
@@ -684,6 +728,7 @@ export const TOPICS: Topic[] = [
         mentions: [
           { t: 1438, note: "JT says the best tools for timing exact events are eclipses or a fast planet like Mars crossing a long-term outer-planet position." },
           { t: 2437, note: "JT expects acceleration around the eclipse just before the Saturn-Neptune conjunction, which he says may shake the UFOX scene." },
+          { t: 3253, note: "JT explains why he sometimes dates the beginning of a planetary cycle from the eclipse that follows the conjunction, using the 1993 Uranus-Neptune conjunction as an example." },
         ],
       },
       {
@@ -691,6 +736,7 @@ export const TOPICS: Topic[] = [
         mentions: [
           { t: 831, note: "JT says inner planets and eclipses trigger outer-planet transits, explaining why exact transit dates often show no event." },
           { t: 1682, note: "JT argues ordinary full and new moons rarely matter, but eclipses and their activations can mark life-changing years." },
+          { t: 1769, note: "JT explains how he uses later aspects to an eclipse to look for dates when its themes might become apparent." },
         ],
       },
       {
@@ -748,14 +794,19 @@ export const TOPICS: Topic[] = [
         mentions: [
           { t: 1125, note: "JT argues Saturn-Neptune in Aries signals war and that Uranus entering Gemini in summer 2026 splits the world into two camps." },
           { t: 4307, note: "JT links the transit's near-exact hit on the US chart's IC to homeland themes, citing Greenland rare earths and Venezuela oil." },
+          { t: 4464, note: "JT connects Uranus in Gemini with political divisions in the United States and asks how global alliances might divide." },
           { t: 4712, note: "JT says Saturn-Neptune conjunctions in Aries have historically coincided with Russian military success, and cautions against misreading that." },
+          { t: 4836, note: "JT compares what he sees as signs of US decline with social changes during the Soviet Union's collapse." },
         ],
       },
       {
         slug: "2026-01-20-thunderdome-saturn-neptune-and-the-archons",
         mentions: [
+          { t: 740, note: "JT explains how he reads Uranus opposite Mars in his chart of the nuclear age." },
           { t: 1486, note: "JT explains outer-planet ingresses, such as Pluto into Aquarius and October 7, as keys to the period's themes, with Mars as trigger." },
+          { t: 1868, note: "JT relates the cycle of Uranus to generational theory and compares the outer planets' current sign changes with periods of crisis in US history." },
           { t: 1920, note: "JT likens the ICE warrantless-entry memo to the writs-of-assistance grievances of the American Revolution, which he ties to Pluto in Aquarius." },
+          { t: 3422, note: "JT describes a multiyear alignment of the outer planets and discusses why he associates it with spiritual awakening." },
         ],
       },
       {
@@ -770,9 +821,18 @@ export const TOPICS: Topic[] = [
       {
         slug: "2026-03-27-you-re-screwed-astrology-questions-answered",
         mentions: [
-          { t: 2630, note: "JT forecasts Uranus entering Gemini around July as a stark global and domestic division, citing the American Revolution and World War II." },
+          { t: 242, note: "JT describes Babylonian scribes recording astronomical and political events, which he sees as the basis of an analog model." },
+          { t: 955, note: "JT discusses why he associates Uranus in Taurus with right-wing populism and how he thinks Venus in Taurus could make its imagery more visible." },
+          { t: 2615, note: "JT expects Mars's early July activation of Uranus in Gemini to coincide with sharper global and domestic divisions, citing the American Revolution and World War II." },
+          { t: 2956, note: "JT answers a question about reading wars in past charts and warns that the prevalence of wars makes confirmation bias easy." },
+          { t: 3019, note: "JT discusses the religious conflicts he associates with Pluto in Aquarius and Neptune in Aries." },
           { t: 3254, note: "JT compares the Civil War to a coming sectarian divide under Uranus in Gemini, framing both sides as crusades." },
+          { t: 4485, note: "JT discusses the Strait of Hormuz as part of his reading of a wider conflict and describes how he thinks an oil disruption would affect supply chains." },
+          { t: 5877, note: "JT describes Uranus as a marker of when people notice existing divisions and uses its shift from Taurus to Gemini as an example." },
+          { t: 6613, note: "JT explains how he reads Pluto's passage through earlier signs as a series of changes in what society sees as threatening." },
           { t: 6831, note: "JT argues Pluto's move into Aquarius, around October 7, coincided with religious crusades and a widening Middle East conflict." },
+          { t: 7043, note: "JT uses data centers to illustrate how he reads Pluto in Aquarius as showing risks from technology and risks to technology." },
+          { t: 7327, note: "JT relates the Aquarius–Leo opposition to how he reads the American and French revolutions and events in Iran." },
         ],
       },
       {
@@ -793,7 +853,8 @@ export const TOPICS: Topic[] = [
       {
         slug: "2026-04-22-suck-it-dan-waites",
         mentions: [
-          { t: 4172, note: "JT argues the nuclear-age mundane chart was a poor choice for Dan Waites' Astro RV session because it needed natal-style targeting." },
+          { t: 4172, note: "JT argues that Dan Waites's Astro-RV project needed natal-style targeting and gives his own use of the nuclear-age chart as an example." },
+          { t: 4352, note: "JT describes mundane astrology as a way to identify turning points and periods in history." },
           { t: 4444, note: "JT stands by April 11-12 as the real pivot point, citing later pipeline explosions and earthquakes in Japan." },
         ],
       },
@@ -949,12 +1010,17 @@ export const TOPICS: Topic[] = [
         mentions: [
           { t: 1853, note: "JT prefers the term 'reality overlay' to simulation or matrix and says session material supports it." },
           { t: 2408, note: "JT says civilizations throughout history described the world as illusory, which he frames as the reality overlay." },
+          { t: 2561, note: "JT uses a magnet and iron filings to illustrate how he thinks the collective unconscious shapes visible experience." },
         ],
       },
       {
         slug: "2026-01-20-thunderdome-saturn-neptune-and-the-archons",
         mentions: [
           { t: 3045, note: "JT identifies the Apocryphon of John as the text describing what he calls the reality overlay, or matrix simulation." },
+          { t: 3127, note: "JT describes how he sees echoes of the reality overlay in Manichaeism and other ancient traditions." },
+          { t: 3909, note: "JT describes the artificial eighth sphere as another way of talking about his proposed reality overlay." },
+          { t: 7549, note: "JT says an expert in Mesoamerican texts drew a parallel between the White Castle of Death and the eighth sphere of Western esotericism." },
+          { t: 8944, note: "JT questions linear time within his model of a reality overlay and describes experience as a collective dream." },
           { t: 9448, note: "JT ties a clairvoyant's reality-overlay account to the Gospel of Thomas and Musk's argument that a simulation conserves the most unusual outcome." },
         ],
       },
@@ -975,7 +1041,10 @@ export const TOPICS: Topic[] = [
         mentions: [
           { t: 7861, note: "JT maps Pluto, Neptune and Uranus onto the simulation, with Uranus as the awakener to an artificial reality." },
           { t: 8625, note: "JT argues the reality overlay exists to produce emergent solutions to problems, tying it to natural selection and suffering." },
+          { t: 8920, note: "Shane uses a computer running out of memory as a metaphor for the simulation JT has been describing and brings up the Mandela effect." },
+          { t: 9005, note: "JT says a viewer's session showed the pole shift as the experience of a drive being wiped outside the reality overlay." },
           { t: 9187, note: "JT links remote viewing data and the computers made from human brain cells to his claim that we run on biological hardware." },
+          { t: 9366, note: "JT describes, as a thought exercise, Intuitive Underground's account of a simulation drawing power from consciousness." },
         ],
       },
       {
@@ -1000,7 +1069,21 @@ export const TOPICS: Topic[] = [
         mentions: [
           { t: 463, note: "JT argues simulation theory is usually misunderstood: if events happen in minds, it's a computer-generated dream running on an actual biological system." },
           { t: 680, note: "JT notes news of computers running on cloned human brain cells broke after his talks, and ties the boxes to abduction reports." },
+          { t: 1039, note: "JT calls the simulation an induced collective dream and turns to archetypes as a way to interpret it." },
+          { t: 1244, note: "JT connects ancient omen reading to his idea that symbols carry meaning across dreams and waking life." },
+          { t: 1358, note: "JT imagines the astral plane as a layer of dreaming within a wider simulated reality." },
+          { t: 1523, note: "JT relays an esoteric teaching that dreams can offer a window onto a deeper reality. He says he no longer remembers where he heard it." },
+          { t: 1850, note: "JT uses thunderstorms and the idea of a brainstorm to suggest how changes outside a simulation might be experienced inside it." },
+          { t: 2037, note: "JT proposes that a biological simulation generates novel solutions by recombining information, drawing a parallel with AI." },
           { t: 2168, note: "JT argues life is full of suffering because the simulation's goal is solving problems, so every event carries a problem." },
+          { t: 2466, note: "JT imagines periodic catastrophes as increasingly difficult problems near the end of a simulation." },
+          { t: 2544, note: "JT recounts a remote viewer's account of a pole reversal and speculates that the apparent catastrophe represents data being taken out of the simulation." },
+          { t: 2832, note: "JT rereads the Kabbalah and Rudolf Steiner through his idea that some figures and forces survive from one simulated cycle to the next." },
+          { t: 3024, note: "JT uses a computer managing its processing load to illustrate how he imagines a simulation might limit social activity as it winds down." },
+          { t: 3168, note: "JT compares Jung's Unus Mundus to a magnet under paper, with the visible iron filings standing in for a deeper reality people cannot see." },
+          { t: 3341, note: "JT uses a fireworks finale to illustrate why he thinks several kinds of catastrophe might cluster at the end of a simulation." },
+          { t: 5224, note: "JT uses a character in a book to illustrate his view of how several futures can feel possible within a story whose ending is fixed." },
+          { t: 7132, note: "JT says a conversation about AI made him more certain of his simulation hypothesis." },
         ],
       },
       {
@@ -1150,7 +1233,15 @@ export const TOPICS: Topic[] = [
         slug: "2026-01-11-karmic-deep-impact",
         mentions: [
           { t: 5272, note: "JT says UFO-community predictions of a 2026 spiritual unfolding may be grifters repackaging astrological forecasts as extraterrestrial prophecy." },
+          { t: 5503, note: "JT recalls Josh Maitland reporting UFOs and discusses whether the spiritual change he predicts might involve UFO experiences." },
           { t: 6817, note: "JT recounts treating 3I/ATLAS as an eschatological sign more than an alien question, and how the narrative around it shifted." },
+          { t: 6870, note: "A guest argues that the burst of attention around 3I/ATLAS was as telling as the object itself and discusses how remote-viewing accounts helped drive that interest." },
+        ],
+      },
+      {
+        slug: "2026-01-20-thunderdome-saturn-neptune-and-the-archons",
+        mentions: [
+          { t: 1782, note: "JT says Chris Bledsoe's April 12 prediction first named a red Regulus and then Mars. JT connects the change to Mars activating the conjunction." },
         ],
       },
       {
@@ -1163,6 +1254,9 @@ export const TOPICS: Topic[] = [
         slug: "2026-03-27-you-re-screwed-astrology-questions-answered",
         mentions: [
           { t: 9840, note: "JT discusses Chris Bledsoe's predicted new knowledge and NHI contact, with remote viewers saying he had a real experience." },
+          { t: 10043, note: "JT reads the new knowledge in Bledsoe's account as gnosis, or spiritual knowledge." },
+          { t: 10143, note: "JT compares Bledsoe's account of the divine feminine with the Book of Enoch and a scenario he says appears in remote-viewing material." },
+          { t: 10509, note: "JT compares black boxes reported in remote-viewing sessions with similar imagery in accounts of alien abduction." },
         ],
       },
       {
@@ -1174,7 +1268,9 @@ export const TOPICS: Topic[] = [
       {
         slug: "2026-04-22-suck-it-dan-waites",
         mentions: [
+          { t: 714, note: "JT compares accounts of boxes said to contain consciousness in UFO abduction stories with the biological computing devices he has been discussing." },
           { t: 1719, note: "JT proposes that some UFO abduction memories are screen memories concealing a real event involving real people, possibly under anesthesia." },
+          { t: 4502, note: "JT shares his reading of Chris Bledsoe's prediction about new knowledge entering the world and questions whether it would appear as a news event." },
         ],
       },
       {
@@ -1286,6 +1382,7 @@ export const TOPICS: Topic[] = [
         slug: "2026-01-20-thunderdome-saturn-neptune-and-the-archons",
         mentions: [
           { t: 276, note: "JT recounts drifting into the UFOX orbit via the Doom Room and argues its content creators do not actually believe in aliens." },
+          { t: 353, note: "JT compares the in-person UFO meetings he attended in the 1990s with the emphasis on entertainment he sees in UFOx." },
           { t: 2486, note: "JT forecasts that a prominent male UFOX figure may leave the scene around the coming eclipse, citing UFOX's natal Mars." },
         ],
       },
@@ -1293,6 +1390,12 @@ export const TOPICS: Topic[] = [
         slug: "2026-03-27-you-re-screwed-astrology-questions-answered",
         mentions: [
           { t: 6872, note: "JT says some in the UFOx scene show AI-induced delusion, linking it to Pluto in Aquarius transits." },
+        ],
+      },
+      {
+        slug: "2026-04-22-suck-it-dan-waites",
+        mentions: [
+          { t: 7603, note: "JT revisits predictions he made about UFOx a year earlier and explains why he sees personal feuds as a distraction." },
         ],
       },
       {
