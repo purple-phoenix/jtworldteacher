@@ -37,6 +37,21 @@ def feed_xml(*urls):
     return f"<rss><channel>{''.join(items)}</channel></rss>".encode()
 
 
+def custom_feed_xml(*items):
+    return f"<rss><channel>{''.join(items)}</channel></rss>".encode()
+
+
+def episode_item(slug=None, enclosures=(), title=None):
+    parts = []
+    if title is not None:
+        parts.append(f"<title>{title}</title>")
+    if slug is not None:
+        parts.append(f"<link>https://example.test/podcast/{slug}/</link>")
+    for url in enclosures:
+        parts.append(f'<enclosure url="{url}" type="audio/mp4" length="1234"/>')
+    return f"<item>{''.join(parts)}</item>"
+
+
 def stubbed_worker_command(command, scenario):
     bootstrap = "import runpy, sys; runpy.run_path(sys.argv.pop(1))['run_stubbed_worker']()"
     return [command[0], "-c", bootstrap, __file__, scenario, *command[1:]]
@@ -120,13 +135,13 @@ class CheckFeedAudioTests(unittest.TestCase):
         response.msg = "fake HTTPS response"
         return response
 
-    def run_audit(self, *urls, remote=False, selection=None, inline=True):
+    def run_audit(self, *urls, feed_bytes=None, remote=False, selection=None, inline=True):
         stdout, stderr = StringIO(), StringIO()
         launcher = (patch.object(audit, "check_enclosure_with_deadline",
                                  audit.check_enclosure, create=True) if inline else nullcontext())
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "feed.xml"
-            path.write_bytes(feed_xml(*urls))
+            path.write_bytes(feed_xml(*urls) if feed_bytes is None else feed_bytes)
             args = [FEED_URL if remote else str(path)]
             if selection is not None:
                 args.extend(["--episode", selection])
@@ -314,4 +329,134 @@ class CheckFeedAudioTests(unittest.TestCase):
         status, output = self.run_audit()
         self.assertEqual(status, 1, output)
         self.assertIn("no episode enclosures", output)
+        self.assertEqual(self.requests, [])
+
+    def test_reports_missing_enclosure_and_checks_other_valid_items(self):
+        cases = (
+            ("missing-audio", episode_item(slug="missing-audio"), "FAIL item 1 (missing-audio)", True),
+            ("title-only", episode_item(title="Bonus Talk"), "FAIL item 1 (Bonus Talk)", True),
+            ("unlabeled", episode_item(), "FAIL item 2", False),
+        )
+        for name, invalid_item, expected_header, invalid_first in cases:
+            with self.subTest(case=name):
+                self.requests.clear()
+                valid_item = episode_item(slug=EPISODE_SLUG, enclosures=(AUDIO_URL,))
+                items = (invalid_item, valid_item) if invalid_first else (valid_item, invalid_item)
+                status, output = self.run_audit(feed_bytes=custom_feed_xml(*items))
+                self.assertEqual(status, 1, output)
+                self.assertIn(expected_header, output)
+                self.assertIn("episode item has no enclosure (expected 1)", output)
+                self.assertIn(f"OK {AUDIO_URL}", output)
+                self.assertIn(
+                    "1 enclosures checked, 0 failed; 1 episode item failed enclosure count check.",
+                    output,
+                )
+                self.assertEqual(self.requests, [
+                    (AUDIO_URL, "HEAD", None),
+                    (AUDIO_URL, "GET", "bytes=0-0"),
+                ])
+
+    def test_reports_duplicate_enclosures_and_checks_other_valid_items(self):
+        third_url = "https://example.test/three.m4a"
+        cases = (
+            ("identical", "duplicate-same", (OTHER_URL, OTHER_URL)),
+            ("distinct", "duplicate-distinct", (OTHER_URL, third_url)),
+        )
+        for name, slug, dup_urls in cases:
+            with self.subTest(case=name):
+                self.requests.clear()
+                feed = custom_feed_xml(
+                    episode_item(slug=EPISODE_SLUG, enclosures=(AUDIO_URL,)),
+                    episode_item(slug=slug, enclosures=dup_urls),
+                )
+                status, output = self.run_audit(feed_bytes=feed)
+                self.assertEqual(status, 1, output)
+                self.assertIn(f"FAIL item 2 ({slug})", output)
+                self.assertIn("episode item has 2 enclosures (expected 1)", output)
+                self.assertIn(f"OK {AUDIO_URL}", output)
+                self.assertIn(
+                    "1 enclosures checked, 0 failed; 1 episode item failed enclosure count check.",
+                    output,
+                )
+                self.assertEqual(self.requests, [
+                    (AUDIO_URL, "HEAD", None),
+                    (AUDIO_URL, "GET", "bytes=0-0"),
+                ])
+
+    def test_canceling_missing_and_duplicate_enclosures_both_fail_without_probing(self):
+        feed = custom_feed_xml(
+            episode_item(slug="same-slug"),
+            episode_item(slug="same-slug", enclosures=(AUDIO_URL, OTHER_URL)),
+        )
+        status, output = self.run_audit(feed_bytes=feed)
+        self.assertEqual(status, 1, output)
+        self.assertIn("FAIL item 1 (same-slug)", output)
+        self.assertIn("episode item has no enclosure (expected 1)", output)
+        self.assertIn("FAIL item 2 (same-slug)", output)
+        self.assertIn("episode item has 2 enclosures (expected 1)", output)
+        self.assertIn(
+            "0 enclosures checked, 0 failed; 2 episode items failed enclosure count check.",
+            output,
+        )
+        self.assertEqual(self.requests, [])
+
+    def test_single_episode_selection_ignores_invalid_siblings_and_rejects_invalid_target(self):
+        third_url = "https://example.test/three.m4a"
+        feed = custom_feed_xml(
+            episode_item(slug=EPISODE_SLUG, enclosures=(AUDIO_URL,)),
+            episode_item(slug="missing-audio"),
+            episode_item(slug="duplicate-audio", enclosures=(OTHER_URL, third_url)),
+        )
+        for selection in (EPISODE_SLUG, AUDIO_URL):
+            with self.subTest(valid_selection=selection):
+                self.requests.clear()
+                status, output = self.run_audit(feed_bytes=feed, selection=selection)
+                self.assertEqual(status, 0, output)
+                self.assertIn("1 enclosures checked, 0 failed.", output)
+                self.assertEqual(self.requests, [
+                    (AUDIO_URL, "HEAD", None),
+                    (AUDIO_URL, "GET", "bytes=0-0"),
+                ])
+
+        invalid_cases = (
+            ("missing-audio", "Episode 'missing-audio'", "has no enclosure (expected 1)"),
+            ("duplicate-audio", "Episode 'duplicate-audio'", "has 2 enclosures (expected 1)"),
+            (OTHER_URL, f"Episode 'duplicate-audio' matching {OTHER_URL!r}",
+             "has 2 enclosures (expected 1)"),
+        )
+        for selection, expected_item, expected_reason in invalid_cases:
+            with self.subTest(invalid_selection=selection):
+                self.requests.clear()
+                status, output = self.run_audit(feed_bytes=feed, selection=selection)
+                self.assertEqual(status, 1, output)
+                self.assertIn(expected_item, output)
+                self.assertIn(expected_reason, output)
+                self.assertEqual(self.requests, [])
+
+    def test_mixed_feed_runs_subprocess_probe_for_valid_items_only(self):
+        feed = custom_feed_xml(
+            episode_item(slug="missing-audio"),
+            episode_item(slug=EPISODE_SLUG, enclosures=(AUDIO_URL,)),
+            episode_item(slug="duplicate-audio", enclosures=(OTHER_URL, OTHER_URL)),
+        )
+        with self.stub_worker("healthy"):
+            status, output = self.run_audit(feed_bytes=feed, inline=False)
+        self.assertEqual(status, 1, output)
+        self.assertIn("FAIL item 1 (missing-audio)", output)
+        self.assertIn(f"OK {AUDIO_URL}", output)
+        self.assertIn("FAIL item 3 (duplicate-audio)", output)
+        self.assertIn(
+            "1 enclosures checked, 0 failed; 2 episode items failed enclosure count check.",
+            output,
+        )
+        self.assertNotIn("request: ", output)
+
+    def test_duplicate_slug_with_missing_enclosure_is_rejected_as_ambiguous(self):
+        feed = custom_feed_xml(
+            episode_item(slug=EPISODE_SLUG, enclosures=(AUDIO_URL,)),
+            episode_item(slug=EPISODE_SLUG),
+        )
+        status, output = self.run_audit(feed_bytes=feed, selection=EPISODE_SLUG)
+        self.assertEqual(status, 1, output)
+        self.assertIn(f"Multiple episode items match {EPISODE_SLUG!r}", output)
         self.assertEqual(self.requests, [])

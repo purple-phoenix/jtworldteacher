@@ -175,14 +175,39 @@ def check_enclosure_with_deadline(enclosure):
     return result.returncode == 0
 
 
-def matches_episode(item, enclosure, selector):
-    if selector == enclosure.get("url"):
-        return True
+def episode_slug(item):
     try:
-        path = urlsplit(item.findtext("link", "")).path.rstrip("/")
+        path = urlsplit(item.findtext("link", "").strip()).path.rstrip("/")
     except ValueError:
+        return None
+    if not path:
+        return None
+    return unquote(path.rsplit("/", 1)[-1]) or None
+
+
+def item_label(item, index):
+    slug = episode_slug(item)
+    if slug:
+        return slug
+    for tag in ("title", "link", "guid"):
+        text = (item.findtext(tag) or "").strip()
+        if text:
+            return text
+    return f"item {index}"
+
+
+def matches_episode(item, selector):
+    if not selector:
         return False
-    return bool(path) and unquote(path.rsplit("/", 1)[-1]) == selector
+    if episode_slug(item) == selector:
+        return True
+    return any(enclosure.get("url") == selector for enclosure in item.findall("enclosure"))
+
+
+def enclosure_count_reason(count):
+    if count == 0:
+        return "episode item has no enclosure (expected 1)"
+    return f"episode item has {count} enclosures (expected 1)"
 
 
 def main(argv=None):
@@ -198,25 +223,60 @@ def main(argv=None):
         print(f"Cannot read feed {args.feed}: {error}", file=sys.stderr)
         return 1
 
-    enclosures = [
-        enclosure for item in items for enclosure in item.findall("enclosure")
-        if args.episode is None or matches_episode(item, enclosure, args.episode)
-    ]
     if args.episode is not None:
-        if not enclosures:
+        matched_items = [
+            (index, item) for index, item in enumerate(items, 1)
+            if matches_episode(item, args.episode)
+        ]
+        if not matched_items:
             print(f"No episode enclosure matches {args.episode!r} in {args.feed}.", file=sys.stderr)
             return 1
-        if len(enclosures) > 1:
-            print(f"Multiple episode enclosures match {args.episode!r} in {args.feed}.",
+        if len(matched_items) > 1:
+            total_enclosures = sum(len(item.findall("enclosure")) for _, item in matched_items)
+            subject = "episode enclosures" if total_enclosures > 1 else "episode items"
+            print(f"Multiple {subject} match {args.episode!r} in {args.feed}.",
                   file=sys.stderr)
             return 1
-    elif not enclosures:
+        index, item = matched_items[0]
+        enclosures = item.findall("enclosure")
+        if len(enclosures) != 1:
+            label = item_label(item, index)
+            target = (f"Episode {label!r}" if label == args.episode
+                      else f"Episode {label!r} matching {args.episode!r}")
+            detail = ("has no enclosure (expected 1)" if not enclosures
+                      else f"has {len(enclosures)} enclosures (expected 1)")
+            print(f"{target} in {args.feed} {detail}.", file=sys.stderr)
+            return 1
+        failed = int(not check_enclosure_with_deadline(enclosures[0]))
+        print(f"1 enclosures checked, {failed} failed.")
+        return failed
+
+    if not items:
         print(f"Feed {args.feed} has no episode enclosures.", file=sys.stderr)
         return 1
 
-    failures = sum(not check_enclosure_with_deadline(enclosure) for enclosure in enclosures)
-    print(f"{len(enclosures)} enclosures checked, {failures} failed.")
-    return int(failures > 0)
+    checked = 0
+    enclosure_failures = 0
+    item_failures = 0
+    for index, item in enumerate(items, 1):
+        enclosures = item.findall("enclosure")
+        if len(enclosures) != 1:
+            label = item_label(item, index)
+            header = label if label == f"item {index}" else f"item {index} ({label})"
+            print(f"FAIL {header}")
+            print(f"  {enclosure_count_reason(len(enclosures))}")
+            item_failures += 1
+            continue
+        checked += 1
+        if not check_enclosure_with_deadline(enclosures[0]):
+            enclosure_failures += 1
+
+    summary = f"{checked} enclosures checked, {enclosure_failures} failed"
+    if item_failures:
+        noun = "item" if item_failures == 1 else "items"
+        summary += f"; {item_failures} episode {noun} failed enclosure count check"
+    print(f"{summary}.")
+    return int(enclosure_failures > 0 or item_failures > 0)
 
 
 if __name__ == "__main__":
