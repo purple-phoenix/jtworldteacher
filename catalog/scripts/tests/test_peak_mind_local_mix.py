@@ -32,6 +32,44 @@ _PTY_LAUNCHER = (
 )
 
 
+def _group_has_live_process(pgid: int) -> bool:
+    # On macOS, killpg(pgid, 0) succeeds while any live process remains in pgid
+    # (even if the leader is an unreaped zombie) and raises PermissionError or
+    # ProcessLookupError once no live process remains in the group.
+    try:
+        os.killpg(pgid, 0)
+    except (ProcessLookupError, PermissionError):
+        return False
+    return True
+
+
+def _terminate_process_group(proc: subprocess.Popen, grace_seconds: float = 0.5) -> None:
+    if proc.returncode is not None:
+        return
+    pgid = proc.pid
+    # Keep proc unreaped while signaling pgid so the kernel cannot reuse pgid
+    # even if the shell exits on SIGTERM while a same-group child stays alive.
+    try:
+        os.killpg(pgid, signal.SIGTERM)
+    except (ProcessLookupError, PermissionError):
+        pass
+    deadline = time.monotonic() + grace_seconds
+    while _group_has_live_process(pgid) and time.monotonic() < deadline:
+        time.sleep(0.02)
+    if _group_has_live_process(pgid):
+        try:
+            os.killpg(pgid, signal.SIGKILL)
+        except (ProcessLookupError, PermissionError):
+            pass
+        kill_deadline = time.monotonic() + 2.0
+        while _group_has_live_process(pgid) and time.monotonic() < kill_deadline:
+            time.sleep(0.02)
+    try:
+        proc.wait(timeout=2.0)
+    except subprocess.TimeoutExpired:
+        pass
+
+
 def probe_duration(path: Path) -> float:
     result = subprocess.run(
         ["/opt/homebrew/bin/ffprobe", "-v", "error", "-select_streams", "a:0",
@@ -170,22 +208,8 @@ class RecorderTests(unittest.TestCase):
             return proc.returncode, output.decode(errors="replace")
         finally:
             try:
-                if proc is not None and proc.poll() is None:
-                    try:
-                        os.killpg(proc.pid, signal.SIGTERM)
-                    except ProcessLookupError:
-                        pass
-                    try:
-                        proc.wait(timeout=1.0)
-                    except subprocess.TimeoutExpired:
-                        try:
-                            os.killpg(proc.pid, signal.SIGKILL)
-                        except ProcessLookupError:
-                            pass
-                        try:
-                            proc.wait(timeout=2.0)
-                        except subprocess.TimeoutExpired:
-                            pass
+                if proc is not None and proc.returncode is None:
+                    _terminate_process_group(proc)
             finally:
                 selector.close()
                 os.close(master_fd)
@@ -270,6 +294,56 @@ class RecorderTests(unittest.TestCase):
                 stop_timeout=0.5,
             )
         self.assertLess(time.monotonic() - started, 5.0)
+
+    def test_terminal_harness_kills_same_group_child_when_shell_exits_on_term(self):
+        """Timeout cleanup empties the recorder shell's process group even when
+        the shell exits on SIGTERM while a child in the same group ignores it.
+
+        Known gap: in catalog/scripts/record_local_mic.sh, set -m starts ffmpeg
+        and caffeinate in separate process groups outside the shell's group, so
+        timeout cleanup here does not stop ffmpeg or caffeinate if they stall.
+        """
+        script = (
+            'trap "" HUP; '
+            'trap "" TERM; '
+            '/bin/sleep 60 & '
+            'spid=$!; '
+            'printf "%s\\n" "$spid" > "$1"; '
+            'trap "exit 0" TERM; '
+            'echo READY; '
+            'wait "$spid"'
+        )
+        with tempfile.TemporaryDirectory() as folder:
+            pid_file = Path(folder) / "child.pid"
+            pgid: int | None = None
+
+            def send_hup(pid, _fd):
+                nonlocal pgid
+                pgid = pid
+                os.kill(pid, signal.SIGHUP)
+
+            try:
+                started = time.monotonic()
+                with self.assertRaisesRegex(TimeoutError, r"did not exit within 0\.4s.*READY"):
+                    self.run_command_in_terminal(
+                        ["/bin/bash", "-c", script, "_", str(pid_file)],
+                        send_hup,
+                        ready_text="READY",
+                        stop_timeout=0.4,
+                    )
+                self.assertLess(time.monotonic() - started, 5.0)
+                child_pid = int(pid_file.read_text().strip())
+                with self.assertRaises(ProcessLookupError):
+                    os.kill(child_pid, 0)
+                self.assertIsNotNone(pgid)
+                with self.assertRaises(ProcessLookupError):
+                    os.killpg(pgid, 0)
+            finally:
+                if pid_file.exists():
+                    try:
+                        os.kill(int(pid_file.read_text().strip()), signal.SIGKILL)
+                    except ProcessLookupError:
+                        pass
 
 
 class AlignmentTests(unittest.TestCase):
