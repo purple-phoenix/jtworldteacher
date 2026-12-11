@@ -29,6 +29,8 @@ Date convention: use the date shown in the X UI ("May 8" with no year = current 
 
 ## 2. Downloading an X Space with yt-dlp
 
+> **Warning: manual `yt-dlp` and `mv` bypass the filename guard.** Prefer `bash catalog/scripts/download-space.sh <url>` or `bash catalog/scripts/process-spaces.sh -f urls.txt` (see [Automated intake and failures](#automated-intake-and-failures) below) whenever a Space is archived on X. The manual `yt-dlp`, `mv`, and batch `yt-dlp -a urls.txt` commands in this section do not run `catalog/scripts/intake-space.py`, do not take `.intake/` locks, and do not check existing catalog posts, transcripts, episode slugs, or enclosure filenames. Plain `mv` will silently overwrite an existing `YYYY-MM-DD-slug.m4a` and can place new audio under a filename already owned by another Space, or leave an unowned `.m4a` that later guarded runs will refuse. If you must run these commands by hand, verify the recording's Space ID first, check `catalog/posts/*-space.md` to confirm that Space ID does not already have an entry under another filename, and check `catalog/posts/`, `catalog/spaces/audio/`, `catalog/spaces/transcripts/`, and `site/src/content/episodes/` to confirm `YYYY-MM-DD-slug` is unused (see [Investigating a warning or checking a filename](#investigating-a-warning-or-checking-a-filename) below for read-only checks). Confirm that the destination `.m4a` does not exist and that the move actually placed your new file there (do not rely on `mv -n` alone, which silently skips an existing destination and exits `0`), and only then create the matching `catalog/posts/YYYY-MM-DD-slug-space.md` record with that `space_id`.
+
 **Prerequisite (one-time):**
 
 ```bash
@@ -82,6 +84,8 @@ You can usually pull them from JT's profile — every Space post links to the Sp
 ---
 
 ## 3. Capturing a live Space (host didn't record)
+
+> **Warning: saving and renaming live recordings manually bypasses the filename guard.** Saving an `.m4a` directly into `catalog/spaces/audio/` and renaming it to `YYYY-MM-DD-slug.m4a` does not run `catalog/scripts/intake-space.py`, does not take `.intake/` locks, and does not check existing catalog posts, transcripts, episode slugs, or enclosure filenames. Before saving or renaming, verify the Space ID (if the Space has one), confirm in `catalog/posts/*-space.md` that this ID is not already recorded under another filename, and check `catalog/posts/`, `catalog/spaces/audio/`, `catalog/spaces/transcripts/`, and `site/src/content/episodes/` so you do not overwrite or collide with another Space's filename (see [Investigating a warning or checking a filename](#investigating-a-warning-or-checking-a-filename) below for read-only checks). After confirming that your new recording is the file at `catalog/spaces/audio/YYYY-MM-DD-slug.m4a` (and not a pre-existing file left by a skipped move), add its `catalog/posts/YYYY-MM-DD-slug-space.md` record with that Space ID; otherwise the `.m4a` is an orphan and any later automated intake targeting the same filename that reaches the orphan check (after passing catalog post and episode enclosure checks) will stop with `no trustworthy Space ID`.
 
 ```bash
 brew install blackhole-2ch
@@ -173,6 +177,15 @@ lock files in place while any intake run is active. The check uses the
 recorded ID to establish ownership, so it cannot verify that audio saved
 before this check was added matches its record.
 
+The guard checks local repository sources only: `catalog/posts/*-space.md`,
+`catalog/spaces/audio/<base>.m4a`, `catalog/spaces/transcripts/<base>.txt` and
+`.vtt`, and episode page slugs and `audioUrl` enclosure stems in
+`site/src/content/episodes/`. It does not query the remote media bucket for
+objects that have no local episode page, and it does not see audio stored
+outside `catalog/spaces/audio/` or saved under other extensions such as `.mp3`
+or `.wav`. The manual `yt-dlp`, `mv`, and live-capture instructions in
+sections 2 and 3 bypass this check completely.
+
 Run `bash catalog/scripts/parallel-pipeline.sh catalog/spaces/queue.txt` for
 parallel downloads and sequential transcription, or run
 `bash catalog/scripts/transcribe-pending.sh` for one transcription pass.
@@ -201,6 +214,107 @@ also stops and waits for the watcher. Fix the reported cause and rerun to
 retry; an episode whose `.txt` and `.vtt` are both regular files is skipped.
 A `.wav` already beside the audio is left alone: the script writes its WAV in
 the run's work folder (below).
+
+#### Investigating a warning or checking a filename
+
+When intake stops on a collision or `no trustworthy Space ID` warning, or
+before you save or rename a file manually in sections 2 or 3, run these
+read-only checks from the repository root before moving, renaming, or editing
+any file (no files are changed, downloaded, or locked):
+
+```bash
+SPACE_ID="1ExampleAAAAA"
+SLUG="2026-12-08-roundtable"
+
+# 1. Check frontmatter Space IDs, episode slugs, and URL-decoded enclosure stems
+#    using the same parser as intake-space.py (-B avoids bytecode writes; no locks)
+python3 -B - "$SPACE_ID" "$SLUG" <<'PY'
+import importlib.util, sys
+from pathlib import PurePosixPath
+from urllib.parse import unquote, urlsplit
+
+space_id, slug = sys.argv[1], sys.argv[2]
+spec = importlib.util.spec_from_file_location("intake", "catalog/scripts/intake-space.py")
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+
+for p in sorted(mod.POSTS.glob(f"*{mod.POST_SUFFIX}")):
+    base = p.name.removesuffix(mod.POST_SUFFIX)
+    if not mod.regular_file(p):
+        if base.casefold() == slug.casefold():
+            print(f"post-non-regular: {mod.relative(p)}")
+        continue
+    owner = mod.frontmatter(p, "space_id").get("space_id")
+    if (space_id and owner == space_id) or base.casefold() == slug.casefold():
+        print(f"post: {mod.relative(p)} (space_id={owner!r})")
+
+for p in sorted(mod.EPISODES.rglob("*.md")):
+    if not mod.regular_file(p):
+        print(f"episode-non-regular: {mod.relative(p)}")
+        continue
+    fields = mod.frontmatter(p, "spaceId", "audioUrl")
+    owner = fields.get("spaceId")
+    raw_url = fields.get("audioUrl") or ""
+    try:
+        url = urlsplit(raw_url)
+    except ValueError as err:
+        print(f"episode-url-error: {mod.relative(p)} ({err})")
+        continue
+    if not url.netloc or url.scheme not in ("https", "http"):
+        print(f"episode-url-invalid: {mod.relative(p)} (audioUrl={raw_url!r})")
+        continue
+    enclosure = PurePosixPath(unquote(url.path)).stem
+    if (space_id and owner == space_id) or slug.casefold() in (p.stem.casefold(), enclosure.casefold()):
+        print(f"episode: {mod.relative(p)} (spaceId={owner!r}, enclosure={enclosure!r})")
+PY
+
+# 2. List matching local files, symlinks, or directories (including non-.m4a audio)
+for dir in catalog/posts catalog/spaces/audio catalog/spaces/transcripts; do
+  [ -d "$dir" ] && find "$dir" -maxdepth 1 -iname "${SLUG}*" -exec ls -ld {} +
+done
+find site/src/content/episodes -iname "${SLUG}*" -exec ls -ld {} +
+```
+
+No output from both steps means no matching `space_id`, `spaceId`, episode slug,
+decoded `audioUrl` enclosure stem, invalid episode `audioUrl`, or slug-prefixed
+local entry was found in those four directories (leave `SPACE_ID=""` if you are
+only checking a slug). If you also want a plain text search for mentions of a
+Space ID in tweet bodies, run
+`grep -rnF -- "$SPACE_ID" catalog/posts site/src/content/episodes`.
+
+To inspect a reported file without modifying it (set the path variables to the
+exact path from the warning; the `-f` and `! -L` tests skip directories and
+symlinks):
+
+```bash
+# Post or episode frontmatter (including when intake reports
+# "Cannot verify the enclosure name in <path>.", a URL parsing error such as
+# "Invalid IPv6 URL", or "has multiple catalog records")
+REPORTED_PATH="catalog/posts/${SLUG}-space.md"
+[ -f "$REPORTED_PATH" ] && [ ! -L "$REPORTED_PATH" ] && \
+  awk '{line=$0; gsub(/^[ \t\r]+|[ \t\r]+$/, "", line)} NR==1 && line!="---"{print "(no YAML frontmatter)"; exit} {print} NR>1 && (line=="---" || line=="..."){exit}' "$REPORTED_PATH"
+
+# Transcript opening (when an orphan or colliding transcript exists)
+TRANSCRIPT_PATH="catalog/spaces/transcripts/${SLUG}.txt"
+[ -f "$TRANSCRIPT_PATH" ] && [ ! -L "$TRANSCRIPT_PATH" ] && head -n 20 -- "$TRANSCRIPT_PATH"
+
+# Audio container, size, and duration (local regular files only)
+AUDIO_PATH="catalog/spaces/audio/${SLUG}.m4a"
+[ -f "$AUDIO_PATH" ] && [ ! -L "$AUDIO_PATH" ] && \
+  ffprobe -hide_banner -v error -protocol_whitelist file \
+    -show_entries format=duration,size,format_name -of default=nw=1 -- "$AUDIO_PATH"
+
+# Destination check before a manual save or rename (catches files, directories,
+# and dangling symlinks)
+[ ! -e "$AUDIO_PATH" ] && [ ! -L "$AUDIO_PATH" ] && echo "destination absent"
+```
+
+Transcript openings and duration are triage clues only, not proof that an older
+or manually replaced `.m4a` belongs to the recorded `space_id`; verify against
+the original X Space source when in doubt. Because these checks are local,
+also check published episode records or the media bucket before reusing an
+enclosure name, and check external folders (such as local export kits) before
+moving audio into `catalog/spaces/audio/`.
 
 #### Saving transcripts
 
@@ -242,6 +356,15 @@ killed run's folder in `.work`.
 
 #### Limits
 
+- The recording filename guard checks local files only
+  (`catalog/posts/*-space.md`, `catalog/spaces/audio/<base>.m4a`,
+  `catalog/spaces/transcripts/<base>.{txt,vtt}`, and episode page slugs and
+  `audioUrl` enclosure stems in `site/src/content/episodes/`). It does not
+  inspect remote media bucket objects without a local episode page, audio kept
+  outside `catalog/spaces/audio/`, or non-`.m4a` audio files.
+- Manual `yt-dlp`, `mv`, and live-capture saves in sections 2 and 3 bypass the
+  filename guard and its `.intake/` locks; using them can overwrite an owned
+  `.m4a` or leave an orphan file without a Space ID record.
 - Each check is made at one moment. Something else changing a path between
   a check and the link or removal that follows (for example a work folder
   swapped after the clean-up check) is not covered.
