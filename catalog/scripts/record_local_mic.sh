@@ -3,7 +3,10 @@
 set -euo pipefail
 umask 077
 
-ffmpeg=/opt/homebrew/bin/ffmpeg
+script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+ffmpeg=${RECORD_LOCAL_MIC_FFMPEG:-/opt/homebrew/bin/ffmpeg}
+caffeinate=${RECORD_LOCAL_MIC_CAFFEINATE:-/usr/bin/caffeinate}
+python_bin=${RECORD_LOCAL_MIC_PYTHON:-}
 root="$HOME/peak-mind-local"
 destination=matts-mac-mini:/Users/mtmccarthy/peak-mind-local
 device=default
@@ -121,33 +124,92 @@ else
     input=(-f avfoundation -i ":$device")
 fi
 
+if [[ -z "$python_bin" ]]; then
+    if command -v python3 >/dev/null 2>&1; then
+        python_bin=$(command -v python3)
+    elif [[ -x /usr/bin/python3 ]]; then
+        python_bin=/usr/bin/python3
+    else
+        printf 'python3 is required to supervise recorder helpers\n' >&2
+        exit 1
+    fi
+fi
+supervisor="$script_dir/record_local_mic_supervisor.py"
+ctl_fifo="$scratch/ctl"
+supervisor_args=(--parent-pid "$$" --caffeinate "$caffeinate" --control-fifo "$ctl_fifo")
+if [[ -n "${RECORD_LOCAL_MIC_ABORT_GRACE:-}" ]]; then
+    supervisor_args+=(--abort-grace "$RECORD_LOCAL_MIC_ABORT_GRACE")
+fi
+
 stopped=false
-ffmpeg_pid=
+signal_sent=false
+signal_count=0
+ctl_open=false
+supervisor_pid=
 stop_recording() {
     stopped=true
-    if [[ -n "$ffmpeg_pid" ]]; then
-        kill -TERM "$ffmpeg_pid" 2>/dev/null || true
+    signal_count=$((signal_count + 1))
+    if $ctl_open && ! $signal_sent; then
+        signal_sent=true
+        printf 'STOP\n' >&3 2>/dev/null || true
     fi
 }
+cleanup_on_exit() {
+    # Ignore termination signals while waiting so a follow-up signal cannot
+    # interrupt wait and let this shell return before the supervisor stops its helpers.
+    trap '' INT TERM HUP
+    if $ctl_open; then
+        ctl_open=false
+        printf 'ABORT\n' >&3 2>/dev/null || true
+        exec 3>&-
+    fi
+    if [[ -n "$supervisor_pid" ]]; then
+        wait "$supervisor_pid" 2>/dev/null || true
+    fi
+    rm -f "$ctl_fifo" 2>/dev/null || true
+}
 trap stop_recording INT TERM HUP
-# Start ffmpeg in its own process group (job control on just for the launch).
-# Ctrl-C in the terminal then reaches only this script, which asks ffmpeg to
-# stop exactly once. A second signal makes ffmpeg abandon the FLAC trailer.
+trap cleanup_on_exit EXIT
+# Open the control FIFO read-write in this shell so sending STOP/ABORT never
+# blocks and never signals by PID (preventing PID-reuse races). Close fd 3 in
+# the supervisor so only this shell holds the descriptor.
+mkfifo "$ctl_fifo"
+exec 3<>"$ctl_fifo"
+ctl_open=true
+# Run the helper supervisor in its own process group (job control on just for
+# the launch). Terminal Ctrl-C and SIGHUP then reach only this script, which
+# sends a single STOP so ffmpeg writes the FLAC trailer cleanly. If this shell
+# exits unexpectedly or is killed from outside, the supervisor detects parent
+# exit via kqueue (or ABORT on the FIFO) and stops both ffmpeg and caffeinate.
 set -m
-"$ffmpeg" -nostdin -hide_banner -loglevel warning "${input[@]}" \
-    -map 0:a:0 -ac 1 -ar 48000 -c:a flac -n "$partial" &
-ffmpeg_pid=$!
-# A MacBook left idle during a two-hour show would otherwise sleep and cut the
-# recording. caffeinate exits by itself when ffmpeg does.
-/usr/bin/caffeinate -i -s -w "$ffmpeg_pid" >/dev/null 2>&1 &
+"$python_bin" "$supervisor" "${supervisor_args[@]}" -- \
+    "$ffmpeg" -nostdin -hide_banner -loglevel warning "${input[@]}" \
+    -map 0:a:0 -ac 1 -ar 48000 -c:a flac -n "$partial" 3>&- &
+supervisor_pid=$!
 set +m
 if $stopped; then stop_recording; fi
 rc=0
-wait "$ffmpeg_pid" || rc=$?
-if $stopped; then
-    wait "$ffmpeg_pid" || true
+while true; do
+    prev_signals=$signal_count
+    if wait "$supervisor_pid" 2>/dev/null; then
+        rc=0
+        break
+    else
+        rc=$?
+    fi
+    # A trapped signal interrupts wait while the supervisor is still finishing.
+    if [[ "$signal_count" -gt "$prev_signals" ]]; then
+        continue
+    fi
+    break
+done
+if $ctl_open; then
+    ctl_open=false
+    exec 3>&-
 fi
-trap - INT TERM HUP
+rm -f "$ctl_fifo"
+supervisor_pid=
+trap - INT TERM HUP EXIT
 if { [[ "$rc" -eq 0 ]] || $stopped; } && [[ -s "$partial" ]] &&
     "$ffmpeg" -nostdin -v error -xerror -i "$partial" -map 0:a:0 -f null /dev/null &&
     ln "$partial" "$file"; then
