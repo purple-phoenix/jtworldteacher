@@ -115,11 +115,12 @@ def start_static_server(dist_dir: Path) -> tuple[http.server.ThreadingHTTPServer
 def attach_offline_routes(page, audio_map: dict[str, bytes]) -> None:
     def handle_media(route) -> None:
         url = route.request.url
-        body = None
-        for slug, payload in audio_map.items():
-            if slug in url:
-                body = payload
-                break
+        body = audio_map.get(url)
+        if body is None:
+            for key, payload in audio_map.items():
+                if key in url:
+                    body = payload
+                    break
         if body is None:
             route.abort()
             return
@@ -401,16 +402,24 @@ def check_player_flow(page, url: str, duration: int, label: str) -> None:
         expect_focus=True,
     )
 
-    # Pointer seek after metadata while paused.
-    pointer_pos_2 = click_slider_ratio(page, 0.25)
-    assert pointer_pos_2 != pointer_pos + 3 and int(duration * 0.05) < pointer_pos_2 < int(duration * 0.5), (
-        f"{label} post-metadata pointer seek landed at unexpected second {pointer_pos_2}"
+    # Pointer drag after metadata while paused updates timers, aria-valuetext
+    # and audio.currentTime immediately before mouse release.
+    drag_pos_2, mid_drag_loaded_state = drag_slider_ratio(page, 0.7, 0.25)
+    assert drag_pos_2 != pointer_pos + 3 and int(duration * 0.05) < drag_pos_2 < int(duration * 0.5), (
+        f"{label} post-metadata pointer drag landed at unexpected second {drag_pos_2}"
+    )
+    assert_display(
+        mid_drag_loaded_state,
+        drag_pos_2,
+        duration,
+        f"{label} post-metadata pointer drag (mid-drag)",
+        expect_loaded=True,
     )
     assert_display(
         read_player_state(page),
-        pointer_pos_2,
+        drag_pos_2,
         duration,
-        f"{label} post-metadata pointer seek",
+        f"{label} post-metadata pointer drag (after release)",
         expect_loaded=True,
     )
 
@@ -573,13 +582,37 @@ def main() -> int:
                     desktop.close()
 
                     # Narrow viewport episode-list featured player flow.
+                    # Read the featured player's audio source and duration from the rendered
+                    # page so this check stays valid when newer episodes take the featured slot.
                     narrow = browser.new_context(viewport={"width": 390, "height": 844})
+                    narrow_page = narrow.new_page()
+                    attach_offline_routes(narrow_page, audio_map)
+                    narrow_page.goto(f"{base_url}/podcast/", wait_until="domcontentloaded")
+                    featured = narrow_page.evaluate(
+                        """() => {
+                        const root = document.querySelector("[data-player]");
+                        const src = root?.querySelector("[data-ap-audio] source")?.getAttribute("src") ?? "";
+                        const dur = Number(root?.getAttribute("data-duration") ?? 0);
+                        return { src, duration: dur };
+                      }"""
+                    )
+                    featured_src = featured["src"]
+                    featured_duration = int(featured["duration"])
+                    assert featured_src and featured_duration > 0, (
+                        f"Could not read featured player metadata from /podcast/: {featured!r}"
+                    )
+                    if featured_src not in audio_map and not any(k in featured_src for k in audio_map):
+                        audio_map[featured_src] = make_synthetic_m4a(
+                            tmp_path / "featured.m4a", featured_duration
+                        )
+                    narrow_page.close()
+
                     narrow_page = narrow.new_page()
                     attach_offline_routes(narrow_page, audio_map)
                     check_player_flow(
                         narrow_page,
                         f"{base_url}/podcast/",
-                        LONG_EPISODE_DURATION,
+                        featured_duration,
                         "episode-list player (narrow)",
                     )
                     narrow.close()
