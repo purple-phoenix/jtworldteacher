@@ -574,3 +574,44 @@ class CheckFeedAudioTests(unittest.TestCase):
         self.assertIn(f"OK {OTHER_URL}", output)
         self.assertIn("range: HTTP 206 (bytes 0-0/1234)", output)
         self.assertIn("2 enclosures checked, 1 failed.", output)
+
+    def test_handles_overlong_decimal_strings_without_int_conversion_errors(self):
+        zeros = "0" * 5000
+        huge = "9" * 5000
+        with self.subTest(case="leading-zeros-match"):
+            self.range_responses[AUDIO_URL] = (
+                206,
+                {
+                    "Content-Range": f"bytes {zeros}-{zeros}/{zeros}1234",
+                    "Content-Length": f"{zeros}1",
+                },
+            )
+            status, output = self.run_audit(AUDIO_URL)
+            self.assertEqual(status, 0, output)
+            self.assertIn(f"OK {AUDIO_URL}", output)
+
+        with self.subTest(case="huge-mismatch"):
+            self.range_responses[AUDIO_URL] = (
+                206,
+                {"Content-Range": f"bytes 0-0/{huge}", "Content-Length": huge},
+            )
+            status, output = self.run_audit(AUDIO_URL)
+            self.assertEqual(status, 1, output)
+            self.assertIn(f"FAIL {AUDIO_URL}", output)
+            self.assertIn("mismatched Content-Range:", output)
+            self.assertIn("conflicting Content-Length:", output)
+
+        with self.subTest(case="huge-declared-length"):
+            feed = custom_feed_xml(
+                f'<item><link>https://example.test/podcast/{EPISODE_SLUG}/</link>'
+                f'<enclosure url="{AUDIO_URL}" type="audio/mp4" length="{huge}"/></item>'
+            )
+            self.head_responses[AUDIO_URL] = (
+                200, {"Content-Type": "audio/mp4", "Content-Length": huge}
+            )
+            self.range_responses[AUDIO_URL] = (
+                206, {"Content-Range": f"bytes 0-0/{huge}", "Content-Length": "1"}
+            )
+            status, output = self.run_audit(feed_bytes=feed)
+            self.assertEqual(status, 0, output)
+            self.assertIn(f"OK {AUDIO_URL}", output)

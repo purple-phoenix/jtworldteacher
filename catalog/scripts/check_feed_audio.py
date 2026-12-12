@@ -103,10 +103,18 @@ def mime_type(value):
     return value.split(";", 1)[0].strip().lower()
 
 
+def normalized_digits(value):
+    return value.lstrip("0") or "0"
+
+
+def decimal_key(value):
+    return len(value), value
+
+
 def byte_count(value):
     value = value.strip()
     if value.isascii() and value.isdecimal():
-        return value.lstrip("0") or "0"
+        return normalized_digits(value)
     return None
 
 
@@ -121,12 +129,15 @@ def parse_content_range(value):
     match = CONTENT_RANGE_RE.match(value.strip(" \t"))
     if not match:
         return None
-    start = int(match.group(1))
-    end = int(match.group(2))
+    # Compare normalized decimal strings so overlong headers never hit Python's int digit limit.
+    start = normalized_digits(match.group(1))
+    end = normalized_digits(match.group(2))
     total_text = match.group(3)
-    total = None if total_text == "*" else int(total_text)
+    total = None if total_text == "*" else normalized_digits(total_text)
     # RFC 9110 section 14.4 requires first-pos <= last-pos < complete-length.
-    if start > end or (total is not None and end >= total):
+    if decimal_key(start) > decimal_key(end) or (
+        total is not None and decimal_key(end) >= decimal_key(total)
+    ):
         return None
     return start, end, total
 
@@ -135,8 +146,11 @@ def check_range_response(status, headers, result, expected_total, expected_start
     if status != 206:
         return False, result
 
-    expected_bytes = expected_end - expected_start + 1
-    expected_range = f"bytes {expected_start}-{expected_end}/{expected_total}"
+    expected_start_text = str(expected_start)
+    expected_end_text = str(expected_end)
+    expected_total_text = normalized_digits(str(expected_total))
+    expected_bytes = str(expected_end - expected_start + 1)
+    expected_range = f"bytes {expected_start_text}-{expected_end_text}/{expected_total_text}"
 
     range_values = header_values(headers, "Content-Range")
     if not range_values:
@@ -155,13 +169,16 @@ def check_range_response(status, headers, result, expected_total, expected_start
             start, end, total = parsed
             if total is None:
                 range_ok = False
-                if (start, end) == (expected_start, expected_end):
+                if (start, end) == (expected_start_text, expected_end_text):
                     range_note = (f"mismatched Content-Range: {raw_range}, "
                                   f"unknown total, expected {expected_range}")
                 else:
                     range_note = (f"mismatched Content-Range: {raw_range}, "
                                   f"expected {expected_range}")
-            elif (start, end) != (expected_start, expected_end) or total != expected_total:
+            elif (
+                (start, end) != (expected_start_text, expected_end_text)
+                or total != expected_total_text
+            ):
                 range_ok = False
                 range_note = (f"mismatched Content-Range: {raw_range}, "
                               f"expected {expected_range}")
@@ -181,7 +198,7 @@ def check_range_response(status, headers, result, expected_total, expected_start
             length_ok = False
             length_note = (f"malformed Content-Length: {cleaned_length or '(empty)'}, "
                            f"expected {expected_bytes}")
-        elif int(cleaned_length) != expected_bytes:
+        elif normalized_digits(cleaned_length) != expected_bytes:
             length_ok = False
             length_note = (f"conflicting Content-Length: {cleaned_length}, "
                            f"expected {expected_bytes}")
@@ -212,7 +229,7 @@ def check_enclosure(enclosure, *, report_progress=False):
     served_type = headers.get("Content-Type", "")
     served_length = headers.get("Content-Length", "")
     range_ok, range_detail = check_range_response(
-        range_status, range_headers, range_result, int(expected_length)
+        range_status, range_headers, range_result, expected_length
     )
     passed = (
         head_status == 200
