@@ -251,3 +251,148 @@ class ClipQuoteTests(unittest.TestCase):
         self.exceptions(entry, {**entry, "reason": "Check the speaker."})
         with self.assertRaisesRegex(ValueError, "duplicate exception .* for clip.md"):
             self.check()
+
+    def test_malformed_card_bullets_fail_alongside_valid_card(self):
+        self.transcript("Blue sky.", name="demo")
+        variants = (
+            '-  **Quote card:** "Absent."',
+            '-\t**Quote card:** "Absent."',
+            '- *Quote card:* "Absent."',
+            '- Quote card: "Absent."',
+            '* **Quote card:** "Absent."',
+            '+ **Quote card:** "Absent."',
+            '- **Quote card**: "Absent."',
+            '- **quote card:** "Absent."',
+            '- __Quote card:__ "Absent."',
+            '-**Quote card:** "Absent."',
+            '- **Quote card** "Absent."',
+            '- **Quote card** “Absent.”',
+            '- Quote card "Absent."',
+        )
+        for marker in variants:
+            with self.subTest(marker=marker):
+                self.write(
+                    "social/clips/demo.md",
+                    '## Quote card: "Absent."\n'
+                    '- **Quote card:** "Blue sky."\n'
+                    f"{marker}\n",
+                )
+                code, report = self.check()
+                self.assertEqual(code, 1, report)
+                self.assertNotIn("demo.md:1:", report)
+                self.assertIn("catalog/social/clips/demo.md:2: exact (spaces/transcripts/demo.txt) Blue sky.", report)
+                self.assertIn("catalog/social/clips/demo.md:3: malformed quote card (expected '- **Quote card:**')", report)
+                self.assertIn("1 quote cards: 1 exact", report)
+                self.assertIn("1 malformed", report)
+
+        self.write(
+            "social/clips/demo.md",
+            '## Quote card: "Absent."\n'
+            '- **Quote card:** "Blue sky."\n'
+            + "\n".join(variants[:6])
+            + "\n",
+        )
+        code, report = self.check()
+        self.assertEqual(code, 1, report)
+        self.assertNotIn("demo.md:1:", report)
+        self.assertIn("demo.md:2: exact (spaces/transcripts/demo.txt) Blue sky.", report)
+        for line_number in range(3, 9):
+            self.assertIn(f"demo.md:{line_number}: malformed quote card (", report)
+        self.assertIn("1 quote cards: 1 exact", report)
+        self.assertIn("6 malformed", report)
+
+    def test_malformed_card_bullets_fail_in_separate_file_without_valid_cards(self):
+        self.transcript("Blue sky.", name="demo")
+        self.write(
+            "social/clips/demo.md",
+            '## Quote card: "Absent."\n- **Quote card:** "Blue sky."\n',
+        )
+        self.write(
+            "social/clips/other.md",
+            '## Quote card: "Absent."\n'
+            '-  **Quote card:** "Absent."\n'
+            '-\t**Quote card:** "Absent."\n'
+            '- *Quote card:* "Absent."\n'
+            '- Quote card: "Absent."\n'
+            '* **Quote card:** "Absent."\n'
+            '+ **Quote card:** "Absent."\n',
+        )
+        code, report = self.check()
+        self.assertEqual(code, 1, report)
+        self.assertIn("catalog/social/clips/demo.md:2: exact (spaces/transcripts/demo.txt) Blue sky.", report)
+        self.assertNotIn("other.md:1:", report)
+        for line_number in range(2, 8):
+            self.assertIn(f"catalog/social/clips/other.md:{line_number}: malformed quote card (", report)
+        self.assertIn("1 quote cards: 1 exact", report)
+        self.assertIn("6 malformed", report)
+
+    def test_malformed_card_bullet_alone_reports_malformed_and_zero_cards(self):
+        self.write(
+            "social/clips/demo.md",
+            '## Quote card: "Absent."\n+ **Quote card:** "Absent."\n',
+        )
+        code, report = self.check()
+        self.assertEqual(code, 1, report)
+        self.assertNotIn("demo.md:1:", report)
+        self.assertIn("catalog/social/clips/demo.md:2: malformed quote card (", report)
+        self.assertIn("0 quote cards:", report)
+        self.assertIn("1 malformed", report)
+
+    def test_indented_valid_cards_pass_and_indented_malformed_bullets_fail(self):
+        self.transcript("Blue sky.", name="demo")
+        self.write(
+            "social/clips/demo.md",
+            '## Quote card: "Absent."\n'
+            '  - **Quote card:** "Blue sky."\n'
+            '\t- **Quote card:** "Blue sky."\n',
+        )
+        code, report = self.check()
+        self.assertEqual(code, 0, report)
+        self.assertIn("demo.md:2: exact (", report)
+        self.assertIn("demo.md:3: exact (", report)
+        self.assertIn("2 quote cards: 2 exact", report)
+        self.assertIn("0 malformed", report)
+
+        self.write(
+            "social/clips/demo.md",
+            '  - **Quote card:** "Blue sky."\n'
+            '  * **Quote card:** "Absent."\n',
+        )
+        code, report = self.check()
+        self.assertEqual(code, 1, report)
+        self.assertIn("demo.md:1: exact (", report)
+        self.assertIn("demo.md:2: malformed quote card (", report)
+        self.assertIn("1 quote cards: 1 exact", report)
+        self.assertIn("1 malformed", report)
+
+    def test_unrelated_mentions_are_ignored_and_exceptions_still_apply(self):
+        self.transcript("We go to the park.", name="demo")
+        self.exceptions({"clip": "demo.md", "quote": "We go home.", "reason": "Possible transcription error."})
+        self.write(
+            "social/clips/INDEX.md",
+            '| # | Moment | Quote card |\n'
+            '10. **"Line"** built for a quote card.\n',
+        )
+        prose_and_valid = (
+            '## Quote card: "Absent."\n'
+            '- Excerpts and quote cards preserve the transcript wording.\n'
+            '- Check the audio before the quote card goes out.\n'
+            '- Quote card wording stays verbatim.\n'
+            '- **Quote card** wording stays verbatim.\n'
+            '- **Quote cards:** keep them verbatim.\n'
+            '**Quote card:** "Absent."\n'
+            '- **Quote card:** "We go home."\n'
+        )
+        self.write("social/clips/demo.md", prose_and_valid)
+        code, report = self.check()
+        self.assertEqual(code, 0, report)
+        self.assertIn("demo.md:8: not found (spaces/transcripts/demo.txt; allowed: Possible transcription error.) We go home.", report)
+        self.assertIn("1 quote cards: 0 exact, 0 exact after clean-ups, 1 not found, 0 no matching transcript; 1 allowed (1 listed); 0 malformed", report)
+        self.assertNotIn("malformed quote card", report)
+
+        self.write("social/clips/demo.md", prose_and_valid + '- Quote card: "Absent."\n')
+        code, report = self.check()
+        self.assertEqual(code, 1, report)
+        self.assertIn("demo.md:8: not found (spaces/transcripts/demo.txt; allowed: Possible transcription error.) We go home.", report)
+        self.assertIn("demo.md:9: malformed quote card (", report)
+        self.assertIn("1 allowed (1 listed); 1 malformed", report)
