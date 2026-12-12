@@ -16,6 +16,7 @@ import math
 import os
 import select
 import signal
+import stat
 import subprocess
 import sys
 import time
@@ -110,6 +111,34 @@ def _drain_fd(fd: int) -> None:
             return
         if not chunk:
             return
+
+
+def _unlink_opened_fifo(path: str, fd: int) -> bool:
+    """Remove path only if it is the exact FIFO already opened on fd.
+
+    Returns True when no further cleanup attempt is needed (unlinked, already
+    absent, or not the same FIFO) and False if unlinking failed with OSError.
+    """
+    try:
+        fd_stat = os.fstat(fd)
+        if not stat.S_ISFIFO(fd_stat.st_mode):
+            return True
+        path_stat = os.lstat(path)
+    except FileNotFoundError:
+        return True
+    except OSError:
+        return False
+    if not stat.S_ISFIFO(path_stat.st_mode):
+        return True
+    if (path_stat.st_dev, path_stat.st_ino) != (fd_stat.st_dev, fd_stat.st_ino):
+        return True
+    try:
+        os.unlink(path)
+    except FileNotFoundError:
+        return True
+    except OSError:
+        return False
+    return True
 
 
 def _read_control_fifo(fd: int, buf: bytearray) -> tuple[bool, bool, bool]:
@@ -260,6 +289,7 @@ def run_supervisor(
     ctl_fd: Optional[int] = None
     ctl_buf = bytearray()
     ctl_registered = False
+    ctl_unlinked = False
     ffmpeg_helper: Optional[ManagedHelper] = None
     caffeinate_helper: Optional[ManagedHelper] = None
 
@@ -315,6 +345,7 @@ def run_supervisor(
             except OSError as exc:
                 print(f"Failed to open control FIFO: {exc}", file=sys.stderr)
                 return 1
+            ctl_unlinked = _unlink_opened_fifo(control_fifo, ctl_fd)
             kq.control(
                 [
                     select.kevent(
@@ -468,6 +499,8 @@ def run_supervisor(
         except (ValueError, OSError):
             pass
         if ctl_fd is not None:
+            if control_fifo is not None and not ctl_unlinked:
+                _unlink_opened_fifo(control_fifo, ctl_fd)
             os.close(ctl_fd)
         kq.close()
         os.close(wakeup_r)
