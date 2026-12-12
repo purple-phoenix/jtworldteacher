@@ -85,7 +85,7 @@ The final URL will be `https://media.jtworldteacher.com/episodes/YYYY-MM-DD-slug
 python3.13 catalog/scripts/check_feed_audio.py site/dist/feed.xml
 ```
 
-The read-only check compares the declared type and byte length with each enclosure's HTTP headers and checks for a `206` response to a one-byte range request. It requires each checked episode item to have exactly one enclosure, continues checking other valid items in whole-feed mode when an item fails that count, and exits nonzero if any item or enclosure fails. Run the same command without the path to check the live feed.
+The read-only check compares the declared type and byte length with each enclosure's HTTP headers and checks that a one-byte range request (`bytes=0-0`) returns `206` with `Content-Range: bytes 0-0/<length>` (and `Content-Length: 1` when supplied). It requires each checked episode item to have exactly one enclosure, continues checking other valid items in whole-feed mode when an item fails that count, and exits nonzero if any item or enclosure fails. Run the same command without the path to check the live feed.
 Add `--episode SLUG_OR_URL` to check a single episode by its page slug or full enclosure URL. For example, run `python3.13 catalog/scripts/check_feed_audio.py site/dist/feed.xml --episode YYYY-MM-DD-slug` after adding an episode.
 The check sends one HEAD request and one one-byte range request per episode to the live audio host and writes nothing.
 

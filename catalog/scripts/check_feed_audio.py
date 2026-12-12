@@ -3,6 +3,7 @@
 import argparse
 from http.client import HTTPException
 from io import BytesIO
+import re
 import shutil
 import signal
 import subprocess
@@ -25,6 +26,10 @@ ENCLOSURE_TIMEOUT = 15
 FEED_TIMEOUT = 15
 REQUEST_MARKER = "request: "
 ALARM_SIGNAL = getattr(signal, "SIGALRM", None)
+CONTENT_RANGE_RE = re.compile(
+    r"^bytes ([0-9]+)-([0-9]+)/([0-9]+|\*)\Z",
+    re.ASCII | re.IGNORECASE,
+)
 
 
 def arm_worker_deadline(seconds):
@@ -105,6 +110,86 @@ def byte_count(value):
     return None
 
 
+def header_values(headers, name):
+    if hasattr(headers, "get_all"):
+        return headers.get_all(name) or []
+    target = name.lower()
+    return [value for key, value in headers.items() if key.lower() == target]
+
+
+def parse_content_range(value):
+    match = CONTENT_RANGE_RE.match(value.strip(" \t"))
+    if not match:
+        return None
+    start = int(match.group(1))
+    end = int(match.group(2))
+    total_text = match.group(3)
+    total = None if total_text == "*" else int(total_text)
+    # RFC 9110 section 14.4 requires first-pos <= last-pos < complete-length.
+    if start > end or (total is not None and end >= total):
+        return None
+    return start, end, total
+
+
+def check_range_response(status, headers, result, expected_total, expected_start=0, expected_end=0):
+    if status != 206:
+        return False, result
+
+    expected_bytes = expected_end - expected_start + 1
+    expected_range = f"bytes {expected_start}-{expected_end}/{expected_total}"
+
+    range_values = header_values(headers, "Content-Range")
+    if not range_values:
+        range_ok = False
+        range_note = "missing Content-Range"
+    elif len(range_values) > 1:
+        range_ok = False
+        range_note = "malformed Content-Range: multiple headers"
+    else:
+        raw_range = range_values[0].strip(" \t")
+        parsed = parse_content_range(range_values[0])
+        if parsed is None:
+            range_ok = False
+            range_note = f"malformed Content-Range: {raw_range or '(empty)'}"
+        else:
+            start, end, total = parsed
+            if total is None:
+                range_ok = False
+                if (start, end) == (expected_start, expected_end):
+                    range_note = (f"mismatched Content-Range: {raw_range}, "
+                                  f"unknown total, expected {expected_range}")
+                else:
+                    range_note = (f"mismatched Content-Range: {raw_range}, "
+                                  f"expected {expected_range}")
+            elif (start, end) != (expected_start, expected_end) or total != expected_total:
+                range_ok = False
+                range_note = (f"mismatched Content-Range: {raw_range}, "
+                              f"expected {expected_range}")
+            else:
+                range_ok = True
+                range_note = raw_range
+
+    length_values = header_values(headers, "Content-Length")
+    length_ok = True
+    length_note = None
+    if len(length_values) > 1:
+        length_ok = False
+        length_note = f"conflicting Content-Length: multiple headers, expected {expected_bytes}"
+    elif length_values:
+        cleaned_length = length_values[0].strip(" \t")
+        if not (cleaned_length.isascii() and cleaned_length.isdecimal()):
+            length_ok = False
+            length_note = (f"malformed Content-Length: {cleaned_length or '(empty)'}, "
+                           f"expected {expected_bytes}")
+        elif int(cleaned_length) != expected_bytes:
+            length_ok = False
+            length_note = (f"conflicting Content-Length: {cleaned_length}, "
+                           f"expected {expected_bytes}")
+
+    detail = range_note if length_note is None else f"{range_note}; {length_note}"
+    return range_ok and length_ok, f"{result} ({detail})"
+
+
 def check_enclosure(enclosure, *, report_progress=False):
     url = enclosure.get("url", "")
     declared_type = enclosure.get("type", "")
@@ -115,26 +200,30 @@ def check_enclosure(enclosure, *, report_progress=False):
         valid_url = address.scheme in {"http", "https"} and address.hostname
     except ValueError:
         valid_url = False
-    if not valid_url or not mime_type(declared_type) or byte_count(declared_length) is None:
+    expected_length = byte_count(declared_length)
+    if not valid_url or not mime_type(declared_type) or expected_length is None:
         print(f"FAIL {url or '(missing URL)'}")
         print("  enclosure needs an HTTP(S) URL, a type and a byte length")
         return False
 
     head_status, headers, head_result = probe(url, "HEAD", report_progress=report_progress)
-    range_status, _, range_result = probe(url, "GET", byte_range="bytes=0-0",
-                                          report_progress=report_progress)
+    range_status, range_headers, range_result = probe(url, "GET", byte_range="bytes=0-0",
+                                                      report_progress=report_progress)
     served_type = headers.get("Content-Type", "")
     served_length = headers.get("Content-Length", "")
+    range_ok, range_detail = check_range_response(
+        range_status, range_headers, range_result, int(expected_length)
+    )
     passed = (
         head_status == 200
         and mime_type(declared_type) == mime_type(served_type)
-        and byte_count(declared_length) == byte_count(served_length)
-        and range_status == 206
+        and expected_length == byte_count(served_length)
+        and range_ok
     )
     print(f"{'OK' if passed else 'FAIL'} {url}")
     print(f"  type: {declared_type} -> {served_type or '(missing)'}"
           f" | length: {declared_length} -> {served_length or '(missing)'}"
-          f" | HEAD: {head_result} | range: {range_result}")
+          f" | HEAD: {head_result} | range: {range_detail}")
     return passed
 
 

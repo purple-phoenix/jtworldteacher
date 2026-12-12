@@ -68,6 +68,8 @@ def run_stubbed_worker():
             time.sleep(1 if request.get_method() == "HEAD" else 2.5)
         if scenario == "head" and request.get_method() == "HEAD":
             time.sleep(5)
+        if scenario == "bad-range" and request.full_url == AUDIO_URL:
+            transport.range_responses[AUDIO_URL] = (206, {"Content-Range": "bytes 1-1/1234"})
         if request.full_url == FEED_URL:
             assert request.get_method() == "GET" and request.get_header("Range") is None
             if scenario == "feed-404":
@@ -120,11 +122,17 @@ class CheckFeedAudioTests(unittest.TestCase):
                 url, (200, {"Content-Type": "audio/mp4", "Content-Length": "1234"})
             )
         else:
-            status, values = self.range_responses.get(url, (206, {}))
+            status, values = self.range_responses.get(
+                url, (206, {"Content-Range": "bytes 0-0/1234", "Content-Length": "1"})
+            )
         if status is None:
             raise URLError("host unavailable")
         for name, value in values.items():
-            headers[name] = value
+            if isinstance(value, (list, tuple)):
+                for item in value:
+                    headers[name] = item
+            else:
+                headers[name] = value
         response = self.response(url, headers, status)
         response.read = Mock(side_effect=AssertionError("audio body must not be read"))
         return response
@@ -460,3 +468,109 @@ class CheckFeedAudioTests(unittest.TestCase):
         self.assertEqual(status, 1, output)
         self.assertIn(f"Multiple episode items match {EPISODE_SLUG!r}", output)
         self.assertEqual(self.requests, [])
+
+    def test_fails_when_206_response_omits_content_range(self):
+        cases = (
+            ("empty-headers", {}),
+            ("content-length-only", {"Content-Length": "1"}),
+        )
+        for name, headers in cases:
+            with self.subTest(case=name):
+                self.range_responses[AUDIO_URL] = (206, headers)
+                status, output = self.run_audit(AUDIO_URL)
+                self.assertEqual(status, 1, output)
+                self.assertIn(f"FAIL {AUDIO_URL}", output)
+                self.assertIn("range: HTTP 206 (missing Content-Range)", output)
+
+    def test_fails_when_206_content_range_is_malformed(self):
+        cases = (
+            ("empty", {"Content-Range": ""}),
+            ("equals-separator", {"Content-Range": "bytes=0-0/1234"}),
+            ("wrong-unit", {"Content-Range": "items 0-0/1234"}),
+            ("unsatisfied-range", {"Content-Range": "bytes */1234"}),
+            ("inverted-bounds", {"Content-Range": "bytes 2-1/1234"}),
+            ("zero-total", {"Content-Range": "bytes 0-0/0"}),
+            ("end-at-total", {"Content-Range": "bytes 0-1234/1234"}),
+            ("trailing-text", {"Content-Range": "bytes 0-0/1234 extra"}),
+            ("multiple-headers", {"Content-Range": ("bytes 0-0/1234", "bytes 1-1/1234")}),
+        )
+        for name, headers in cases:
+            with self.subTest(case=name):
+                self.range_responses[AUDIO_URL] = (206, headers)
+                status, output = self.run_audit(AUDIO_URL)
+                self.assertEqual(status, 1, output)
+                self.assertIn(f"FAIL {AUDIO_URL}", output)
+                self.assertIn("malformed Content-Range", output)
+
+    def test_fails_when_206_content_range_has_wrong_offsets_or_total(self):
+        cases = (
+            ("wrong-offset", "bytes 1-1/1234"),
+            ("wider-range", "bytes 0-1/1234"),
+            ("full-range", "bytes 0-1233/1234"),
+            ("wrong-total", "bytes 0-0/2345"),
+            ("wrong-offset-and-total", "bytes 1-2/2345"),
+        )
+        for name, header in cases:
+            with self.subTest(case=name):
+                self.range_responses[AUDIO_URL] = (206, {"Content-Range": header})
+                status, output = self.run_audit(AUDIO_URL)
+                self.assertEqual(status, 1, output)
+                self.assertIn(f"FAIL {AUDIO_URL}", output)
+                self.assertIn(
+                    f"mismatched Content-Range: {header}, expected bytes 0-0/1234",
+                    output,
+                )
+
+    def test_fails_when_206_content_range_has_unknown_total(self):
+        self.range_responses[AUDIO_URL] = (206, {"Content-Range": "bytes 0-0/*"})
+        status, output = self.run_audit(AUDIO_URL)
+        self.assertEqual(status, 1, output)
+        self.assertIn(f"FAIL {AUDIO_URL}", output)
+        self.assertIn(
+            "mismatched Content-Range: bytes 0-0/*, unknown total, expected bytes 0-0/1234",
+            output,
+        )
+
+    def test_fails_when_206_content_length_conflicts_or_is_malformed(self):
+        cases = (
+            ("zero", "0", "conflicting Content-Length: 0, expected 1"),
+            ("two-bytes", "2", "conflicting Content-Length: 2, expected 1"),
+            ("full-size", "1234", "conflicting Content-Length: 1234, expected 1"),
+            ("empty", "", "malformed Content-Length: (empty), expected 1"),
+            ("non-numeric", "abc", "malformed Content-Length: abc, expected 1"),
+            ("multiple", ("1", "2"), "conflicting Content-Length: multiple headers, expected 1"),
+        )
+        for name, length_value, expected_text in cases:
+            with self.subTest(case=name):
+                self.range_responses[AUDIO_URL] = (
+                    206, {"Content-Range": "bytes 0-0/1234", "Content-Length": length_value}
+                )
+                status, output = self.run_audit(AUDIO_URL)
+                self.assertEqual(status, 1, output)
+                self.assertIn(f"FAIL {AUDIO_URL}", output)
+                self.assertIn(expected_text, output)
+
+    def test_accepts_good_206_response_with_or_without_optional_content_length(self):
+        cases = (
+            ("without-length", {"Content-Range": "bytes 0-0/1234"}, "bytes 0-0/1234"),
+            ("uppercase-unit", {"Content-Range": "BYTES 0-0/1234"}, "BYTES 0-0/1234"),
+            ("matching-length", {"Content-Range": "bytes 0-0/1234", "Content-Length": "1"},
+             "bytes 0-0/1234"),
+        )
+        for name, headers, expected_range in cases:
+            with self.subTest(case=name):
+                self.range_responses[AUDIO_URL] = (206, headers)
+                status, output = self.run_audit(AUDIO_URL)
+                self.assertEqual(status, 0, output)
+                self.assertIn(f"OK {AUDIO_URL}", output)
+                self.assertIn(f"range: HTTP 206 ({expected_range})", output)
+
+    def test_subprocess_probe_rejects_mismatched_content_range_and_continues(self):
+        with self.stub_worker("bad-range"):
+            status, output = self.run_audit(AUDIO_URL, OTHER_URL, inline=False)
+        self.assertEqual(status, 1, output)
+        self.assertIn(f"FAIL {AUDIO_URL}", output)
+        self.assertIn("mismatched Content-Range: bytes 1-1/1234, expected bytes 0-0/1234", output)
+        self.assertIn(f"OK {OTHER_URL}", output)
+        self.assertIn("range: HTTP 206 (bytes 0-0/1234)", output)
+        self.assertIn("2 enclosures checked, 1 failed.", output)
