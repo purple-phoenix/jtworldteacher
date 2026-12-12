@@ -15,9 +15,40 @@ const {
 } = Astro.props;
 
 const playerId = id ?? `ap-${Math.random().toString(36).slice(2, 8)}`;
+const wholeDuration = Math.max(0, Math.floor(Number.isFinite(durationSeconds) ? durationSeconds : 0));
+
+const fmt = (s: number) => {
+  const whole = Math.max(0, Math.floor(Number.isFinite(s) ? s : 0));
+  const h = Math.floor(whole / 3600);
+  const m = Math.floor((whole % 3600) / 60);
+  const sec = whole % 60;
+  if (h > 0)
+    return `${h}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
+  return `${m}:${String(sec).padStart(2, "0")}`;
+};
+
+const fmtSpoken = (s: number) => {
+  const whole = Math.max(0, Math.floor(Number.isFinite(s) ? s : 0));
+  const h = Math.floor(whole / 3600);
+  const m = Math.floor((whole % 3600) / 60);
+  const sec = whole % 60;
+  const parts: string[] = [];
+  if (h > 0) parts.push(`${h} ${h === 1 ? "hour" : "hours"}`);
+  if (m > 0) parts.push(`${m} ${m === 1 ? "minute" : "minutes"}`);
+  if (sec > 0 || parts.length === 0) {
+    parts.push(`${sec} ${sec === 1 ? "second" : "seconds"}`);
+  }
+  return parts.join(", ");
+};
+
+const initialRemaining = `−${fmt(wholeDuration)}`;
+const initialValueText =
+  wholeDuration > 0
+    ? `${fmtSpoken(0)} of ${fmtSpoken(wholeDuration)}`
+    : fmtSpoken(0);
 ---
 
-<div class:list={["ap", { "ap--compact": compact }]} data-player data-duration={durationSeconds}>
+<div class:list={["ap", { "ap--compact": compact }]} data-player data-duration={wholeDuration}>
   <button class="ap__btn" type="button" aria-label="Play" data-ap-toggle>
     <svg class="ap__icon ap__icon--play" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
       <path d="M8 5v14l11-7z"></path>
@@ -28,10 +59,20 @@ const playerId = id ?? `ap-${Math.random().toString(36).slice(2, 8)}`;
     </svg>
   </button>
   <div class="ap__body">
-    <input class="seek ap__seek" type="range" min="0" max={durationSeconds} value="0" step="1" data-ap-seek aria-label="Seek" />
+    <input
+      class="seek ap__seek"
+      type="range"
+      min="0"
+      max={wholeDuration}
+      value="0"
+      step="1"
+      data-ap-seek
+      aria-label="Seek"
+      aria-valuetext={initialValueText}
+    />
     <div class="ap__times font-mono">
       <span data-ap-current>0:00</span>
-      <span data-ap-remaining>−0:00</span>
+      <span data-ap-remaining>{initialRemaining}</span>
     </div>
   </div>
   <audio preload="none" data-ap-audio>
@@ -92,13 +133,33 @@ const playerId = id ?? `ap-${Math.random().toString(36).slice(2, 8)}`;
 
 <script>
   const fmt = (s: number) => {
-    s = Math.max(0, Math.floor(s));
-    const h = Math.floor(s / 3600);
-    const m = Math.floor((s % 3600) / 60);
-    const sec = s % 60;
+    const whole = Math.max(0, Math.floor(Number.isFinite(s) ? s : 0));
+    const h = Math.floor(whole / 3600);
+    const m = Math.floor((whole % 3600) / 60);
+    const sec = whole % 60;
     if (h > 0)
       return `${h}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
     return `${m}:${String(sec).padStart(2, "0")}`;
+  };
+
+  const fmtSpoken = (s: number) => {
+    const whole = Math.max(0, Math.floor(Number.isFinite(s) ? s : 0));
+    const h = Math.floor(whole / 3600);
+    const m = Math.floor((whole % 3600) / 60);
+    const sec = whole % 60;
+    const parts: string[] = [];
+    if (h > 0) parts.push(`${h} ${h === 1 ? "hour" : "hours"}`);
+    if (m > 0) parts.push(`${m} ${m === 1 ? "minute" : "minutes"}`);
+    if (sec > 0 || parts.length === 0) {
+      parts.push(`${sec} ${sec === 1 ? "second" : "seconds"}`);
+    }
+    return parts.join(", ");
+  };
+
+  const formatValueText = (currentSeconds: number, totalSeconds: number) => {
+    const pos = fmtSpoken(currentSeconds);
+    const total = Math.max(0, Math.floor(Number.isFinite(totalSeconds) ? totalSeconds : 0));
+    return total > 0 ? `${pos} of ${fmtSpoken(total)}` : pos;
   };
 
   document.querySelectorAll<HTMLDivElement>("[data-player]").forEach((root, index) => {
@@ -111,8 +172,32 @@ const playerId = id ?? `ap-${Math.random().toString(36).slice(2, 8)}`;
     const pauseIcon = root.querySelector<SVGElement>(".ap__icon--pause");
     if (!audio || !toggle || !seek || !current || !remaining) return;
 
-    const duration = Number(root.dataset.duration ?? 0);
-    remaining.textContent = "−" + fmt(duration);
+    const fallbackDuration = Number(root.dataset.duration ?? 0);
+    const getTotal = () =>
+      Number.isFinite(audio.duration) && audio.duration > 0
+        ? audio.duration
+        : fallbackDuration;
+
+    const syncDisplay = (seconds: number, totalSeconds = getTotal()) => {
+      const wholeTotal = Math.max(
+        0,
+        Math.floor(Number.isFinite(totalSeconds) ? totalSeconds : 0)
+      );
+      const clamped = Math.min(
+        Math.max(0, Math.floor(Number.isFinite(seconds) ? seconds : 0)),
+        wholeTotal
+      );
+      const maxStr = String(wholeTotal);
+      const valStr = String(clamped);
+      if (seek.max !== maxStr) seek.max = maxStr;
+      if (seek.value !== valStr) seek.value = valStr;
+      current.textContent = fmt(clamped);
+      remaining.textContent = "−" + fmt(Math.max(0, wholeTotal - clamped));
+      seek.setAttribute("aria-valuetext", formatValueText(clamped, wholeTotal));
+      return clamped;
+    };
+
+    syncDisplay(0, fallbackDuration);
 
     const setPlaying = (playing: boolean) => {
       if (playIcon) playIcon.toggleAttribute("hidden", playing);
@@ -132,32 +217,36 @@ const playerId = id ?? `ap-${Math.random().toString(36).slice(2, 8)}`;
       }
     });
 
+    // Start position chosen before audio metadata loads (seek input or #t= cue).
+    let pendingStart: number | null = null;
+
     audio.addEventListener("play", () => setPlaying(true));
     audio.addEventListener("pause", () => setPlaying(false));
     audio.addEventListener("ended", () => setPlaying(false));
     audio.addEventListener("timeupdate", () => {
-      const t = audio.currentTime;
-      const total = isFinite(audio.duration) ? audio.duration : duration;
-      seek.value = String(Math.floor(t));
-      current.textContent = fmt(t);
-      remaining.textContent = "−" + fmt(Math.max(0, total - t));
+      // Ignore pre-metadata updates so a pending pre-play seek is not overwritten.
+      if (pendingStart !== null && audio.readyState < 1) return;
+      syncDisplay(audio.currentTime);
     });
-    // Start position from a #t=<seconds> deep link (see cueFromHash).
-    let pendingStart: number | null = null;
 
     audio.addEventListener("loadedmetadata", () => {
-      if (isFinite(audio.duration)) {
-        seek.max = String(Math.floor(audio.duration));
-        remaining.textContent = "−" + fmt(audio.duration);
-      }
+      const total = getTotal();
+      const target = pendingStart !== null ? pendingStart : audio.currentTime;
+      const clamped = syncDisplay(target, total);
       if (pendingStart !== null) {
-        audio.currentTime = pendingStart;
+        audio.currentTime = clamped;
         pendingStart = null;
       }
     });
+
     seek.addEventListener("input", () => {
-      pendingStart = null;
-      audio.currentTime = Number(seek.value);
+      const t = syncDisplay(Number(seek.value));
+      if (audio.readyState >= 1) {
+        pendingStart = null;
+        audio.currentTime = t;
+      } else {
+        pendingStart = t;
+      }
     });
 
     // Deep links like /podcast/<slug>/#t=754 (used by the topic pages) cue
@@ -167,12 +256,13 @@ const playerId = id ?? `ap-${Math.random().toString(36).slice(2, 8)}`;
     const cueFromHash = () => {
       const m = location.hash.match(/^#t=(\d+)$/);
       if (!m) return;
-      const t = Math.min(Number(m[1]), Number(seek.max) || duration);
-      seek.value = String(t);
-      current.textContent = fmt(t);
-      remaining.textContent = "−" + fmt(Math.max(0, duration - t));
-      pendingStart = audio.readyState >= 1 ? null : t;
-      audio.currentTime = t;
+      const t = syncDisplay(Number(m[1]));
+      if (audio.readyState >= 1) {
+        pendingStart = null;
+        audio.currentTime = t;
+      } else {
+        pendingStart = t;
+      }
     };
     if (index === 0) {
       cueFromHash();
