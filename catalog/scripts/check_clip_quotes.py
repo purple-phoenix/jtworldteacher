@@ -10,6 +10,12 @@ import sys
 
 CATALOG = Path(__file__).resolve().parents[1]
 CARD = re.compile(r"^\s*- \*\*Quote card:\*\*\s*(.*?)\s*$")
+# Require whitespace after '*' so bold or italic paragraphs like **Quote card:** are not read as list bullets.
+# Missing-colon labels only count when followed directly by a quoted line so ordinary prose stays ignored.
+MALFORMED_CARD = re.compile(
+    r'^\s*(?:[-+]\s*|\*\s+)[*_]*\s*quote\s+card\s*(?::\s*[*_]*|[*_]*\s*:|[*_]*\s*["“])',
+    re.IGNORECASE,
+)
 TRANSCRIPT = re.compile(
     r"^- \*\*Timestamps:\*\*.*?`catalog/spaces/transcripts/([^/`]+)\.(?:vtt|txt)`",
     re.MULTILINE,
@@ -35,6 +41,7 @@ EXACT = "exact"
 CLEANED = "exact after clean-ups"
 NOT_FOUND = "not found"
 MISSING = "no matching transcript"
+MALFORMED = "malformed quote card"
 
 
 def words(text):
@@ -138,30 +145,46 @@ def check_catalog(catalog, output):
     exceptions = read_exceptions(catalog / "scripts/clip_quote_exceptions.json")
     used_exceptions = set()
     reported = Counter()
+    malformed = 0
     failed = False
     allowed = 0
 
     for clip in sorted((catalog / "social/clips").glob("*.md")):
         note = clip.read_text(encoding="utf-8")
-        cards = [
-            (number, unquote(card[1]))
-            for number, line in enumerate(note.splitlines(), 1)
-            if (card := CARD.fullmatch(line))
-        ]
-        if not cards:
+        entries = []
+        has_cards = False
+        for number, line in enumerate(note.splitlines(), 1):
+            if card := CARD.fullmatch(line):
+                entries.append((number, True, unquote(card[1])))
+                has_cards = True
+            elif MALFORMED_CARD.match(line):
+                entries.append((number, False, line.strip()))
+        if not entries:
             continue
 
-        source = TRANSCRIPT.search(note)
-        slug = source[1] if source else clip.stem
-        transcript = catalog / "spaces/transcripts" / f"{slug}.txt"
-        try:
-            text = transcript.read_text(encoding="utf-8")
-        except FileNotFoundError:
-            text = ""
-        transcript_words = f" {words(text)} "
-        tokens, skips = cleaned_transcript(text)
+        if has_cards:
+            source = TRANSCRIPT.search(note)
+            slug = source[1] if source else clip.stem
+            transcript = catalog / "spaces/transcripts" / f"{slug}.txt"
+            try:
+                text = transcript.read_text(encoding="utf-8")
+            except FileNotFoundError:
+                text = ""
+            transcript_words = f" {words(text)} "
+            tokens, skips = cleaned_transcript(text)
 
-        for number, quote in cards:
+        location = Path(catalog.name) / clip.relative_to(catalog)
+        for number, is_card, value in entries:
+            if not is_card:
+                malformed += 1
+                failed = True
+                print(
+                    f"{location}:{number}: {MALFORMED} (expected '- **Quote card:**') {value}",
+                    file=output,
+                )
+                continue
+
+            quote = value
             key = (clip.name, quote)
             status = (
                 match_quote(quote, transcript_words, tokens, skips)
@@ -177,7 +200,6 @@ def check_catalog(catalog, output):
             elif status in (NOT_FOUND, MISSING):
                 failed = True
             reported[status] += 1
-            location = Path(catalog.name) / clip.relative_to(catalog)
             print(f"{location}:{number}: {status} ({detail}) {quote}", file=output)
 
     for clip, quote in sorted(exceptions.keys() - used_exceptions):
@@ -186,7 +208,10 @@ def check_catalog(catalog, output):
 
     counts = ", ".join(f"{reported[status]} {status}" for status in (EXACT, CLEANED, NOT_FOUND, MISSING))
     total = reported.total()
-    print(f"{total} quote cards: {counts}; {allowed} allowed ({len(used_exceptions)} listed)", file=output)
+    print(
+        f"{total} quote cards: {counts}; {allowed} allowed ({len(used_exceptions)} listed); {malformed} malformed",
+        file=output,
+    )
     return int(failed or not total)
 
 
