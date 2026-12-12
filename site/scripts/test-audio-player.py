@@ -217,6 +217,9 @@ def assert_display(
     expected_remaining = f"{MINUS}{fmt_clock(max(0, total_seconds - expected_seconds))}"
     expected_vt = fmt_valuetext(expected_seconds, total_seconds)
 
+    assert state["seekMax"] == str(total_seconds), (
+        f"{label}: seek.max={state['seekMax']!r}, expected {str(total_seconds)!r}"
+    )
     assert state["seekValue"] == str(expected_seconds), (
         f"{label}: seek.value={state['seekValue']!r}, expected {str(expected_seconds)!r}"
     )
@@ -546,6 +549,58 @@ def check_short_episode(page, base_url: str) -> None:
     )
 
 
+def check_zero_duration_pre_metadata(page, base_url: str) -> None:
+    short_url = f"{base_url}/podcast/{SHORT_EPISODE_SLUG}/"
+    page.goto(short_url, wait_until="domcontentloaded")
+    install_play_spy(page)
+    page.evaluate(
+        """() => {
+        const audio = document.querySelector("[data-ap-audio]");
+        const desc = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, "duration");
+        Object.defineProperty(audio, "duration", {
+          configurable: true,
+          get() {
+            return this.readyState < 1 ? 0 : desc.get.call(this);
+          },
+        });
+      }"""
+    )
+
+    seek = page.locator("[data-ap-seek]").first
+    seek.focus()
+    page.keyboard.press("ArrowRight")
+    assert_display(
+        read_player_state(page),
+        1,
+        SHORT_EPISODE_DURATION,
+        "zero-duration pre-metadata ArrowRight",
+        expect_loaded=False,
+        expect_focus=True,
+    )
+
+    # Manual play still starts from the requested 1-second position once metadata loads.
+    page.locator("[data-ap-toggle]").first.click()
+    page.wait_for_function(
+        "() => { const a = document.querySelector('[data-ap-audio]'); return !a.paused && a.readyState >= 1 && a.currentTime > 0; }"
+    )
+    playing = read_player_state(page)
+    assert playing["paused"] is False, "zero-duration pre-metadata play did not start playback"
+    assert playing["toggleLabel"] == "Pause", (
+        f"zero-duration pre-metadata play: expected Pause label, got {playing['toggleLabel']!r}"
+    )
+    assert playing["seekMax"] == str(SHORT_EPISODE_DURATION), (
+        f"zero-duration pre-metadata play: seek.max={playing['seekMax']!r}, expected {str(SHORT_EPISODE_DURATION)!r}"
+    )
+    assert playing["currentTime"] >= 1.0, (
+        f"zero-duration pre-metadata play started at {playing['currentTime']}, expected >= 1.0"
+    )
+    page.locator("[data-ap-toggle]").first.click()
+    page.wait_for_function(
+        "() => document.querySelector('[data-ap-audio]').paused && "
+        "document.querySelector('[data-ap-toggle]').getAttribute('aria-label') === 'Play'"
+    )
+
+
 def main() -> int:
     default_dist = Path(__file__).resolve().parent.parent / "dist"
     dist_dir = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else default_dist
@@ -579,6 +634,10 @@ def main() -> int:
                     attach_offline_routes(short_page, audio_map)
                     check_short_episode(short_page, base_url)
                     short_page.close()
+                    zero_dur_page = desktop.new_page()
+                    attach_offline_routes(zero_dur_page, audio_map)
+                    check_zero_duration_pre_metadata(zero_dur_page, base_url)
+                    zero_dur_page.close()
                     desktop.close()
 
                     # Narrow viewport episode-list featured player flow.

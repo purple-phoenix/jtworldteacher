@@ -174,7 +174,7 @@ const initialValueText =
 
     const fallbackDuration = Number(root.dataset.duration ?? 0);
     const getTotal = () =>
-      Number.isFinite(audio.duration) && audio.duration >= 0
+      Number.isFinite(audio.duration) && audio.duration > 0
         ? audio.duration
         : fallbackDuration;
 
