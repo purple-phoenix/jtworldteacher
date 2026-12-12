@@ -4,9 +4,9 @@
 Starts the recorder command and optional sleep-prevention helper in their own
 sessions/process groups so terminal Ctrl-C and SIGHUP reach only the parent
 shell, while monitoring the parent PID with macOS kqueue (KQ_NOTE_EXIT) and an
-optional control FIFO. If the parent shell exits unexpectedly or is killed from
-outside, both helper process groups are stopped and reaped before this process
-exits.
+optional inherited control pipe (--control-fd). If the parent shell exits
+unexpectedly or is killed from outside, both helper process groups are stopped
+and reaped before this process exits.
 """
 
 from __future__ import annotations
@@ -113,36 +113,8 @@ def _drain_fd(fd: int) -> None:
             return
 
 
-def _unlink_opened_fifo(path: str, fd: int) -> bool:
-    """Remove path only if it is the exact FIFO already opened on fd.
-
-    Returns True when no further cleanup attempt is needed (unlinked, already
-    absent, or not the same FIFO) and False if unlinking failed with OSError.
-    """
-    try:
-        fd_stat = os.fstat(fd)
-        if not stat.S_ISFIFO(fd_stat.st_mode):
-            return True
-        path_stat = os.lstat(path)
-    except FileNotFoundError:
-        return True
-    except OSError:
-        return False
-    if not stat.S_ISFIFO(path_stat.st_mode):
-        return True
-    if (path_stat.st_dev, path_stat.st_ino) != (fd_stat.st_dev, fd_stat.st_ino):
-        return True
-    try:
-        os.unlink(path)
-    except FileNotFoundError:
-        return True
-    except OSError:
-        return False
-    return True
-
-
-def _read_control_fifo(fd: int, buf: bytearray) -> tuple[bool, bool, bool]:
-    """Read pending commands from the control FIFO.
+def _read_control_pipe(fd: int, buf: bytearray) -> tuple[bool, bool, bool]:
+    """Read pending commands from the control pipe.
 
     Returns (stop_seen, abort_seen, eof_seen).
     """
@@ -250,7 +222,7 @@ def run_supervisor(
     caffeinate_bin: str,
     ffmpeg_cmd: list[str],
     *,
-    control_fifo: Optional[str] = None,
+    control_fd: Optional[int] = None,
     abort_grace: float = DEFAULT_ABORT_GRACE_SECONDS,
     caffeinate_grace: float = DEFAULT_CAFFEINATE_GRACE_SECONDS,
 ) -> int:
@@ -258,14 +230,38 @@ def run_supervisor(
     _validate_grace("caffeinate_grace", caffeinate_grace)
     if parent_pid <= 0:
         raise ValueError("parent_pid must be positive")
+    if control_fd is not None and control_fd < 0:
+        raise ValueError("control_fd must be non-negative")
     if not hasattr(select, "kqueue"):
         print("kqueue is required on this platform", file=sys.stderr)
         return 1
 
+    # Validate and dup the inherited control pipe before creating internal
+    # pipes/kqueue or changing signal handlers so a closed control_fd cannot
+    # collide with wakeup_r/wakeup_w.
+    ctl_fd: Optional[int] = None
+    if control_fd is not None:
+        try:
+            fd_stat = os.fstat(control_fd)
+        except OSError as exc:
+            print(f"Failed to inspect control fd {control_fd}: {exc}", file=sys.stderr)
+            return 1
+        if not stat.S_ISFIFO(fd_stat.st_mode):
+            print(f"Control fd {control_fd} is not a pipe", file=sys.stderr)
+            return 1
+        try:
+            ctl_fd = os.dup(control_fd)
+            os.set_blocking(ctl_fd, False)
+        except OSError as exc:
+            if ctl_fd is not None:
+                os.close(ctl_fd)
+            print(f"Failed to configure control fd {control_fd}: {exc}", file=sys.stderr)
+            return 1
+
     # Ignore terminal signals; the parent shell requests graceful stop or abort
-    # over the control FIFO (or SIGTERM/SIGUSR1 when run without a FIFO).
-    signal.signal(signal.SIGINT, signal.SIG_IGN)
-    signal.signal(signal.SIGHUP, signal.SIG_IGN)
+    # over the control pipe (or SIGTERM/SIGUSR1 when run without a pipe).
+    prev_sigint = signal.signal(signal.SIGINT, signal.SIG_IGN)
+    prev_sighup = signal.signal(signal.SIGHUP, signal.SIG_IGN)
 
     stop_requested = False
     abort_requested = False
@@ -282,14 +278,12 @@ def run_supervisor(
     os.set_blocking(wakeup_r, False)
     os.set_blocking(wakeup_w, False)
     previous_wakeup = signal.set_wakeup_fd(wakeup_w, warn_on_full_buffer=False)
-    signal.signal(signal.SIGTERM, on_sigterm)
-    signal.signal(signal.SIGUSR1, on_sigusr1)
+    prev_sigterm = signal.signal(signal.SIGTERM, on_sigterm)
+    prev_sigusr1 = signal.signal(signal.SIGUSR1, on_sigusr1)
 
     kq = select.kqueue()
-    ctl_fd: Optional[int] = None
     ctl_buf = bytearray()
     ctl_registered = False
-    ctl_unlinked = False
     ffmpeg_helper: Optional[ManagedHelper] = None
     caffeinate_helper: Optional[ManagedHelper] = None
 
@@ -316,7 +310,7 @@ def run_supervisor(
         nonlocal stop_requested, abort_requested
         if ctl_fd is None:
             return
-        stop_seen, abort_seen, eof_seen = _read_control_fifo(ctl_fd, ctl_buf)
+        stop_seen, abort_seen, eof_seen = _read_control_pipe(ctl_fd, ctl_buf)
         if stop_seen:
             stop_requested = True
         if abort_seen:
@@ -339,13 +333,7 @@ def run_supervisor(
             0,
         )
 
-        if control_fifo is not None:
-            try:
-                ctl_fd = os.open(control_fifo, os.O_RDONLY | os.O_NONBLOCK)
-            except OSError as exc:
-                print(f"Failed to open control FIFO: {exc}", file=sys.stderr)
-                return 1
-            ctl_unlinked = _unlink_opened_fifo(control_fifo, ctl_fd)
+        if ctl_fd is not None:
             kq.control(
                 [
                     select.kevent(
@@ -498,9 +486,11 @@ def run_supervisor(
             signal.set_wakeup_fd(previous_wakeup)
         except (ValueError, OSError):
             pass
+        signal.signal(signal.SIGTERM, prev_sigterm)
+        signal.signal(signal.SIGUSR1, prev_sigusr1)
+        signal.signal(signal.SIGINT, prev_sigint)
+        signal.signal(signal.SIGHUP, prev_sighup)
         if ctl_fd is not None:
-            if control_fifo is not None and not ctl_unlinked:
-                _unlink_opened_fifo(control_fifo, ctl_fd)
             os.close(ctl_fd)
         kq.close()
         os.close(wakeup_r)
@@ -513,7 +503,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     )
     parser.add_argument("--parent-pid", type=int, required=True)
     parser.add_argument("--caffeinate", required=True)
-    parser.add_argument("--control-fifo", default=None)
+    parser.add_argument("--control-fd", type=int, default=None)
     parser.add_argument("--abort-grace", type=float, default=DEFAULT_ABORT_GRACE_SECONDS)
     parser.add_argument("--caffeinate-grace", type=float, default=DEFAULT_CAFFEINATE_GRACE_SECONDS)
     parser.add_argument("command", nargs=argparse.REMAINDER)
@@ -525,6 +515,8 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         parser.error("recorder command is required after --")
     if args.parent_pid <= 0:
         parser.error("--parent-pid must be positive")
+    if args.control_fd is not None and args.control_fd < 0:
+        parser.error("--control-fd must be non-negative")
     try:
         _validate_grace("--abort-grace", args.abort_grace)
         _validate_grace("--caffeinate-grace", args.caffeinate_grace)
@@ -536,14 +528,21 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
 
 def main(argv: Optional[list[str]] = None) -> int:
     args = parse_args(sys.argv[1:] if argv is None else argv)
-    return run_supervisor(
-        args.parent_pid,
-        args.caffeinate,
-        args.command,
-        control_fifo=args.control_fifo,
-        abort_grace=args.abort_grace,
-        caffeinate_grace=args.caffeinate_grace,
-    )
+    try:
+        return run_supervisor(
+            args.parent_pid,
+            args.caffeinate,
+            args.command,
+            control_fd=args.control_fd,
+            abort_grace=args.abort_grace,
+            caffeinate_grace=args.caffeinate_grace,
+        )
+    finally:
+        if args.control_fd is not None:
+            try:
+                os.close(args.control_fd)
+            except OSError:
+                pass
 
 
 if __name__ == "__main__":

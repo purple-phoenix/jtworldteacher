@@ -422,7 +422,7 @@ class RecorderHelperCleanupTests(unittest.TestCase):
             exit_timeout=5.0,
         )
 
-    def test_forced_sigkill_removes_ctl_fifo_and_preserves_partial_audio(self):
+    def test_forced_sigkill_leaves_no_fifo_and_preserves_partial_audio(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             token = str(root)
@@ -503,6 +503,12 @@ class RecorderHelperCleanupTests(unittest.TestCase):
                 partial_path = scratch / "recording.flac"
                 ctl_path = scratch / "ctl"
                 self.assertEqual(partial_path.read_bytes(), partial_bytes)
+                # No FIFO exists in the recording directory even while recording is active.
+                self.assertEqual(
+                    [p for p in local_root.rglob("*") if stat.S_ISFIFO(p.lstat().st_mode)],
+                    [],
+                )
+                self.assertEqual(sorted(scratch.iterdir()), [partial_path])
 
                 os.kill(recorder_proc.pid, signal.SIGKILL)
                 rc = recorder_proc.wait(timeout=5.0)
@@ -569,6 +575,197 @@ class RecorderHelperCleanupTests(unittest.TestCase):
                 remaining = _cleanup_owned_processes(tracked_pids, token, timeout=3.0)
                 if remaining:
                     teardown_errors.append(f"owned test helpers did not exit: {remaining}")
+
+                if teardown_errors and active_exc is None:
+                    self.fail("Teardown failed: " + "; ".join(teardown_errors))
+
+    def test_startup_sigkill_leaves_no_fifo_in_recording_dir_and_shasum_never_hangs(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            token = str(root)
+            local_root = root / "local"
+            dest_root = root / "dest"
+            startup_ready = root / "startup.ready"
+            release_file = root / "release"
+            ff_started = root / "ffmpeg.started"
+            caf_started = root / "caffeinate.started"
+
+            fake_ffmpeg = root / "fake_ffmpeg.sh"
+            fake_ffmpeg.write_text(
+                f"#!/bin/bash\nprintf 'started\\n' > {str(ff_started)!r}\nsleep 60\n"
+            )
+            fake_ffmpeg.chmod(0o755)
+
+            fake_caffeinate = root / "fake_caffeinate.sh"
+            fake_caffeinate.write_text(
+                f"#!/bin/bash\nprintf 'started\\n' > {str(caf_started)!r}\nsleep 60\n"
+            )
+            fake_caffeinate.chmod(0o755)
+
+            python_wrapper = root / "python_wrapper.sh"
+            python_wrapper.write_text(
+                "#!/bin/bash\n"
+                "set -eu\n"
+                'if [[ "${1:-}" != *record_local_mic_supervisor.py ]]; then\n'
+                f'    exec "{sys.executable}" "$@"\n'
+                "fi\n"
+                f'tmp="{startup_ready}.tmp"\n'
+                'printf "pid=%s\\nppid=%s\\ndone=1\\n" "$$" "$PPID" > "$tmp"\n'
+                f'mv "$tmp" "{startup_ready}"\n'
+                "deadline=$((SECONDS + 10))\n"
+                f'while [[ ! -e "{release_file}" && "$SECONDS" -lt "$deadline" ]]; do\n'
+                "    sleep 0.02\n"
+                "done\n"
+                f'exec "{sys.executable}" "$@"\n'
+            )
+            python_wrapper.chmod(0o755)
+
+            recorder_proc: subprocess.Popen | None = None
+            tracked_pids: list[int] = []
+            try:
+                env = os.environ.copy()
+                env["RECORD_LOCAL_MIC_FFMPEG"] = str(fake_ffmpeg)
+                env["RECORD_LOCAL_MIC_CAFFEINATE"] = str(fake_caffeinate)
+                env["RECORD_LOCAL_MIC_PYTHON"] = str(python_wrapper)
+
+                recorder_proc = subprocess.Popen(
+                    [
+                        sys.executable,
+                        "-c",
+                        _SIGNAL_RESET_LAUNCHER,
+                        str(RECORDER),
+                        "--test-source",
+                        "sine=frequency=440:duration=60",
+                        "--out-root",
+                        str(local_root),
+                        "--destination",
+                        str(dest_root),
+                    ],
+                    stdin=subprocess.DEVNULL,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                    start_new_session=True,
+                    close_fds=True,
+                    env=env,
+                )
+
+                reached_launch = _wait_until(
+                    lambda: _parse_pid_info(startup_ready) is not None
+                    or recorder_proc.poll() is not None,
+                    timeout=5.0,
+                )
+                self.assertTrue(
+                    reached_launch,
+                    "Recorder did not reach supervisor launch within timeout",
+                )
+                if recorder_proc.poll() is not None:
+                    out, err = recorder_proc.communicate(timeout=2.0)
+                    self.fail(
+                        f"Recorder exited before supervisor launch ({recorder_proc.returncode}): "
+                        f"stdout={out!r} stderr={err!r}"
+                    )
+
+                wrapper_info = _parse_pid_info(startup_ready)
+                self.assertIsNotNone(wrapper_info)
+                assert wrapper_info is not None
+                tracked_pids = [wrapper_info["pid"]]
+
+                # Kill the shell before the supervisor Python code starts executing.
+                os.kill(recorder_proc.pid, signal.SIGKILL)
+                rc = recorder_proc.wait(timeout=5.0)
+                self.assertEqual(rc, -signal.SIGKILL)
+
+                scratch_dirs = sorted(local_root.glob("*/.recording.*"))
+                self.assertEqual(len(scratch_dirs), 1)
+                scratch = scratch_dirs[0]
+
+                # Even before the supervisor runs, no FIFO may exist anywhere in the recording tree.
+                fifos = [
+                    p
+                    for p in local_root.rglob("*")
+                    if stat.S_ISFIFO(p.lstat().st_mode)
+                ]
+                self.assertEqual(
+                    fifos,
+                    [],
+                    f"FIFO found in recording directory after startup SIGKILL: {fifos}",
+                )
+
+                entries = sorted(scratch.iterdir())
+                if Path("/usr/bin/shasum").exists() and entries:
+                    digest_run = subprocess.run(
+                        ["/usr/bin/shasum", "-a", "256", *[str(p) for p in entries]],
+                        capture_output=True,
+                        text=True,
+                        timeout=3,
+                    )
+                    self.assertEqual(digest_run.returncode, 0, digest_run.stderr)
+
+                # Release the wrapper so the supervisor starts against the already-dead parent.
+                release_file.write_text("go\n")
+                self.assertTrue(
+                    _wait_until(
+                        lambda: not _pid_alive(wrapper_info["pid"])
+                        and not _group_alive(wrapper_info["pid"]),
+                        timeout=5.0,
+                    ),
+                    "Supervisor did not exit after parent died during startup",
+                )
+                self.assertFalse(ff_started.exists(), "ffmpeg started after parent died")
+                self.assertFalse(caf_started.exists(), "caffeinate started after parent died")
+
+                post_fifos = [
+                    p
+                    for p in local_root.rglob("*")
+                    if stat.S_ISFIFO(p.lstat().st_mode)
+                ]
+                self.assertEqual(post_fifos, [])
+                self.assertEqual(sorted(scratch.iterdir()), [])
+                # Verify shasum over all entries in scratch (with a regular file) does not hang.
+                probe = scratch / "probe.flac"
+                probe.write_bytes(b"probe")
+                if Path("/usr/bin/shasum").exists():
+                    digest_run = subprocess.run(
+                        [
+                            "/usr/bin/shasum",
+                            "-a",
+                            "256",
+                            *[str(p) for p in sorted(scratch.iterdir())],
+                        ],
+                        capture_output=True,
+                        text=True,
+                        timeout=3,
+                    )
+                    self.assertEqual(digest_run.returncode, 0, digest_run.stderr)
+            finally:
+                active_exc = sys.exc_info()[1]
+                teardown_errors: list[str] = []
+                if not release_file.exists():
+                    release_file.write_text("cleanup\n")
+                if recorder_proc is not None:
+                    if recorder_proc.poll() is None:
+                        try:
+                            os.killpg(recorder_proc.pid, signal.SIGKILL)
+                        except (ProcessLookupError, PermissionError):
+                            pass
+                        try:
+                            recorder_proc.wait(timeout=3.0)
+                        except subprocess.TimeoutExpired:
+                            teardown_errors.append(
+                                f"recorder pid {recorder_proc.pid} did not exit"
+                            )
+                    if recorder_proc.stdout is not None:
+                        recorder_proc.stdout.close()
+                    if recorder_proc.stderr is not None:
+                        recorder_proc.stderr.close()
+
+                wrapper_info = _parse_pid_info(startup_ready)
+                if wrapper_info is not None and wrapper_info["pid"] not in tracked_pids:
+                    tracked_pids.append(wrapper_info["pid"])
+
+                remaining = _cleanup_owned_processes(tracked_pids, token, timeout=3.0)
+                if remaining:
+                    teardown_errors.append(f"startup wrapper/helpers did not exit: {remaining}")
 
                 if teardown_errors and active_exc is None:
                     self.fail("Teardown failed: " + "; ".join(teardown_errors))
@@ -706,52 +903,186 @@ class RecorderHelperCleanupTests(unittest.TestCase):
                         caffeinate_grace=bad_float,
                     )
 
-    def test_unlink_opened_fifo_only_removes_matching_fifo(self):
+    def test_supervisor_validates_control_fd(self):
+        stderr = io.StringIO()
+        with contextlib.redirect_stderr(stderr):
+            with self.assertRaises(SystemExit) as ctx:
+                supervisor_mod.parse_args(
+                    [
+                        "--parent-pid",
+                        str(os.getpid()),
+                        "--caffeinate",
+                        "/usr/bin/caffeinate",
+                        "--control-fd=-1",
+                        "--",
+                        "/usr/bin/true",
+                    ]
+                )
+        self.assertEqual(ctx.exception.code, 2)
+        self.assertIn("non-negative", stderr.getvalue())
+
+        with self.assertRaises(ValueError):
+            supervisor_mod.run_supervisor(
+                os.getpid(),
+                "/usr/bin/caffeinate",
+                ["/usr/bin/true"],
+                control_fd=-1,
+            )
+
         with tempfile.TemporaryDirectory() as folder:
-            root = Path(folder)
-
-            fifo_path = root / "ctl"
-            os.mkfifo(fifo_path)
-            fd = os.open(fifo_path, os.O_RDONLY | os.O_NONBLOCK)
+            regular_path = Path(folder) / "regular.txt"
+            regular_path.write_text("not-a-pipe")
+            reg_fd = os.open(regular_path, os.O_RDONLY)
             try:
-                self.assertTrue(supervisor_mod._unlink_opened_fifo(str(fifo_path), fd))
-                self.assertFalse(os.path.lexists(fifo_path))
-                # Calling again when already removed handles FileNotFoundError cleanly.
-                self.assertTrue(supervisor_mod._unlink_opened_fifo(str(fifo_path), fd))
-            finally:
-                os.close(fd)
-
-            regular_path = root / "regular.txt"
-            regular_path.write_text("keep")
-            reg_fd = os.open(regular_path, os.O_RDONLY | os.O_NONBLOCK)
-            try:
-                self.assertTrue(supervisor_mod._unlink_opened_fifo(str(regular_path), reg_fd))
-                self.assertTrue(regular_path.is_file())
+                os.set_inheritable(reg_fd, True)
+                res = subprocess.run(
+                    [
+                        sys.executable,
+                        str(SCRIPTS / "record_local_mic_supervisor.py"),
+                        "--parent-pid",
+                        str(os.getpid()),
+                        "--caffeinate",
+                        "/usr/bin/caffeinate",
+                        "--control-fd",
+                        str(reg_fd),
+                        "--",
+                        "/usr/bin/true",
+                    ],
+                    capture_output=True,
+                    text=True,
+                    timeout=5,
+                    pass_fds=(reg_fd,),
+                )
+                self.assertEqual(res.returncode, 1, res.stdout + res.stderr)
+                self.assertIn("not a pipe", res.stderr)
             finally:
                 os.close(reg_fd)
 
-            target_fifo = root / "target_ctl"
-            link_fifo = root / "link_ctl"
-            os.mkfifo(target_fifo)
-            os.symlink(target_fifo, link_fifo)
-            link_fd = os.open(link_fifo, os.O_RDONLY | os.O_NONBLOCK)
-            try:
-                self.assertTrue(supervisor_mod._unlink_opened_fifo(str(link_fifo), link_fd))
-                self.assertTrue(link_fifo.is_symlink())
-                self.assertTrue(os.path.lexists(target_fifo))
-            finally:
-                os.close(link_fd)
+            # Closed/uninherited fd should fail cleanly instead of colliding with wakeup pipe.
+            res_closed = subprocess.run(
+                [
+                    sys.executable,
+                    str(SCRIPTS / "record_local_mic_supervisor.py"),
+                    "--parent-pid",
+                    str(os.getpid()),
+                    "--caffeinate",
+                    "/usr/bin/caffeinate",
+                    "--control-fd",
+                    "4",
+                    "--",
+                    "/usr/bin/true",
+                ],
+                capture_output=True,
+                text=True,
+                timeout=5,
+                close_fds=True,
+            )
+            self.assertEqual(res_closed.returncode, 1, res_closed.stdout + res_closed.stderr)
+            self.assertIn("Failed to inspect control fd", res_closed.stderr)
 
-            swapped_path = root / "swapped_ctl"
-            os.mkfifo(swapped_path)
-            swapped_fd = os.open(swapped_path, os.O_RDONLY | os.O_NONBLOCK)
-            try:
-                os.unlink(swapped_path)
-                os.mkfifo(swapped_path)
-                self.assertTrue(supervisor_mod._unlink_opened_fifo(str(swapped_path), swapped_fd))
-                self.assertTrue(os.path.lexists(swapped_path))
-            finally:
-                os.close(swapped_fd)
+    def test_early_caffeinate_exit_preserves_full_recording(self):
+        ffmpeg_path = Path("/opt/homebrew/bin/ffmpeg")
+        if not ffmpeg_path.exists():
+            self.skipTest("/opt/homebrew/bin/ffmpeg not available")
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            local_root = root / "local"
+            dest_root = root / "dest"
+            fake_caffeinate = root / "early_caffeinate.sh"
+            fake_caffeinate.write_text("#!/bin/bash\nexit 0\n")
+            fake_caffeinate.chmod(0o755)
+
+            env = os.environ.copy()
+            env["RECORD_LOCAL_MIC_CAFFEINATE"] = str(fake_caffeinate)
+            env["RECORD_LOCAL_MIC_PYTHON"] = sys.executable
+
+            result = subprocess.run(
+                [
+                    str(RECORDER),
+                    "--test-source",
+                    "sine=frequency=440:duration=2",
+                    "--out-root",
+                    str(local_root),
+                    "--destination",
+                    str(dest_root),
+                ],
+                capture_output=True,
+                text=True,
+                timeout=30,
+                env=env,
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn("SHA-256 verified", result.stdout)
+            saved = sorted(local_root.glob("*/matt-*.flac"))
+            copied = sorted(dest_root.glob("*/matt-*.flac"))
+            self.assertEqual(len(saved), 1)
+            self.assertEqual(len(copied), 1)
+            self.assertEqual(copied[0].read_bytes(), saved[0].read_bytes())
+            self.assertEqual(
+                [p for p in local_root.rglob("*") if stat.S_ISFIFO(p.lstat().st_mode)],
+                [],
+            )
+
+    def test_missing_python_and_missing_ffmpeg_fail_cleanly_without_hanging(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            local_py = root / "local_py"
+            dest_py = root / "dest_py"
+
+            env_no_py = os.environ.copy()
+            env_no_py["RECORD_LOCAL_MIC_PYTHON"] = str(root / "missing_python3")
+            res_py = subprocess.run(
+                [
+                    str(RECORDER),
+                    "--test-source",
+                    "sine=frequency=440:duration=2",
+                    "--out-root",
+                    str(local_py),
+                    "--destination",
+                    str(dest_py),
+                ],
+                capture_output=True,
+                text=True,
+                timeout=10,
+                env=env_no_py,
+            )
+            self.assertEqual(res_py.returncode, 1, res_py.stdout + res_py.stderr)
+            self.assertIn("python3 is required", res_py.stderr)
+            self.assertFalse(local_py.exists())
+
+            local_ff = root / "local_ff"
+            dest_ff = root / "dest_ff"
+            fake_caffeinate = root / "fake_caffeinate.sh"
+            fake_caffeinate.write_text("#!/bin/bash\nexit 0\n")
+            fake_caffeinate.chmod(0o755)
+
+            env_no_ff = os.environ.copy()
+            env_no_ff["RECORD_LOCAL_MIC_FFMPEG"] = str(root / "missing_ffmpeg")
+            env_no_ff["RECORD_LOCAL_MIC_CAFFEINATE"] = str(fake_caffeinate)
+            env_no_ff["RECORD_LOCAL_MIC_PYTHON"] = sys.executable
+            res_ff = subprocess.run(
+                [
+                    str(RECORDER),
+                    "--test-source",
+                    "sine=frequency=440:duration=2",
+                    "--out-root",
+                    str(local_ff),
+                    "--destination",
+                    str(dest_ff),
+                ],
+                capture_output=True,
+                text=True,
+                timeout=10,
+                env=env_no_ff,
+            )
+            self.assertEqual(res_ff.returncode, 1, res_ff.stdout + res_ff.stderr)
+            self.assertIn("Recording did not finalize", res_ff.stderr)
+            self.assertEqual(
+                [p for p in local_ff.rglob("*") if stat.S_ISFIFO(p.lstat().st_mode)],
+                [],
+            )
+            self.assertEqual(sorted(local_ff.glob("*/*.flac")), [])
+            self.assertEqual(sorted(dest_ff.glob("*/*.flac")), [])
 
     def test_repeated_ctrl_c_sends_single_term_and_waits_for_flush(self):
         with tempfile.TemporaryDirectory() as folder:

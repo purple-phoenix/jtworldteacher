@@ -3,6 +3,7 @@
 set -euo pipefail
 umask 077
 
+orig_args=("$@")
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 ffmpeg=${RECORD_LOCAL_MIC_FFMPEG:-/opt/homebrew/bin/ffmpeg}
 caffeinate=${RECORD_LOCAL_MIC_CAFFEINATE:-/usr/bin/caffeinate}
@@ -105,6 +106,45 @@ if [[ -n "$retry" ]]; then
     exit
 fi
 
+if [[ -z "$python_bin" ]]; then
+    if command -v python3 >/dev/null 2>&1; then
+        python_bin=$(command -v python3)
+    elif [[ -x /usr/bin/python3 ]]; then
+        python_bin=/usr/bin/python3
+    else
+        printf 'python3 is required to supervise recorder helpers\n' >&2
+        exit 1
+    fi
+else
+    python_bin=$(command -v -- "$python_bin" 2>/dev/null || true)
+    if [[ -z "$python_bin" || ! -f "$python_bin" || ! -x "$python_bin" ]]; then
+        printf 'python3 is required to supervise recorder helpers\n' >&2
+        exit 1
+    fi
+fi
+
+# Create an anonymous OS pipe (write end on fd 3, read end on fd 4) via an
+# in-place exec so no named FIFO is ever created in the recording directory
+# or anywhere else on disk.
+if [[ "${_RECORD_LOCAL_MIC_CTL_PID:-}" != "$$" ]]; then
+    script_path="$script_dir/${BASH_SOURCE[0]##*/}"
+    exec "$python_bin" -c '
+import fcntl, os, sys
+r, w = os.pipe()
+r_tmp = fcntl.fcntl(r, fcntl.F_DUPFD, 5)
+w_tmp = fcntl.fcntl(w, fcntl.F_DUPFD, 5)
+os.close(r)
+os.close(w)
+os.dup2(r_tmp, 4, inheritable=True)
+os.dup2(w_tmp, 3, inheritable=True)
+os.close(r_tmp)
+os.close(w_tmp)
+os.environ["_RECORD_LOCAL_MIC_CTL_PID"] = str(os.getpid())
+os.execv(sys.argv[1], sys.argv[1:])
+' "${BASH:-/bin/bash}" "$script_path" ${orig_args[@]+"${orig_args[@]}"}
+fi
+unset _RECORD_LOCAL_MIC_CTL_PID
+
 [[ "$root" == /* ]] || root="$PWD/$root"
 stamp=$(TZ=America/New_York date +%F/%H%M)
 date=${stamp%/*}
@@ -124,19 +164,8 @@ else
     input=(-f avfoundation -i ":$device")
 fi
 
-if [[ -z "$python_bin" ]]; then
-    if command -v python3 >/dev/null 2>&1; then
-        python_bin=$(command -v python3)
-    elif [[ -x /usr/bin/python3 ]]; then
-        python_bin=/usr/bin/python3
-    else
-        printf 'python3 is required to supervise recorder helpers\n' >&2
-        exit 1
-    fi
-fi
 supervisor="$script_dir/record_local_mic_supervisor.py"
-ctl_fifo="$scratch/ctl"
-supervisor_args=(--parent-pid "$$" --caffeinate "$caffeinate" --control-fifo "$ctl_fifo")
+supervisor_args=(--parent-pid "$$" --caffeinate "$caffeinate" --control-fd 4)
 if [[ -n "${RECORD_LOCAL_MIC_ABORT_GRACE:-}" ]]; then
     supervisor_args+=(--abort-grace "$RECORD_LOCAL_MIC_ABORT_GRACE")
 fi
@@ -155,38 +184,40 @@ stop_recording() {
     fi
 }
 cleanup_on_exit() {
-    # Ignore termination signals while waiting so a follow-up signal cannot
-    # interrupt wait and let this shell return before the supervisor stops its helpers.
-    trap '' INT TERM HUP
+    # Ignore termination signals and SIGPIPE while waiting so a follow-up signal
+    # cannot interrupt wait and let this shell return before the supervisor stops its helpers.
+    trap '' INT TERM HUP PIPE
     if $ctl_open; then
         ctl_open=false
         printf 'ABORT\n' >&3 2>/dev/null || true
         exec 3>&-
     fi
+    exec 4<&- 2>/dev/null || true
     if [[ -n "$supervisor_pid" ]]; then
         wait "$supervisor_pid" 2>/dev/null || true
     fi
-    rm -f "$ctl_fifo" 2>/dev/null || true
 }
+# Ignore SIGPIPE while writing to the anonymous control pipe so an early
+# supervisor exit never terminates this shell before wait/finalization.
+# The supervisor starts ffmpeg and caffeinate with default signal handlers.
+trap '' PIPE
 trap stop_recording INT TERM HUP
 trap cleanup_on_exit EXIT
-# Open the control FIFO read-write in this shell so sending STOP/ABORT never
-# blocks and never signals by PID (preventing PID-reuse races). Close fd 3 in
-# the supervisor so only this shell holds the descriptor.
-mkfifo "$ctl_fifo"
-exec 3<>"$ctl_fifo"
 ctl_open=true
 # Run the helper supervisor in its own process group (job control on just for
 # the launch). Terminal Ctrl-C and SIGHUP then reach only this script, which
-# sends a single STOP so ffmpeg writes the FLAC trailer cleanly. If this shell
-# exits unexpectedly or is killed from outside, the supervisor detects parent
-# exit via kqueue (or ABORT on the FIFO) and stops both ffmpeg and caffeinate.
+# sends a single STOP over fd 3 (read by the supervisor on fd 4) so ffmpeg
+# writes the FLAC trailer cleanly. Close fd 3 in the supervisor and fd 4 in this
+# shell so only this shell holds the write end: if this shell exits unexpectedly
+# or is killed from outside, the supervisor detects parent exit via kqueue and
+# EOF on fd 4 (or ABORT) and stops both ffmpeg and caffeinate.
 set -m
 "$python_bin" "$supervisor" "${supervisor_args[@]}" -- \
     "$ffmpeg" -nostdin -hide_banner -loglevel warning "${input[@]}" \
     -map 0:a:0 -ac 1 -ar 48000 -c:a flac -n "$partial" 3>&- &
 supervisor_pid=$!
 set +m
+exec 4<&-
 if $stopped; then stop_recording; fi
 rc=0
 while true; do
@@ -207,9 +238,8 @@ if $ctl_open; then
     ctl_open=false
     exec 3>&-
 fi
-rm -f "$ctl_fifo"
 supervisor_pid=
-trap - INT TERM HUP EXIT
+trap - INT TERM HUP EXIT PIPE
 if { [[ "$rc" -eq 0 ]] || $stopped; } && [[ -s "$partial" ]] &&
     "$ffmpeg" -nostdin -v error -xerror -i "$partial" -map 0:a:0 -f null /dev/null &&
     ln "$partial" "$file"; then
