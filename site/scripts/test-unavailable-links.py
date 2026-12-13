@@ -61,6 +61,7 @@ READ_GROUP = """group => [...group.querySelectorAll("a, .is-soon")].map(el => ({
   label: el.textContent.trim().replace(/\\s+/g, " "),
   href: el.getAttribute("href"),
   soon: el.classList.contains("is-soon"),
+  control: el.matches("a, button, [href], [tabindex], [role]"),
   badge: getComputedStyle(el, "::after").content,
   mark: Boolean(el.querySelector("svg, .footer__contrib-diamond")),
   visible: el.checkVisibility() && el.getBoundingClientRect().width > 0,
@@ -106,6 +107,8 @@ def check_groups(page: Page, groups: list, where: str, fail) -> None:
         for item in items:
             if not item["visible"] or not item["mark"]:
                 fail(f"{where} {selector}: {item['label']!r} is hidden or lost its icon")
+            if item["soon"] and item["control"]:
+                fail(f"{where} {selector}: unavailable {item['label']!r} is marked up as a control")
             if item["soon"] and item["badge"] != '"soon"':
                 fail(f"{where} {selector}: {item['label']!r} lost its \"soon\" badge")
 
