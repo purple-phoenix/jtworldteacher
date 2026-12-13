@@ -109,6 +109,14 @@ function checkPage(document, fail) {
       }
     }
 
+    // Neither of these stops a keyboard: Tab still lands on the link, Enter still follows it.
+    if (tag === "a" && ["", "#"].includes(attr(node, "href")?.trim())) {
+      fail("link goes nowhere (show a destination that isn't ready as a <span class=\"is-soon\">)", node);
+    } else if (tag === "a" && attr(node, "href") !== undefined &&
+      attr(node, "aria-disabled")?.toLowerCase() === "true") {
+      fail("aria-disabled does not disable a link (remove the href or use a <span>)", node);
+    }
+
     if (tag === "input" && type === "hidden") continue;
     if (tag === "input" && ["button", "submit", "reset", "image"].includes(type)) {
       const name = attr(node, type === "image" ? "alt" : "value")?.trim();

@@ -100,16 +100,16 @@ const dateLong = new Intl.DateTimeFormat("en-US", {
               />
             </div>
             <div class="ep__platforms">
-              {/* TODO: replace # with real Apple/YouTube URLs */}
+              {/* TODO: make Apple and YouTube links once their show pages are public */}
               <a href="https://open.spotify.com/show/033LHLE9BxNUNTLSzmDqfC" class="link-u ep__platform" rel="noopener">
                 <Icon name="spotify" />Spotify
               </a>
-              <a href="#" class="ep__platform is-soon" aria-disabled="true">
+              <span class="ep__platform is-soon">
                 <Icon name="apple" />Apple
-              </a>
-              <a href="#" class="ep__platform is-soon" aria-disabled="true">
+              </span>
+              <span class="ep__platform is-soon">
                 <Icon name="youtube" />YouTube
-              </a>
+              </span>
               <a href={base + "feed.xml"} class="link-u ep__platform">
                 <Icon name="rss" />RSS
               </a>

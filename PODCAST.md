@@ -187,7 +187,13 @@ Save the public Spotify / Apple / YouTube URLs after submission and paste them i
 - `site/src/pages/podcast/[slug].astro`
 - `site/src/components/Footer.astro`
 
-Spotify is already wired (`https://open.spotify.com/show/033LHLE9BxNUNTLSzmDqfC`). Apple and YouTube are still `#` placeholders with the "soon" treatment.
+Spotify is already wired (`https://open.spotify.com/show/033LHLE9BxNUNTLSzmDqfC`). Apple and YouTube have no public show page yet, so they are plain text with the "soon" treatment.
+
+While a destination is unavailable, keep it as `<span class="… is-soon">`, or leave out its `href` in `Footer.astro`. An `<a href="#">` still takes Tab, and Enter jumps to the top of the page; `npm run test:a11y` rejects it. When the real URL is confirmed, change the `<span>` to `<a href="…" class="link-u …" rel="noopener">`, matching the Spotify link beside it, and update the expected labels and links in `site/scripts/test-unavailable-links.py`. That browser check needs Python with Playwright, so it runs locally rather than in GitHub Actions. From the repository root, after a build:
+
+```bash
+python3 site/scripts/test-unavailable-links.py
+```
 
 ## File layout
 
