@@ -606,12 +606,13 @@ def check_zero_duration_pre_metadata(page, base_url: str) -> None:
 
 def assert_featured_label(page, toggle_label: str, state: str) -> None:
     section = page.locator(".pod__featured")
-    label = section.locator(".pod__featured-meta > span").first
+    meta = section.locator(".pod__featured-meta")
+    label = meta.locator("> span").first
     text = (label.text_content() or "").strip()
     assert text == FEATURED_LABEL, f"featured label {state}: {text!r}, expected {FEATURED_LABEL!r}"
     assert label.is_visible(), f"featured label {state}: not visible"
-    assert "now playing" not in (section.text_content() or "").lower(), (
-        f"featured episode {state}: static text claims it is playing"
+    assert "now playing" not in (meta.text_content() or "").lower(), (
+        f"featured metadata {state}: static text claims it is playing"
     )
 
     button = section.locator("[data-ap-toggle]")
