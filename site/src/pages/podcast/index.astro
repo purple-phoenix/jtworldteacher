@@ -84,7 +84,7 @@ const dateLong = new Intl.DateTimeFormat("en-US", {
             </div>
             <div class="pod__featured-body">
               <div class="pod__featured-meta">
-                <span class="pod__featured-now">Now playing</span>
+                <span class="pod__featured-label">Latest episode</span>
                 <span class="pod__featured-sep">·</span>
                 <span class="pod__featured-date">
                   {dateLong.format(featured.ep.data.pubDate)}
@@ -262,7 +262,7 @@ const dateLong = new Intl.DateTimeFormat("en-US", {
     letter-spacing: 0.22em;
     text-transform: uppercase;
   }
-  .pod__featured-now {
+  .pod__featured-label {
     color: var(--accent);
   }
   .pod__featured-date {
