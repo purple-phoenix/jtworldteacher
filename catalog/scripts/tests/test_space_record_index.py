@@ -80,7 +80,7 @@ class SpaceRecordIndexTests(unittest.TestCase):
         tools = {
             "yt-dlp": (
                 'if [ "$1" = --print ]; then\n'
-                '  echo "space-id|Example Space|20260101"\n'
+                '  echo "space-id|NA|20260101|Example Space"\n'
                 'else\n'
                 '  echo audio > "$3"\n'
                 'fi'

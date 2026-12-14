@@ -52,7 +52,7 @@ The Space ID is the bit after `/spaces/` in the URL (strip `?s=20` and any other
 mv "<SPACE_ID>-<title>.m4a" "YYYY-MM-DD-slug.m4a"
 ```
 
-(Use the upload date `yt-dlp` reports: `yt-dlp --print "%(upload_date)s" --skip-download "<URL>"`.)
+Use the day the Space started in US Eastern time. Run `yt-dlp --print "%(release_timestamp)s %(upload_date)s" --skip-download "<URL>"`. On macOS, convert the first number with `TZ=America/New_York date -r <seconds> +%F`. If the start is missing (`NA`), automated intake warns and falls back to `upload_date`, the UTC creation date. Treat that date as unverified until you confirm the day of the show.
 
 ### When it works
 
@@ -74,8 +74,10 @@ https://x.com/i/spaces/1nKOLEXAlPkGR
 https://x.com/i/spaces/1XXXXXXXXXX
 https://x.com/i/spaces/1YYYYYYYYYY
 EOF
-yt-dlp -o "%(upload_date)s-%(id)s-%(title)s.%(ext)s" -a urls.txt
+yt-dlp -o "%(id)s-%(title)s.%(ext)s" -a urls.txt
 ```
+
+Rename each file using its Eastern start date from `release_timestamp` as above. A scheduled Space can be created days before it goes live.
 
 ### Finding Space IDs you don't already have
 
