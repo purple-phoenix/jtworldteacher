@@ -86,8 +86,17 @@ python3.13 catalog/scripts/check_feed_audio.py site/dist/feed.xml
 ```
 
 The read-only check compares the declared type and byte length with each enclosure's HTTP headers and checks that a one-byte range request (`bytes=0-0`) returns `206` with `Content-Range: bytes 0-0/<length>` (and `Content-Length: 1` when supplied). It requires each checked episode item to have exactly one enclosure, continues checking other valid items in whole-feed mode when an item fails that count, and exits nonzero if any item or enclosure fails. Run the same command without the path to check the live feed.
+The declared type must name one audio format, such as `audio/mp4` or `audio/mpeg`, and the served type must match it; case and anything after a `;` are ignored. A type such as `text/html`, `audio/*` or `audio/` fails even if the server sends the same value, and the check reports it without contacting the audio host:
+
+```text
+FAIL https://media.example.com/episode.m4a
+  enclosure type must name one audio format, such as audio/mp4, not 'text/html'
+```
+
+To fix it, correct `audioType` in the episode's markdown, rebuild the feed and run the check again.
+
 Add `--episode SLUG_OR_URL` to check a single episode by its page slug or full enclosure URL. For example, run `python3.13 catalog/scripts/check_feed_audio.py site/dist/feed.xml --episode YYYY-MM-DD-slug` after adding an episode.
-The check sends one HEAD request and one one-byte range request per episode to the live audio host and writes nothing.
+For each enclosure with a valid URL, type and byte length, the check sends one HEAD request and one one-byte range request to the live audio host. It writes nothing.
 
 ### 3. Create the episode markdown
 
