@@ -304,8 +304,9 @@ const jsonLdHtml = jsonLd && JSON.stringify(jsonLd).replace(/</g, "\\u003c");
       }
 
       /* ── Coming-soon treatment ───────── */
-      /* Applied to inline links/labels that point at not-yet-real
-         destinations (platform feeds, contribution, booking CTA). */
+      /* For destinations that don't exist yet (platform feeds,
+         contribution). Put it on a <span>: an <a href="#"> still takes
+         Tab, and Enter jumps to the top of the page. */
       .is-soon {
         opacity: 0.55;
         pointer-events: none;
