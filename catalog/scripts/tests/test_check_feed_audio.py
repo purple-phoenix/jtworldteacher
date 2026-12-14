@@ -290,6 +290,9 @@ class CheckFeedAudioTests(unittest.TestCase):
             ("audio/mp4", "audio/"),
             ("audio/mp4", None),
             ("audio/k", "audio/\u212a"),
+            ("audio/mp4", ("audio/mp4", "text/html")),
+            ("audio/mp4", ("text/html", "audio/mp4")),
+            ("audio/mp4", ("audio/mp4", "audio/*")),
         )
         for declared, served in cases:
             with self.subTest(declared=declared, served=served):
@@ -298,7 +301,8 @@ class CheckFeedAudioTests(unittest.TestCase):
                 status, output = self.run_audit(feed_bytes=typed_feed_xml(declared))
                 self.assertEqual(status, 1, output)
                 self.assertIn(f"FAIL {AUDIO_URL}", output)
-                self.assertIn(f"type: {declared} -> {served or '(missing)'}", output)
+                shown = " and ".join(served) if isinstance(served, tuple) else served
+                self.assertIn(f"type: {declared} -> {shown or '(missing)'} |", output)
                 self.assertEqual(len(self.requests), 2)
 
     def test_command_exit_status_follows_the_enclosure_type(self):

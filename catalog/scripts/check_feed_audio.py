@@ -236,19 +236,19 @@ def check_enclosure(enclosure, *, report_progress=False):
     head_status, headers, head_result = probe(url, "HEAD", report_progress=report_progress)
     range_status, range_headers, range_result = probe(url, "GET", byte_range="bytes=0-0",
                                                       report_progress=report_progress)
-    served_type = headers.get("Content-Type", "")
+    served_types = header_values(headers, "Content-Type")
     served_length = headers.get("Content-Length", "")
     range_ok, range_detail = check_range_response(
         range_status, range_headers, range_result, expected_length
     )
     passed = (
         head_status == 200
-        and expected_type == audio_type(served_type)
+        and [audio_type(value) for value in served_types] == [expected_type]
         and expected_length == byte_count(served_length)
         and range_ok
     )
     print(f"{'OK' if passed else 'FAIL'} {url}")
-    print(f"  type: {declared_type} -> {served_type or '(missing)'}"
+    print(f"  type: {declared_type} -> {' and '.join(served_types) or '(missing)'}"
           f" | length: {declared_length} -> {served_length or '(missing)'}"
           f" | HEAD: {head_result} | range: {range_detail}")
     return passed
