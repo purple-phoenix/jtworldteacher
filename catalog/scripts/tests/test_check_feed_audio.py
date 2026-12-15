@@ -52,6 +52,13 @@ def episode_item(slug=None, enclosures=(), title=None):
     return f"<item>{''.join(parts)}</item>"
 
 
+def typed_feed_xml(media_type):
+    return custom_feed_xml(
+        f'<item><link>https://example.test/podcast/{EPISODE_SLUG}/</link>'
+        f'<enclosure url="{AUDIO_URL}" type="{media_type}" length="1234"/></item>'
+    )
+
+
 def stubbed_worker_command(command, scenario):
     bootstrap = "import runpy, sys; runpy.run_path(sys.argv.pop(1))['run_stubbed_worker']()"
     return [command[0], "-c", bootstrap, __file__, scenario, *command[1:]]
@@ -68,6 +75,8 @@ def run_stubbed_worker():
             time.sleep(1 if request.get_method() == "HEAD" else 2.5)
         if scenario == "head" and request.get_method() == "HEAD":
             time.sleep(5)
+        if scenario.startswith("type=") and request.full_url == AUDIO_URL:
+            transport.serve_type(scenario.removeprefix("type="))
         if scenario == "bad-range" and request.full_url == AUDIO_URL:
             transport.range_responses[AUDIO_URL] = (206, {"Content-Range": "bytes 1-1/1234"})
         if request.full_url == FEED_URL:
@@ -95,7 +104,9 @@ def run_stubbed_worker():
             return real_alarm(1)
 
         alarm = patch.object(signal, "alarm", side_effect=shorten_alarm)
-    with patch.object(HTTPSHandler, "https_open", side_effect=open_https), alarm:
+    # A full command starts its own probe worker, which needs the same fake transport.
+    with (patch.object(HTTPSHandler, "https_open", side_effect=open_https), alarm,
+          transport.stub_worker(scenario)):
         runpy.run_path(script, run_name="__main__")
 
 
@@ -142,6 +153,12 @@ class CheckFeedAudioTests(unittest.TestCase):
         response = addinfourl(BytesIO(body), headers, url, status)
         response.msg = "fake HTTPS response"
         return response
+
+    def serve_type(self, served_type, url=AUDIO_URL):
+        headers = {"Content-Length": "1234"}
+        if served_type is not None:
+            headers["Content-Type"] = served_type
+        self.head_responses[url] = (200, headers)
 
     def run_audit(self, *urls, feed_bytes=None, remote=False, selection=None, inline=True):
         stdout, stderr = StringIO(), StringIO()
@@ -195,6 +212,118 @@ class CheckFeedAudioTests(unittest.TestCase):
             (AUDIO_URL, "HEAD", None),
             (AUDIO_URL, "GET", "bytes=0-0"),
         ])
+
+    def test_rejects_declared_types_that_are_not_concrete_audio_without_probing(self):
+        cases = (
+            # (declared type, matching served type)
+            ("text/html", "text/html"),
+            ("text/html; charset=utf-8", "TEXT/HTML"),
+            ("text/plain", "text/plain"),
+            ("image/jpeg", "image/jpeg"),
+            ("application/octet-stream", "application/octet-stream"),
+            ("video/mp4", "video/mp4"),
+            ("audio/*", "audio/*"),
+            ("*/*", "*/*"),
+            ("audio/", "audio/"),
+            ("audio/; codecs=mp4a.40.2", "audio/"),
+            ("audio", "audio"),
+            ("/mp4", "/mp4"),
+            ("audio/mp4/extra", "audio/mp4/extra"),
+            ("audio / mp4", "audio / mp4"),
+            ("audio/mp4, text/html", "audio/mp4, text/html"),
+            ("xaudio/mp4", "xaudio/mp4"),
+            # str.lower() folds the Kelvin sign to an ASCII k.
+            ("audio/\u212a", "audio/k"),
+            ("; charset=utf-8", "; charset=utf-8"),
+        )
+        for declared, served in cases:
+            with self.subTest(declared=declared):
+                self.requests.clear()
+                self.serve_type(served)
+                status, output = self.run_audit(feed_bytes=typed_feed_xml(declared))
+                self.assertEqual(status, 1, output)
+                self.assertEqual(self.requests, [])
+                self.assertEqual(
+                    output,
+                    f"FAIL {AUDIO_URL}\n"
+                    "  enclosure type must name one audio format, such as audio/mp4,"
+                    f" not {ascii(declared)}\n"
+                    "1 enclosures checked, 1 failed.\n",
+                )
+
+    def test_missing_declared_type_still_fails_without_probing(self):
+        for declared in ("", "   "):
+            with self.subTest(declared=declared):
+                status, output = self.run_audit(feed_bytes=typed_feed_xml(declared))
+                self.assertEqual(status, 1, output)
+                self.assertIn("enclosure needs an HTTP(S) URL, a type and a byte length", output)
+                self.assertEqual(self.requests, [])
+
+    def test_accepts_matching_audio_types_ignoring_case_and_parameters(self):
+        cases = (
+            ("audio/mp4", "audio/mp4"),
+            ("audio/mpeg", "audio/mpeg"),
+            ("audio/vnd.wave", "audio/vnd.wave"),
+            ("AUDIO/MP4", "audio/mp4"),
+            ("audio/mp4", "Audio/Mp4"),
+            ("  audio/mp4  ", "audio/mp4"),
+            ("audio/mp4; codecs=mp4a.40.2", "audio/mp4"),
+            ("audio/mp4", "audio/mp4 ; charset=binary"),
+        )
+        for declared, served in cases:
+            with self.subTest(declared=declared, served=served):
+                self.requests.clear()
+                self.serve_type(served)
+                status, output = self.run_audit(feed_bytes=typed_feed_xml(declared))
+                self.assertEqual(status, 0, output)
+                self.assertIn(f"OK {AUDIO_URL}", output)
+                self.assertEqual(self.requests, [
+                    (AUDIO_URL, "HEAD", None),
+                    (AUDIO_URL, "GET", "bytes=0-0"),
+                ])
+
+    def test_rejects_served_types_that_do_not_match_the_declared_audio_type(self):
+        cases = (
+            ("audio/mp4", "text/html"),
+            ("audio/mp4", "audio/mpeg"),
+            ("audio/mp4", "audio/*"),
+            ("audio/mp4", "audio/"),
+            ("audio/mp4", None),
+            ("audio/k", "audio/\u212a"),
+            ("audio/mp4", ("audio/mp4", "text/html")),
+            ("audio/mp4", ("text/html", "audio/mp4")),
+            ("audio/mp4", ("audio/mp4", "audio/*")),
+        )
+        for declared, served in cases:
+            with self.subTest(declared=declared, served=served):
+                self.requests.clear()
+                self.serve_type(served)
+                status, output = self.run_audit(feed_bytes=typed_feed_xml(declared))
+                self.assertEqual(status, 1, output)
+                self.assertIn(f"FAIL {AUDIO_URL}", output)
+                shown = " and ".join(served) if isinstance(served, tuple) else served
+                self.assertIn(f"type: {declared} -> {shown or '(missing)'} |", output)
+                self.assertEqual(len(self.requests), 2)
+
+    def test_command_exit_status_follows_the_enclosure_type(self):
+        cases = (
+            ("text/html", "text/html", 1),
+            ("audio/*", "audio/*", 1),
+            ("audio/mp4", "text/html", 1),
+            ("audio/mp4", "audio/mp4", 0),
+        )
+        for declared, served, expected_status in cases:
+            with (self.subTest(declared=declared, served=served),
+                  tempfile.TemporaryDirectory() as directory):
+                path = Path(directory) / "feed.xml"
+                path.write_bytes(typed_feed_xml(declared))
+                command = [sys.executable, audit.__file__, str(path)]
+                result = subprocess.run(stubbed_worker_command(command, f"type={served}"),
+                                        capture_output=True, text=True, timeout=30)
+                self.assertEqual(result.returncode, expected_status,
+                                 result.stdout + result.stderr)
+                self.assertEqual(result.stderr, "")
+                self.assertIn(f"1 enclosures checked, {expected_status} failed.", result.stdout)
 
     def test_reports_wrong_content_length(self):
         self.head_responses[AUDIO_URL] = (

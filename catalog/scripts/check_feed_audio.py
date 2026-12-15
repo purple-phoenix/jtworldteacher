@@ -30,6 +30,8 @@ CONTENT_RANGE_RE = re.compile(
     r"^bytes ([0-9]+)-([0-9]+)/([0-9]+|\*)\Z",
     re.ASCII | re.IGNORECASE,
 )
+# RFC 6838 section 4.2 names, which leave out wildcards such as audio/*.
+AUDIO_TYPE_RE = re.compile(r"^audio/[a-z0-9][a-z0-9!#$&^_.+-]{0,126}\Z", re.ASCII | re.IGNORECASE)
 
 
 def arm_worker_deadline(seconds):
@@ -99,8 +101,10 @@ def probe(url, method, byte_range=None, *, report_progress=False):
         return None, {}, str(error)
 
 
-def mime_type(value):
-    return value.split(";", 1)[0].strip().lower()
+def audio_type(value):
+    media_type = value.split(";", 1)[0].strip(" \t")
+    # Match before lowercasing: str.lower() turns some non-ASCII letters into ASCII ones.
+    return media_type.lower() if AUDIO_TYPE_RE.match(media_type) else None
 
 
 def normalized_digits(value):
@@ -218,27 +222,33 @@ def check_enclosure(enclosure, *, report_progress=False):
     except ValueError:
         valid_url = False
     expected_length = byte_count(declared_length)
-    if not valid_url or not mime_type(declared_type) or expected_length is None:
+    if not valid_url or not declared_type.strip() or expected_length is None:
         print(f"FAIL {url or '(missing URL)'}")
         print("  enclosure needs an HTTP(S) URL, a type and a byte length")
+        return False
+    expected_type = audio_type(declared_type)
+    if expected_type is None:
+        print(f"FAIL {url}")
+        print("  enclosure type must name one audio format, such as audio/mp4,"
+              f" not {ascii(declared_type)}")
         return False
 
     head_status, headers, head_result = probe(url, "HEAD", report_progress=report_progress)
     range_status, range_headers, range_result = probe(url, "GET", byte_range="bytes=0-0",
                                                       report_progress=report_progress)
-    served_type = headers.get("Content-Type", "")
+    served_types = header_values(headers, "Content-Type")
     served_length = headers.get("Content-Length", "")
     range_ok, range_detail = check_range_response(
         range_status, range_headers, range_result, expected_length
     )
     passed = (
         head_status == 200
-        and mime_type(declared_type) == mime_type(served_type)
+        and [audio_type(value) for value in served_types] == [expected_type]
         and expected_length == byte_count(served_length)
         and range_ok
     )
     print(f"{'OK' if passed else 'FAIL'} {url}")
-    print(f"  type: {declared_type} -> {served_type or '(missing)'}"
+    print(f"  type: {declared_type} -> {' and '.join(served_types) or '(missing)'}"
           f" | length: {declared_length} -> {served_length or '(missing)'}"
           f" | HEAD: {head_result} | range: {range_detail}")
     return passed
