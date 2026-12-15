@@ -150,6 +150,17 @@ class Checks:
                 self.expect_closed(page, f"{where}, closed")
         page.close()
 
+    def quick_reopen(self) -> None:
+        """Enter straight after Escape, before the first close event arrives."""
+        page = self.page()
+        self.open_menu(page)
+        page.keyboard.press("Escape")
+        page.keyboard.press("Enter")
+        self.expect_open(page, "reopened straight after Escape")
+        page.keyboard.press("Escape")
+        self.expect_closed(page, "closed after a quick reopen")
+        page.close()
+
     def expect_closed_at_start(self, page: Page) -> None:
         self.expect(page, "before opening", open=False, expanded="false", overflow="visible")
 
@@ -188,15 +199,19 @@ class Checks:
         page = self.page()
         self.open_menu(page)
         page.locator(".nav__overlay-link", has_text="Writing").focus()
-        page.keyboard.press("Enter")
         wanted = self.url.replace("/about/", "/writing/")
+        with page.expect_response(wanted) as response:
+            page.keyboard.press("Enter")
         page.wait_for_url(wanted)
+        if response.value.status != 200:
+            self.failures.append(f"Writing in the menu answered {response.value.status}")
         page.close()
 
     def run(self) -> list[str]:
         self.tab_order("Tab", [*LABELS, "Close"])
         self.tab_order("Shift+Tab", [*reversed(LABELS), "Close"])
         self.repeated_opens()
+        self.quick_reopen()
         self.resize()
         self.links_work()
         return self.failures

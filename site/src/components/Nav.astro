@@ -200,6 +200,8 @@ const items = [
 
     // Escape closes a modal dialog without a click, so all cleanup lives here.
     overlay.addEventListener("close", () => {
+      // The event arrives late, so the menu may already be open again.
+      if (overlay.open) return;
       open.setAttribute("aria-expanded", "false");
       document.body.style.overflow = "";
       returnFocus.focus({ preventScroll: true });
