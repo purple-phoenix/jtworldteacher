@@ -1,6 +1,7 @@
 """Offline coverage for filename ownership in both Space intake commands."""
 
 import contextlib
+import json
 import os
 from pathlib import Path
 import shutil
@@ -25,7 +26,11 @@ YTDLP = r'''
 if [[ "$1" == --print ]]; then
   id="${!#}"; id="${id##*/}"
   printf 'meta %s\n' "$id" >> "$FIXTURE/calls"
-  cat "$FIXTURE/$id"
+  python3 - "$2" "$FIXTURE/$id" <<'PY'
+import json, sys
+with open(sys.argv[2]) as fixture:
+    print(sys.argv[1] % json.load(fixture))
+PY
 else
   id="${!#}"; id="${id##*/}"
   printf 'download %s\n' "$id" >> "$FIXTURE/calls"
@@ -83,8 +88,10 @@ class SpaceFilenameGuardTests(unittest.TestCase):
             self.metadata(OTHER, "Other show")
             yield
 
-    def metadata(self, space_id, title, date="20261208"):
-        (self.root / space_id).write_text(f"{space_id}|{title}|{date}\n")
+    def metadata(self, space_id, title, date="20261208", started="NA"):
+        (self.root / space_id).write_text(json.dumps({
+            "id": space_id, "title": title, "upload_date": date, "release_timestamp": started,
+        }))
 
     def args(self, script, ids):
         return ["/bin/bash", str(self.scripts / script),
@@ -113,6 +120,41 @@ class SpaceFilenameGuardTests(unittest.TestCase):
                     (self.episodes, "*.md"))
         return {str(path.relative_to(self.root)): path.read_bytes()
                 for folder, pattern in patterns for path in folder.glob(pattern)}
+
+    def test_new_recordings_use_the_eastern_start_day(self):
+        for case, created, started, expected in (
+            ("afternoon", "20261007", 1791396000, "2026-10-07"),
+            ("scheduled four days ahead", "20261003", 1791396000, "2026-10-07"),
+            ("8:28 pm EDT", "20261008", 1791419280, "2026-10-07"),
+            ("11:28 pm EST", "20260108", 1767846480, "2026-01-07"),
+            ("12:28 am EDT", "20261007", 1791347280, "2026-10-07"),
+        ):
+            with self.subTest(case=case), self.fixture():
+                self.metadata(FIRST, "Round | Table", created, started)
+                result = self.run_intake(SINGLE, FIRST, TZ="UTC")
+                self.assert_ok(result)
+                self.assertEqual(result.stderr, "")
+                key = f"{expected}-round-table"
+                self.assertTrue((self.audio / f"{key}.m4a").is_file(), result.stdout)
+                post = (self.posts / f"{key}-space.md").read_text()
+                self.assertIn(f"\ndate: {expected}\n", post)
+                self.assertIn('space_title: "Round | Table"', post)
+
+    def test_missing_start_warns_and_a_later_start_does_not_rename_saved_audio(self):
+        with self.fixture():
+            self.metadata(FIRST, "Roundtable", "20261003")
+            result = self.run_intake(SINGLE, FIRST)
+            self.assert_ok(result)
+            self.assertIn(FIRST, result.stderr)
+            for fragment in ("warning", "creation date", "2026-10-03", "unverified"):
+                self.assertIn(fragment, result.stderr.lower())
+            post = self.posts / "2026-10-03-roundtable-space.md"
+            self.assertIn("\ndate: 2026-10-03\n", post.read_text())
+            before = self.snapshot()
+            self.metadata(FIRST, "Roundtable", "20261003", 1791396000)
+            self.assert_ok(self.run_intake(SINGLE, FIRST))
+            self.assertEqual(self.snapshot(), before)
+            self.assertEqual(self.calls(), [f"meta {FIRST}", f"download {FIRST}", f"meta {FIRST}"])
 
     def test_distinct_ids_cannot_share_a_filename_even_without_local_audio(self):
         for script in (SINGLE, BATCH):

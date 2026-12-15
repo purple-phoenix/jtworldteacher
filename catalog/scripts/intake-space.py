@@ -8,9 +8,10 @@ import subprocess
 import sys
 import tempfile
 from contextlib import ExitStack, contextmanager
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path, PurePosixPath
 from urllib.parse import unquote, urlsplit
+from zoneinfo import ZoneInfo
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 CATALOG = SCRIPT_DIR.parent
@@ -125,8 +126,10 @@ def lock(kind, value):
 
 
 def resolve(url):
+    # Keep the title last because it can contain the field separator.
+    template = "%(id)s|%(release_timestamp)s|%(upload_date)s|%(title)s"
     result = subprocess.run(
-        ["yt-dlp", "--print", "%(id)s|%(title)s|%(upload_date)s", "--skip-download", "--", url],
+        ["yt-dlp", "--print", template, "--skip-download", "--", url],
         stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, check=True,
     )
     lines = result.stdout.splitlines()
@@ -135,15 +138,26 @@ def resolve(url):
     space_id, _, metadata = lines[-1].partition("|")
     if not space_id:
         return None
-    title, _, upload_date = metadata.rpartition("|")
     try:
-        if not valid_id(space_id) or not re.fullmatch(r"[0-9]{8}", upload_date):
+        started, upload_date, title = metadata.split("|", 2)
+        if not valid_id(space_id):
+            raise ValueError
+        # A scheduled Space can be created days before it goes live.
+        if started not in ("", "NA"):
+            day = datetime.fromtimestamp(float(started), ZoneInfo("America/New_York")).date()
+            return space_id, title, day.isoformat()
+        if not re.fullmatch(r"[0-9]{8}", upload_date):
             raise ValueError
         date_iso = date.fromisoformat(
             f"{upload_date[:4]}-{upload_date[4:6]}-{upload_date[6:]}"
         ).isoformat()
-    except ValueError:
+    except (ValueError, OverflowError, OSError):
         raise IntakeError(f"Could not read the Space ID and date from {url}.") from None
+    print(
+        f"Warning: Space {space_id} has no start time. "
+        f"New records use the creation date {date_iso} (unverified).",
+        file=sys.stderr,
+    )
     return space_id, title, date_iso
 
 
