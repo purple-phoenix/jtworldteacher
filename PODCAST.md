@@ -204,6 +204,20 @@ While a destination is unavailable, keep it as `<span class="… is-soon">`, or 
 python3 site/scripts/test-unavailable-links.py
 ```
 
+## Mobile menu
+
+Below 768px the header links move into a full-screen menu, a modal `<dialog>` in `site/src/components/Nav.astro`. The browser keeps Tab inside it and closes it on Escape.
+
+- Opening it moves focus to Close, locks page scrolling and sets `aria-expanded="true"` on Menu.
+- Escape or Close returns focus to Menu and restores scrolling.
+- Widening the window to 768px closes it and moves focus to the same link in the desktop header, or to the site logo if Close had focus. If Menu had focus with the menu closed, the logo takes it.
+
+If you change the menu or that breakpoint, run the browser check after a build. Like the check above, it needs Python with Playwright and runs locally, from the repository root:
+
+```bash
+python3 site/scripts/test-mobile-menu.py
+```
+
 ## File layout
 
 ```

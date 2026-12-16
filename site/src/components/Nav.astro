@@ -32,12 +32,20 @@ const items = [
       ))}
     </nav>
 
-    <button class="nav__menu" type="button" aria-label="Menu" data-menu-open>
+    <button
+      class="nav__menu"
+      type="button"
+      aria-label="Menu"
+      aria-haspopup="dialog"
+      aria-expanded="false"
+      aria-controls="site-menu"
+      data-menu-open
+    >
       <Icon name="menu" size={18} />
     </button>
   </div>
 
-  <div class="nav__overlay" data-menu-overlay hidden>
+  <dialog class="nav__overlay" id="site-menu" aria-label="Menu" data-menu-overlay>
     <div class="nav__overlay-bar container">
       <span class="nav__brand">
         <span class="nav__brand-sigil"><Sigil size={20} /></span>
@@ -58,7 +66,7 @@ const items = [
       ))}
       <div class="nav__overlay-tag eyebrow">Astrology and simulation theory</div>
     </div>
-  </div>
+  </dialog>
 </header>
 
 <style>
@@ -128,7 +136,14 @@ const items = [
   .nav__overlay {
     position: fixed;
     inset: 0;
-    z-index: 50;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    color: inherit;
     background: var(--bg);
   }
   .nav__overlay-bar {
@@ -160,14 +175,48 @@ const items = [
 <script>
   const open = document.querySelector<HTMLButtonElement>("[data-menu-open]");
   const close = document.querySelector<HTMLButtonElement>("[data-menu-close]");
-  const overlay = document.querySelector<HTMLDivElement>("[data-menu-overlay]");
+  const overlay = document.querySelector<HTMLDialogElement>("[data-menu-overlay]");
+  const logo = document.querySelector<HTMLAnchorElement>("a.nav__brand");
 
-  open?.addEventListener("click", () => {
-    if (overlay) overlay.hidden = false;
-    document.body.style.overflow = "hidden";
-  });
-  close?.addEventListener("click", () => {
-    if (overlay) overlay.hidden = true;
-    document.body.style.overflow = "";
-  });
+  if (open && close && overlay && logo) {
+    const desktopLinks = [...document.querySelectorAll<HTMLAnchorElement>(".nav__link")];
+    const overlayLinks = [...overlay.querySelectorAll<HTMLAnchorElement>(".nav__overlay-link")];
+    // Matches the breakpoint that swaps the Menu button for the desktop links.
+    const desktop = window.matchMedia("(min-width: 768px)");
+    let returnFocus: HTMLElement = open;
+    let openHasFocus = false;
+
+    // Chromium blurs the button as the breakpoint hides it, before "change" runs.
+    open.addEventListener("focus", () => (openHasFocus = true));
+    open.addEventListener("blur", () => (openHasFocus = desktop.matches));
+
+    open.addEventListener("click", () => {
+      returnFocus = open;
+      overlay.showModal();
+      open.setAttribute("aria-expanded", "true");
+      document.body.style.overflow = "hidden";
+    });
+    close.addEventListener("click", () => overlay.close());
+
+    // Escape closes a modal dialog without a click, so all cleanup lives here.
+    overlay.addEventListener("close", () => {
+      // The event arrives late, so the menu may already be open again.
+      if (overlay.open) return;
+      open.setAttribute("aria-expanded", "false");
+      document.body.style.overflow = "";
+      returnFocus.focus({ preventScroll: true });
+    });
+
+    desktop.addEventListener("change", () => {
+      if (!desktop.matches) return;
+      if (overlay.open) {
+        const focused = document.activeElement;
+        returnFocus = desktopLinks[overlayLinks.findIndex((link) => link === focused)] ?? logo;
+        overlay.close();
+      } else if (openHasFocus) {
+        openHasFocus = false;
+        logo.focus({ preventScroll: true });
+      }
+    });
+  }
 </script>
