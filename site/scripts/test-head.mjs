@@ -46,6 +46,11 @@ const showTitle = showSource.match(/title: '([^']+)'/)[1];
 const showDescription = showSource.match(/description:\s*'([^']+)'/)[1];
 const files = walk(dist).filter((f) => f.endsWith('.html'));
 assert(files.length > 0, 'build first: no HTML found');
+// The host serves this page for every wrong address. It is kept out of search
+// and the sitemap, and must lead back to the show from any depth.
+const NOT_FOUND = '404.html';
+const notFoundLinks = ['', 'podcast/', 'topics/'].map((path) => expectedBase + path);
+assert(existsSync(join(dist, NOT_FOUND)), `missing ${NOT_FOUND}`);
 const expectedUrls = [];
 const seenEpisodes = new Set();
 const descriptions = new Map();
@@ -53,12 +58,26 @@ const metadataIssues = [];
 for (const file of files) {
   const path = relative(dist, file).replaceAll('\\', '/');
   try {
-    const nodes = headOf(readFileSync(file, 'utf8'));
+    const html = readFileSync(file, 'utf8');
+    const nodes = headOf(html);
     const pagePath = '/' + path.replace(/index\.html$/, '');
     const canonical = new URL(pagePath, production).href;
-    expectedUrls.push(canonical);
-    assert.equal(one(nodes, 'link', 'rel', 'canonical').attrs.href, canonical);
-    assert.equal(one(nodes, 'meta', 'property', 'og:url').attrs.content, canonical);
+    const robots = nodes.filter((n) => n.tag === 'meta' && n.attrs.name === 'robots');
+    if (path === NOT_FOUND) {
+      assert.deepEqual(robots.map((n) => n.attrs.content), ['noindex'], 'not-found page must be noindex');
+      assert(!nodes.some((n) => n.tag === 'link' && n.attrs.rel === 'canonical'), 'not-found page has no canonical');
+      assert(!nodes.some((n) => n.tag === 'meta' && n.attrs.property === 'og:url'), 'not-found page has no og:url');
+      const hrefs = elements(parse(html))
+        .filter((n) => n.tagName === 'a' && n.parentNode?.tagName === 'li' &&
+          n.parentNode.parentNode?.attrs?.some((a) => a.name === 'data-not-found-links'))
+        .map((n) => n.attrs.find((a) => a.name === 'href')?.value);
+      assert.deepEqual(hrefs, notFoundLinks, 'not-found links must start from the build base');
+    } else {
+      assert.equal(robots.length, 0, 'only the not-found page may set robots');
+      expectedUrls.push(canonical);
+      assert.equal(one(nodes, 'link', 'rel', 'canonical').attrs.href, canonical);
+      assert.equal(one(nodes, 'meta', 'property', 'og:url').attrs.content, canonical);
+    }
     const feed = new URL(one(nodes, 'link', 'rel', 'alternate').attrs.href);
     assert.equal(one(nodes, 'link', 'rel', 'alternate').attrs.type, 'application/rss+xml');
     assert.equal(feed.href, new URL(expectedBase + 'feed.xml', expectedOrigin).href);
@@ -131,4 +150,4 @@ assert.deepEqual(urls.sort(), expectedUrls.sort(), 'sitemap must list exactly th
 assert.match(read('robots.txt'), /^User-agent: \*$/m);
 assert.match(read('robots.txt'), /^Allow: \/$/m);
 assert(read('robots.txt').includes(`Sitemap: ${production}/sitemap.xml`));
-console.log(`ok: metadata, feed discovery, ${episodes.size} episodes, robots and exact ${files.length}-page sitemap (${dist})`);
+console.log(`ok: metadata, feed discovery, ${episodes.size} episodes, robots, ${NOT_FOUND} and exact ${expectedUrls.length}-page sitemap (${dist})`);

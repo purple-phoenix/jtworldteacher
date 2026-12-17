@@ -6,9 +6,10 @@ import config from '../../astro.config.mjs';
 const escapeXml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 export async function GET(_context: APIContext) {
-  // Discover static HTML routes; XML endpoints and dynamic templates are excluded.
+  // Discover static HTML routes; XML endpoints, dynamic templates and the
+  // not-found page (served for wrong addresses, marked noindex) are excluded.
   const staticPaths = Object.keys(import.meta.glob('./**/*.astro'))
-    .filter((path) => !path.includes('['))
+    .filter((path) => !path.includes('[') && path !== './404.astro')
     .map((path) => '/' + path.slice(2).replace(/(?:^|\/)index\.astro$/, '/').replace(/\.astro$/, '/').replace(/^\//, ''));
   const episodes = await getCollection('episodes', ({ data }) => !data.draft);
   const paths = [
