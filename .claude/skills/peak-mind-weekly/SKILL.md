@@ -105,26 +105,29 @@ Write the review into the Studio, not as a long chat message. Matt reads and app
 
 ## 9. Upload to Spotify for Creators (dedicated browser profile)
 
-Uploads run on the Mac mini in its Peak Mind Chrome profile (`~/.peak-mind-social-chrome`, session `peak-mind-social`, headed), the same profile the shorts scheduling uses (`catalog/social/shorts/README.md`). It is signed in to Spotify for Creators with Matt's Google account, which is a team member on PEAK MIND; the login address is in `~/.config/peak-mind-studio/spotify-login` (private, never committed). It does not use Matt's own Chrome. Mapped 2026-10-31 on the MacBook; moved to the mini 2026-11-16. If another thread is driving the same session (check `chrome-devtools-axi pages` and the running Peak Mind threads), wait for it to finish: opening a tab steals its selected page.
+Uploads run on the Mac mini in its Peak Mind agent browser (profile `peak-mind-social`, `~/.peak-mind-social-chrome`, started by `mini-browser` on port 9338), the same profile the shorts scheduling uses (`catalog/social/shorts/README.md`). It is signed in to Spotify for Creators with Matt's Google account, which is a team member on PEAK MIND; the login address is in `~/.config/peak-mind-studio/spotify-login` (private, never committed). It does not use Matt's own Chrome. Mapped 2026-10-31 on the MacBook; moved to the mini 2026-11-16. If another thread is driving the same session (check `chrome-devtools-axi pages` and the running Peak Mind threads), wait for it to finish: opening a tab steals its selected page.
 
 ```bash
-export CHROME_DEVTOOLS_AXI_SESSION=peak-mind-social CHROME_DEVTOOLS_AXI_USER_DATA_DIR=$HOME/.peak-mind-social-chrome \
-  CHROME_DEVTOOLS_AXI_HEADED=1 CHROME_DEVTOOLS_AXI_CHROME_ARGS="--disable-blink-features=AutomationControlled"
+mini-browser start peak-mind-social   # no-op if running; prints the port
+export CHROME_DEVTOOLS_AXI_BROWSER_URL=http://127.0.0.1:9338 CHROME_DEVTOOLS_AXI_SESSION=pm-spotify-upload
 ```
 
+Never open this profile with `CHROME_DEVTOOLS_AXI_USER_DATA_DIR`, Playwright or another browser build, and never run `chrome-devtools-axi stop` on it: that is how agent profiles lost their sign-ins on 6 Dec 2026 (Agent Workflow, "Signed-in browser research"). If `open` says no page is selected, run `pages` and `selectpage` the wizard tab.
+
 - **Signed out?** Spotify's reCAPTCHA rejects the headless/automation-flagged browser, so keep it HEADED with that flag. Click the Email box and enter the address from `~/.config/peak-mind-studio/spotify-login` with `type` (keystrokes), then Continue. Spotify emails a 6-digit code. On 2026-10-31 the Gmail connector never saw it, so ask Matt for it with `request_secret` (`delivery: "file"`), type it into "Digit 1 of 6", then Next. Never ask for or type a password.
+- **Setting files:** `chrome-devtools-axi upload` cannot reach Spotify's hidden inputs ("could not accept the file directly", 2026-12-17). Use `node catalog/scripts/cdp_set_file_input.mjs 9338 <draft id or "episode/wizard"> '<selector>' <abs path>`: audio `#uploadAreaInput`, episode art `input[type=file][accept^="image/"]`.
 - **Upload paths must be inside the repo** (the browser tool's workspace root). Stage copies in `catalog/spaces/audio/spotify-staging/` (gitignored) and delete them after publishing.
 - **Refs go stale constantly on these pages.** Prefer `eval` with the selectors below over `fill`/`click @ref`. Only use `type` after confirming `document.activeElement`: a stray keystroke landed on the wizard's Close button and opened "Cancel upload?".
 
 Steps (one episode at a time, oldest first):
 
 1. `chrome-devtools-axi open https://creators.spotify.com/pod/show/033LHLE9BxNUNTLSzmDqfC/episode/wizard` (Upload → Details → Review).
-2. `upload @<ref of button "Select a file">` with the staged `.m4a`. Wait until `#title-input` exists (~30–60 s for ~75 MB). The URL becomes `/episode/<draftId>/wizard`. Reopen that URL to recover from a bad state, though the title and description aren't saved until Next.
+2. Set the staged `.m4a` on `#uploadAreaInput` with `cdp_set_file_input.mjs`. Wait until `#title-input` exists (~30–60 s for ~75 MB). The URL becomes `/episode/<draftId>/wizard`. Reopen that URL to recover from a bad state, though the title and description aren't saved until Next.
 3. **Title:** set `#title-input` with the native `HTMLInputElement` value setter, then dispatch `input` and `change`. The counter should read `N / 200`.
 4. **Description:** click the checkbox labelled `HTML`. That replaces the Slate editor with a `<textarea>`. Set it to `<p>…escaped description…</p>` with the native `HTMLTextAreaElement` setter, then dispatch `input`/`change`; the counter should read `N / 4000`. Never `execCommand`/type into the Slate editor: it desyncs, and the only fix is reloading the draft URL.
-5. **Episode art:** first wait until the page shows "Preview ready!" with no "Uploading (N%)". While the audio upload is still running, refs go stale on every attempt. Then `upload @<ref of button "Change">` with the staged `.jpg`. In the crop dialog, click the only `Save` button and wait for "Saving..." to clear.
-6. Leave the defaults as they are: `podcastEpisodeIsExplicit` unchecked (No), `podcastEpisodeContainsSponsoredContent` unchecked (No), type Full, Spotify settings (auto transcript/chapters) Off. Review shows Comments On, which comes from the show setting.
-7. Click the only `Next` button. On Review, screenshot it and check the title, description, the **Episode art row** (it disappears if the art upload silently failed; go Back and redo step 5), and Explicit No.
+5. **Episode art:** first wait until the page shows "Preview ready!" with no "Uploading (N%)". While the audio upload is still running, refs go stale on every attempt. Then set the staged `.jpg` on the image input with `cdp_set_file_input.mjs`. In the crop dialog, click the only `Save` button and wait for "Saving..." to clear.
+6. Leave the defaults as they are: `podcastEpisodeIsExplicit` unchecked (No), `podcastEpisodeContainsSponsoredContent` unchecked (No), type Full. Spotify settings: Auto-generated transcript and Auto-generated chapters default to On; switch each Off and confirm its "Turn off" dialog. Each confirmation can jump the wizard to Review, so click Back and check both read Off before going on. Review shows Comments On, which comes from the show setting.
+7. Click the only `Next` button. A "Wrapped for Creators" promo can cover Review: close it with the Close button inside the promo, never the wizard's own Close (top right), which opens "Cancel upload?". On Review, screenshot it and check the title, description, the **Episode art row** (it disappears if the art upload silently failed; go Back and redo step 5), and Explicit No.
 8. Choose `#publish-date-now` (or `#publish-date-schedule`), then click `Publish`. **Only after Matt's "approved" for this episode.**
 9. Confirm the Spotify embed's latest entity title matches, then delete the staged copies.
 
