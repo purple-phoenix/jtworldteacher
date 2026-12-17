@@ -206,7 +206,7 @@ python3 site/scripts/test-unavailable-links.py
 
 ## Audio player
 
-Each player in `site/src/components/AudioPlayer.astro` starts as the browser's own audio controls. Its script swaps in the custom Play button and slider only after it has set that player up, so an episode still plays and seeks when scripts are turned off, the script is blocked or its setup fails part way. Only one set of controls shows at a time, and timestamp links (`#t=`) cue the custom player as before. The fallback starts from the beginning.
+Each player in `site/src/components/AudioPlayer.astro` starts as the browser's own audio controls. Its script swaps in the custom Play button and slider only after it has set that player up, so an episode still plays and seeks when scripts are turned off, the script is blocked or its setup fails part way. Only one set of controls shows at a time, and timestamp links (`#t=`) cue the custom player as before. With scripts off or blocked, the fallback starts from the beginning; if setup fails after reading the link, the fallback may still start from it.
 
 If an episode fails to load, stops part way or is refused by the browser, the player in `site/src/components/AudioPlayer.astro` returns to Play and shows "Couldn't play the audio. Press play to try again." Screen readers announce it.
 

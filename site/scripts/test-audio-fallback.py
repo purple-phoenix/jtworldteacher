@@ -182,7 +182,9 @@ def check_keyboard_play_and_seek(visit: Visit) -> None:
         page.keyboard.press("PageUp")
     else:
         page.keyboard.press("ArrowRight")
-    visit.wait_until("t => document.querySelector('[data-player] audio').currentTime > t + 4", before)
+    # Playing on its own adds at most about 1.5 seconds in this window, so only
+    # the seek itself can move the position this far.
+    visit.wait_until("t => document.querySelector('[data-player] audio').currentTime > t + 4", before, 1500)
 
 
 def check_timestamp_link(visit: Visit) -> None:
