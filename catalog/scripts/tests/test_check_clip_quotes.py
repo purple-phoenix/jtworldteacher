@@ -477,14 +477,13 @@ class ClipQuoteTests(unittest.TestCase):
 
     def test_wrong_words_on_a_wrapped_line_fail(self):
         self.transcript("Blue sky and red grass.", name="demo")
-        for continuation in ("and green grass.\"", "  and green grass.\""):
+        for continuation in ("and green grass.\"", "  and green grass.\"", "#green grass.\""):
             with self.subTest(continuation=continuation):
                 self.card_note('- **Quote card:** "Blue sky', continuation, "- **Hashtags:** #Sky")
                 code, report = self.check()
                 self.assertEqual(code, 1, report)
-                self.assertIn(
-                    "demo.md:2: not found (spaces/transcripts/demo.txt) Blue sky and green grass.\n", report
-                )
+                self.assertIn("demo.md:2: not found (spaces/transcripts/demo.txt) Blue sky ", report)
+                self.assertIn("green grass.\n", report)
                 self.assertIn("1 quote cards: 0 exact, 0 exact after clean-ups, 1 not found", report)
 
     def test_correct_wrapped_card_is_checked_as_one_quote(self):
@@ -552,13 +551,16 @@ class ClipQuoteTests(unittest.TestCase):
             "- **Quote card:** \"It's a blue sky, isn't it?\"",
             "- **Quote card:** “They said ‘go home.’”",
             "- **Quote card:** \"They said 'go home.'\"",
+            "- **Quote card:** \"It's a blue",
+            "  sky, isn't it?\"",
         )
         code, report = self.check()
         self.assertEqual(code, 0, report)
         self.assertIn("demo.md:2: exact (spaces/transcripts/demo.txt) It's a blue sky, isn't it?\n", report)
         self.assertIn("demo.md:3: exact (spaces/transcripts/demo.txt) They said ‘go home.’\n", report)
         self.assertIn("demo.md:4: exact (spaces/transcripts/demo.txt) They said 'go home.'\n", report)
-        self.assertIn("3 quote cards: 3 exact", report)
+        self.assertIn("demo.md:5: exact (spaces/transcripts/demo.txt) It's a blue sky, isn't it?\n", report)
+        self.assertIn("4 quote cards: 4 exact", report)
 
     def test_unclosed_card_does_not_swallow_adjacent_bullets_or_blocks(self):
         self.transcript("Blue sky. Calm water.", name="demo")

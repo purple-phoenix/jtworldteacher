@@ -19,7 +19,7 @@ MALFORMED_CARD = re.compile(
 # A card's text continues on following lines until a blank line or the start of another block,
 # so a wrapped card is checked as one quote and the next bullet is never read as part of it.
 NEW_BLOCK = re.compile(
-    r"\s*(?:$|[-+*](?:\s|$)|\d{1,9}[.)](?:\s|$)|#|>|\||```|~~~|(?:[-*_=]\s*){3,}$)"
+    r"\s*(?:$|[-+*](?:\s|$)|\d{1,9}[.)](?:\s|$)|#{1,6}(?:\s|$)|>|\||```|~~~|(?:[-*_=]\s*){3,}$)"
 )
 QUOTE_PAIRS = {'"': '"', "“": "”"}
 TRANSCRIPT = re.compile(
