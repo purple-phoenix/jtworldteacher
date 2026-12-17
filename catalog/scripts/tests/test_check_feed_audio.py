@@ -425,6 +425,11 @@ class CheckFeedAudioTests(unittest.TestCase):
                         {"url": AUDIO_URL, "type": "audio/mp4", "length": "1234"}
                     )
                 self.assertIs(passed, expected, stdout.getvalue())
+                reason = "conflicting HEAD Content-Length:"
+                if expected:
+                    self.assertNotIn(reason, stdout.getvalue())
+                else:
+                    self.assertIn(reason, stdout.getvalue())
 
     def test_command_fails_on_conflicting_head_lengths_and_checks_the_next_enclosure(self):
         with tempfile.TemporaryDirectory() as directory:
