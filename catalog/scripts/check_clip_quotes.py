@@ -16,6 +16,12 @@ MALFORMED_CARD = re.compile(
     r'^\s*(?:[-+]\s*|\*\s+)[*_]*\s*quote\s+card\s*(?::\s*[*_]*|[*_]*\s*:|[*_]*\s*["“])',
     re.IGNORECASE,
 )
+# A card's text continues on following lines until a blank line or the start of another block,
+# so a wrapped card is checked as one quote and the next bullet is never read as part of it.
+NEW_BLOCK = re.compile(
+    r"\s*(?:$|[-+*](?:\s|$)|\d{1,9}[.)](?:\s|$)|#|>|\||```|~~~|(?:[-*_=]\s*){3,}$)"
+)
+QUOTE_PAIRS = {'"': '"', "“": "”"}
 TRANSCRIPT = re.compile(
     r"^- \*\*Timestamps:\*\*.*?`catalog/spaces/transcripts/([^/`]+)\.(?:vtt|txt)`",
     re.MULTILINE,
@@ -123,11 +129,17 @@ def match_quote(quote, transcript_words, tokens, skips):
 
 
 def unquote(text):
-    if text.startswith('"') and text.endswith('"'):
-        return text[1:-1]
-    if text.startswith("“") and text.endswith("”"):
-        return text[1:-1]
-    return text
+    """Return the card's words inside one pair of double quotes, or why they are not."""
+    close = QUOTE_PAIRS.get(text[:1])
+    if close and len(text) > 1 and text.endswith(close):
+        return text[1:-1], None
+    if close and close in text[1:]:
+        return None, f"text after the closing {close}"
+    if close:
+        return None, f"unclosed {text[0]}"
+    if text.startswith(("'", "‘")):
+        return None, "single quotes"
+    return None, "no opening double quote"
 
 
 def read_exceptions(path):
@@ -153,12 +165,29 @@ def check_catalog(catalog, output):
         note = clip.read_text(encoding="utf-8")
         entries = []
         has_cards = False
-        for number, line in enumerate(note.splitlines(), 1):
+        lines = note.splitlines()
+        index = 0
+        while index < len(lines):
+            line = lines[index]
+            number = index + 1
+            index += 1
             if card := CARD.fullmatch(line):
-                entries.append((number, True, unquote(card[1])))
-                has_cards = True
+                parts = [card[1]] if card[1] else []
+                while (
+                    index < len(lines)
+                    and not NEW_BLOCK.match(lines[index])
+                    and not MALFORMED_CARD.match(lines[index])
+                ):
+                    parts.append(lines[index].strip())
+                    index += 1
+                quote, problem = unquote(" ".join(parts))
+                if problem:
+                    entries.append((number, False, f"expected one pair of double quotes: {problem}", line.strip()))
+                else:
+                    entries.append((number, True, None, quote))
+                    has_cards = True
             elif MALFORMED_CARD.match(line):
-                entries.append((number, False, line.strip()))
+                entries.append((number, False, "expected '- **Quote card:**'", line.strip()))
         if not entries:
             continue
 
@@ -174,14 +203,11 @@ def check_catalog(catalog, output):
             tokens, skips = cleaned_transcript(text)
 
         location = Path(catalog.name) / clip.relative_to(catalog)
-        for number, is_card, value in entries:
+        for number, is_card, expected, value in entries:
             if not is_card:
                 malformed += 1
                 failed = True
-                print(
-                    f"{location}:{number}: {MALFORMED} (expected '- **Quote card:**') {value}",
-                    file=output,
-                )
+                print(f"{location}:{number}: {MALFORMED} ({expected}) {value}", file=output)
                 continue
 
             quote = value
