@@ -156,7 +156,26 @@ def parse_content_range(value):
     return start, end, total
 
 
-def check_range_response(status, headers, result, expected_total, expected_start=0, expected_end=0):
+def range_type_note(headers, expected_type):
+    """Return why the range response's Content-Type contradicts the enclosure, or None.
+
+    A missing Content-Type is allowed, as before: only a stated, different format fails.
+    """
+    type_values = header_values(headers, "Content-Type")
+    if not type_values or expected_type is None:
+        return None
+    # Quote each value: a parameter's ";" would otherwise read as the detail separator.
+    shown = " and ".join(ascii(value.strip(" \t")) for value in type_values)
+    if len(type_values) > 1:
+        # Even agreeing repeats fail, as for the HEAD Content-Type and range Content-Length.
+        return f"conflicting Content-Type: multiple headers ({shown}), expected {expected_type}"
+    if audio_type(type_values[0]) != expected_type:
+        return f"conflicting Content-Type: {shown}, expected {expected_type}"
+    return None
+
+
+def check_range_response(status, headers, result, expected_total, expected_start=0, expected_end=0,
+                         expected_type=None):
     if status != 206:
         return False, result
 
@@ -217,8 +236,9 @@ def check_range_response(status, headers, result, expected_total, expected_start
             length_note = (f"conflicting Content-Length: {cleaned_length}, "
                            f"expected {expected_bytes}")
 
-    detail = range_note if length_note is None else f"{range_note}; {length_note}"
-    return range_ok and length_ok, f"{result} ({detail})"
+    type_note = range_type_note(headers, expected_type)
+    detail = "; ".join(note for note in (range_note, length_note, type_note) if note)
+    return range_ok and length_ok and type_note is None, f"{result} ({detail})"
 
 
 def check_enclosure(enclosure, *, report_progress=False):
@@ -249,7 +269,8 @@ def check_enclosure(enclosure, *, report_progress=False):
     served_types = header_values(headers, "Content-Type")
     served_lengths = header_values(headers, "Content-Length")
     range_ok, range_detail = check_range_response(
-        range_status, range_headers, range_result, expected_length
+        range_status, range_headers, range_result, expected_length,
+        expected_type=expected_type,
     )
     passed = (
         head_status == 200

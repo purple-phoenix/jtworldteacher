@@ -85,7 +85,7 @@ The final URL will be `https://media.jtworldteacher.com/episodes/YYYY-MM-DD-slug
 python3.13 catalog/scripts/check_feed_audio.py site/dist/feed.xml
 ```
 
-The read-only check compares the declared type and byte length with each enclosure's HTTP headers (the `HEAD` response must carry exactly one `Content-Length`, and it must equal the declared length; two `Content-Length` headers fail in either order, and so does the same value sent twice) and checks that a one-byte range request (`bytes=0-0`) returns `206` with `Content-Range: bytes 0-0/<length>` (and `Content-Length: 1` when supplied). It requires each checked episode item to have exactly one enclosure, continues checking other valid items in whole-feed mode when an item fails that count, and exits nonzero if any item or enclosure fails. Run the same command without the path to check the live feed.
+The read-only check compares the declared type and byte length with each enclosure's HTTP headers (the `HEAD` response must carry exactly one `Content-Length`, and it must equal the declared length; two `Content-Length` headers fail in either order, and so does the same value sent twice) and checks that a one-byte range request (`bytes=0-0`) returns `206` with `Content-Range: bytes 0-0/<length>` (and `Content-Length: 1` when supplied). The range response may leave out `Content-Type`, but if it sends one it must match the declared audio type, the same way the `HEAD` type is compared below; a `206` labelled `text/html`, another audio format or any other type fails, and so do two `Content-Type` headers, even matching ones, because that response is what a podcast player receives. It requires each checked episode item to have exactly one enclosure, continues checking other valid items in whole-feed mode when an item fails that count, and exits nonzero if any item or enclosure fails. Run the same command without the path to check the live feed.
 The declared type must name one audio format, such as `audio/mp4` or `audio/mpeg`, and the server must send exactly one `Content-Type` that matches it; case and anything after a `;` are ignored. A type such as `text/html`, `audio/*` or `audio/` fails even if the server sends the same value, and the check reports it without contacting the audio host:
 
 ```text
@@ -94,6 +94,15 @@ FAIL https://media.example.com/episode.m4a
 ```
 
 To fix it, correct `audioType` in the episode's markdown, rebuild the feed and run the check again.
+
+A range response that names a different format is reported on the `range:` part of the line, after any byte-range problem:
+
+```text
+FAIL https://media.example.com/episode.m4a
+  type: audio/mp4 -> audio/mp4 | length: 1234 -> 1234 | HEAD: HTTP 200 | range: HTTP 206 (bytes 0-0/1234; conflicting Content-Type: 'text/html; charset=utf-8', expected audio/mp4)
+```
+
+This usually means the host or a proxy sent an error page for range requests. Fix the type set on the object or the rule that rewrites it, then run the check again.
 
 Add `--episode SLUG_OR_URL` to check a single episode by its page slug or full enclosure URL. For example, run `python3.13 catalog/scripts/check_feed_audio.py site/dist/feed.xml --episode YYYY-MM-DD-slug` after adding an episode.
 For each enclosure with a valid URL, type and byte length, the check sends one HEAD request and one one-byte range request to the live audio host. It writes nothing.
