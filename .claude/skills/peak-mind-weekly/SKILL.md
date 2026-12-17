@@ -108,14 +108,16 @@ Write the review into the Studio, not as a long chat message. Matt reads and app
 Uploads run on the Mac mini in its Peak Mind agent browser (profile `peak-mind-social`, `~/.peak-mind-social-chrome`, started by `mini-browser` on port 9338), the same profile the shorts scheduling uses (`catalog/social/shorts/README.md`). It is signed in to Spotify for Creators with Matt's Google account, which is a team member on PEAK MIND; the login address is in `~/.config/peak-mind-studio/spotify-login` (private, never committed). It does not use Matt's own Chrome. Mapped 2026-10-31 on the MacBook; moved to the mini 2026-11-16. If another thread is driving the same session (check `chrome-devtools-axi pages` and the running Peak Mind threads), wait for it to finish: opening a tab steals its selected page.
 
 ```bash
-mini-browser start peak-mind-social   # no-op if running; prints the port
-export CHROME_DEVTOOLS_AXI_BROWSER_URL=http://127.0.0.1:9338 CHROME_DEVTOOLS_AXI_SESSION=pm-spotify-upload
+mini-browser start peak-mind-social && \
+  export CHROME_DEVTOOLS_AXI_BROWSER_URL=http://127.0.0.1:9338 CHROME_DEVTOOLS_AXI_SESSION=pm-spotify-upload
 ```
+
+If `mini-browser start` fails, check `ps -ax -o pid,command | grep '[p]eak-mind-social-chrome'`. If that browser has no `--remote-debugging-port=9338`, the shorts helpers (`catalog/social/shorts/browser/youtube.sh`, which still launch the profile through AXI) opened it. Wait until no Peak Mind thread is using it, then drive it the shorts way: `export CHROME_DEVTOOLS_AXI_SESSION=peak-mind-social`, plus the other variables from line 4 of that file. Use the same file steps below with that browser's own port from its command line. If nothing is running and start still fails, stop and ask Matt.
 
 Never open this profile with `CHROME_DEVTOOLS_AXI_USER_DATA_DIR`, Playwright or another browser build, and never run `chrome-devtools-axi stop` on it: that is how agent profiles lost their sign-ins on 6 Dec 2026 (Agent Workflow, "Signed-in browser research"). If `open` says no page is selected, run `pages` and `selectpage` the wizard tab.
 
 - **Signed out?** Spotify's reCAPTCHA rejects the headless/automation-flagged browser, so keep it HEADED with that flag. Click the Email box and enter the address from `~/.config/peak-mind-studio/spotify-login` with `type` (keystrokes), then Continue. Spotify emails a 6-digit code. On 2026-10-31 the Gmail connector never saw it, so ask Matt for it with `request_secret` (`delivery: "file"`), type it into "Digit 1 of 6", then Next. Never ask for or type a password.
-- **Setting files:** `chrome-devtools-axi upload` cannot reach Spotify's hidden inputs ("could not accept the file directly", 2026-12-17). Use `node catalog/scripts/cdp_set_file_input.mjs 9338 <draft id or "episode/wizard"> '<selector>' <abs path>`: audio `#uploadAreaInput`, episode art `input[type=file][accept^="image/"]`.
+- **Setting files:** `chrome-devtools-axi upload` cannot reach Spotify's hidden inputs ("could not accept the file directly", 2026-12-17). Use `node catalog/scripts/cdp_set_file_input.mjs 9338 <match> '<selector>' <abs path>`, where `<match>` is `episode/wizard` for the audio (close any other wizard tab first) and the draft id from the URL for the art. It refuses when more than one tab matches: audio `#uploadAreaInput`, episode art `input[type=file][accept^="image/"]`.
 - **Upload paths must be inside the repo** (the browser tool's workspace root). Stage copies in `catalog/spaces/audio/spotify-staging/` (gitignored) and delete them after publishing.
 - **Refs go stale constantly on these pages.** Prefer `eval` with the selectors below over `fill`/`click @ref`. Only use `type` after confirming `document.activeElement`: a stray keystroke landed on the wizard's Close button and opened "Cancel upload?".
 
