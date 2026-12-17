@@ -85,7 +85,7 @@ The final URL will be `https://media.jtworldteacher.com/episodes/YYYY-MM-DD-slug
 python3.13 catalog/scripts/check_feed_audio.py site/dist/feed.xml
 ```
 
-The read-only check compares the declared type and byte length with each enclosure's HTTP headers and checks that a one-byte range request (`bytes=0-0`) returns `206` with `Content-Range: bytes 0-0/<length>` (and `Content-Length: 1` when supplied). It requires each checked episode item to have exactly one enclosure, continues checking other valid items in whole-feed mode when an item fails that count, and exits nonzero if any item or enclosure fails. Run the same command without the path to check the live feed.
+The read-only check compares the declared type and byte length with each enclosure's HTTP headers (the `HEAD` response must carry exactly one `Content-Length`, and it must equal the declared length; two `Content-Length` headers fail in either order, and so does the same value sent twice) and checks that a one-byte range request (`bytes=0-0`) returns `206` with `Content-Range: bytes 0-0/<length>` (and `Content-Length: 1` when supplied). It requires each checked episode item to have exactly one enclosure, continues checking other valid items in whole-feed mode when an item fails that count, and exits nonzero if any item or enclosure fails. Run the same command without the path to check the live feed.
 The declared type must name one audio format, such as `audio/mp4` or `audio/mpeg`, and the server must send exactly one `Content-Type` that matches it; case and anything after a `;` are ignored. A type such as `text/html`, `audio/*` or `audio/` fails even if the server sends the same value, and the check reports it without contacting the audio host:
 
 ```text
