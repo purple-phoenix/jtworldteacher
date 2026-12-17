@@ -96,6 +96,14 @@ FAIL https://media.example.com/episode.m4a
 To fix it, correct `audioType` in the episode's markdown, rebuild the feed and run the check again.
 
 Add `--episode SLUG_OR_URL` to check a single episode by its page slug or full enclosure URL. For example, run `python3.13 catalog/scripts/check_feed_audio.py site/dist/feed.xml --episode YYYY-MM-DD-slug` after adding an episode.
+Each episode needs its own audio file. If two or more episode items list the same enclosure URL (for example, a copied episode page whose `audioUrl` was never changed), the check fails and names every item that uses it, before contacting the audio host:
+
+```text
+FAIL shared audio https://media.example.com/episodes/2026-01-07-first.m4a
+  used by item 1 (2026-01-07-first) and item 2 (2026-01-14-second); each episode needs its own audio file
+```
+
+URLs must match exactly to count as shared, so a different query string is a different file, and a page slug does not have to match its audio file name. With `--episode`, the check fails only when the selected episode is one of the items sharing a URL; a shared URL elsewhere in the feed does not stop a single-episode check.
 For each enclosure with a valid URL, type and byte length, the check sends one HEAD request and one one-byte range request to the live audio host. It writes nothing.
 
 ### 3. Create the episode markdown
