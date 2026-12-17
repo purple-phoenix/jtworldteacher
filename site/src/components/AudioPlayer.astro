@@ -74,6 +74,8 @@ const initialValueText =
       <span data-ap-current>0:00</span>
       <span data-ap-remaining>{initialRemaining}</span>
     </div>
+    {/* Rendered empty so screen readers announce the text when it arrives. */}
+    <p class="ap__status" role="status" data-ap-status></p>
   </div>
   <audio preload="none" data-ap-audio>
     <source src={audioUrl} type={audioType} />
@@ -129,6 +131,15 @@ const initialValueText =
     letter-spacing: 0.12em;
     color: var(--ink-mute);
   }
+  .ap__status {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--ink);
+  }
+  .ap__status:not(:empty) {
+    margin-top: 6px;
+  }
 </style>
 
 <script>
@@ -168,9 +179,11 @@ const initialValueText =
     const seek = root.querySelector<HTMLInputElement>("[data-ap-seek]");
     const current = root.querySelector<HTMLSpanElement>("[data-ap-current]");
     const remaining = root.querySelector<HTMLSpanElement>("[data-ap-remaining]");
+    const status = root.querySelector<HTMLElement>("[data-ap-status]");
+    const source = audio?.querySelector("source");
     const playIcon = root.querySelector<SVGElement>(".ap__icon--play");
     const pauseIcon = root.querySelector<SVGElement>(".ap__icon--pause");
-    if (!audio || !toggle || !seek || !current || !remaining) return;
+    if (!audio || !toggle || !seek || !current || !remaining || !status || !source) return;
 
     const fallbackDuration = Number(root.dataset.duration ?? 0);
     const getTotal = () =>
@@ -205,27 +218,91 @@ const initialValueText =
       toggle.setAttribute("aria-label", playing ? "Pause" : "Play");
     };
 
-    toggle.addEventListener("click", () => {
-      if (audio.paused) {
-        // Pause every other player on the page
-        document.querySelectorAll<HTMLAudioElement>("[data-ap-audio]").forEach((a) => {
-          if (a !== audio && !a.paused) a.pause();
-        });
-        audio.play();
+    // Start position to apply once metadata loads (seek input, #t= cue, or the
+    // place a failed episode should resume from).
+    let pendingStart: number | null = null;
+    // After a media error the element stays dead until load() is called.
+    let needsReload = false;
+    // Whether the listener expects sound. audio.paused cannot answer this in an
+    // error handler: Chromium pauses a broken stream before it fires the event.
+    let wantsSound = false;
+    // Counts button presses, so a late play() rejection from an earlier press is ignored.
+    let press = 0;
+
+    const moveTo = (seconds: number) => {
+      const t = syncDisplay(seconds);
+      if (audio.readyState >= 1 && !needsReload) {
+        pendingStart = null;
+        audio.currentTime = t;
       } else {
-        audio.pause();
+        pendingStart = t;
       }
+    };
+
+    status.id = `ap-status-${index}`;
+    const showFailure = () => {
+      wantsSound = false;
+      audio.pause();
+      setPlaying(false);
+      status.textContent = "Couldn’t play the audio. Press play to try again.";
+      toggle.setAttribute("aria-describedby", status.id);
+    };
+    const clearFailure = () => {
+      status.textContent = "";
+      toggle.removeAttribute("aria-describedby");
+    };
+
+    const onMediaError = () => {
+      needsReload = true;
+      pendingStart ??= audio.currentTime;
+      // Someone who has already paused is not waiting for sound, so stay quiet
+      // and let the next press reload.
+      if (wantsSound) showFailure();
+    };
+    // A file that never loads reports on <source>, and that event does not
+    // bubble. One that breaks after loading reports on <audio>.
+    source.addEventListener("error", onMediaError);
+    audio.addEventListener("error", onMediaError);
+
+    toggle.addEventListener("click", () => {
+      const thisPress = ++press;
+      wantsSound = audio.paused;
+      if (!audio.paused) {
+        audio.pause();
+        return;
+      }
+      // Pause every other player on the page
+      document.querySelectorAll<HTMLAudioElement>("[data-ap-audio]").forEach((a) => {
+        if (a !== audio && !a.paused) a.pause();
+      });
+      clearFailure();
+      if (needsReload) {
+        needsReload = false;
+        audio.load();
+      }
+      audio.play().catch((error: unknown) => {
+        // AbortError means a pause got there first, here or from another player.
+        if (thisPress !== press) return;
+        if (error instanceof DOMException && error.name === "AbortError") return;
+        showFailure();
+      });
     });
 
-    // Start position chosen before audio metadata loads (seek input or #t= cue).
-    let pendingStart: number | null = null;
-
-    audio.addEventListener("play", () => setPlaying(true));
-    audio.addEventListener("pause", () => setPlaying(false));
-    audio.addEventListener("ended", () => setPlaying(false));
+    // These events arrive late, so read the current state instead of trusting
+    // the name. They also cover media keys and the other players on the page.
+    const onPlayOrPause = () => {
+      wantsSound = !audio.paused;
+      setPlaying(!audio.paused);
+    };
+    audio.addEventListener("play", onPlayOrPause);
+    audio.addEventListener("pause", onPlayOrPause);
+    audio.addEventListener("ended", () => {
+      wantsSound = false;
+      setPlaying(false);
+    });
     audio.addEventListener("timeupdate", () => {
-      // Ignore pre-metadata updates so a pending pre-play seek is not overwritten.
-      if (pendingStart !== null && audio.readyState < 1) return;
+      // load() rewinds to 0, which must not overwrite a position still to be applied.
+      if (pendingStart !== null) return;
       syncDisplay(audio.currentTime);
     });
 
@@ -239,15 +316,7 @@ const initialValueText =
       }
     });
 
-    seek.addEventListener("input", () => {
-      const t = syncDisplay(Number(seek.value));
-      if (audio.readyState >= 1) {
-        pendingStart = null;
-        audio.currentTime = t;
-      } else {
-        pendingStart = t;
-      }
-    });
+    seek.addEventListener("input", () => moveTo(Number(seek.value)));
 
     // Deep links like /podcast/<slug>/#t=754 (used by the topic pages) cue
     // the page's first player to that second. Playback still waits for the
@@ -256,13 +325,7 @@ const initialValueText =
     const cueFromHash = () => {
       const m = location.hash.match(/^#t=(\d+)$/);
       if (!m) return;
-      const t = syncDisplay(Number(m[1]));
-      if (audio.readyState >= 1) {
-        pendingStart = null;
-        audio.currentTime = t;
-      } else {
-        pendingStart = t;
-      }
+      moveTo(Number(m[1]));
     };
     if (index === 0) {
       cueFromHash();

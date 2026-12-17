@@ -24,7 +24,7 @@ import threading
 from pathlib import Path
 
 try:
-    from playwright.sync_api import sync_playwright
+    from playwright.sync_api import Error as PlaywrightError, sync_playwright
 except ImportError as exc:
     raise SystemExit(
         "Playwright is required to run this local browser regression. "
@@ -73,7 +73,9 @@ def fmt_valuetext(current: int, total: int) -> str:
     return fmt_spoken(current)
 
 
-def make_synthetic_m4a(path: Path, duration_seconds: int) -> bytes:
+def make_synthetic_m4a(
+    path: Path, duration_seconds: int, source: str = "anullsrc=r=8000:cl=mono", bitrate: str = "8k"
+) -> bytes:
     if not shutil.which("ffmpeg"):
         raise SystemExit("ffmpeg is required to build synthetic local M4A fixtures.")
     subprocess.run(
@@ -84,13 +86,13 @@ def make_synthetic_m4a(path: Path, duration_seconds: int) -> bytes:
             "-f",
             "lavfi",
             "-i",
-            "anullsrc=r=8000:cl=mono",
+            source,
             "-t",
             str(duration_seconds),
             "-c:a",
             "aac",
             "-b:a",
-            "8k",
+            bitrate,
             "-movflags",
             "+faststart",
             str(path),
