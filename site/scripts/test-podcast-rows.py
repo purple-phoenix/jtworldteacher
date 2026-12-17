@@ -3,7 +3,8 @@
 
 Each row has one keyboard stop and one link for screen readers: the episode
 title. The cover and, on wide screens, the play icon open the same page for
-pointers only. Checks every row at a narrow and a wide width.
+pointers only. Checks every row at a narrow and a wide width, against the
+titles, order and destinations in the feed from the same build.
 
 Built files are handed to Chromium by request interception, so no server runs
 and nothing reaches the network.
@@ -16,6 +17,7 @@ from __future__ import annotations
 
 import mimetypes
 import sys
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
@@ -38,7 +40,10 @@ READ_ROWS = """rows => rows.map(row => ({
   links: [...row.querySelectorAll("a")].map(a => ({
     part: "." + [...a.classList].find(c => c.startsWith("pod__row-")),
     href: a.getAttribute("href"),
-    visible: a.checkVisibility() && a.getBoundingClientRect().width > 0,
+    // The cover art and the icon itself, not just the link around them.
+    visible: [a, a.querySelector(".cover, svg") ?? a].every(
+      el => el.checkVisibility() && el.getBoundingClientRect().width > 0),
+    art: Boolean(a.querySelector(".cover, svg")),
   })),
 }))"""
 
@@ -78,16 +83,27 @@ def serve_from(dist: Path, base: str):
     return handle
 
 
-def check_links(page: Page, rows: list, base: str, wide: bool, where: str, fail) -> None:
-    """Every row keeps its three links to one page, and names only the title."""
-    if len({row["links"][0]["href"] for row in rows}) != len(rows):
-        fail(f"{where}: two rows open the same page")
-    for index, row in enumerate(rows):
+def feed_episodes(dist: Path, base: str) -> list[tuple[str, str]]:
+    """Title and page address of each episode, newest first, as the feed lists them."""
+    items = ET.parse(dist / "feed.xml").getroot().iter("item")
+    return [
+        (item.findtext("title").strip(), f"{base}podcast/{item.findtext('link').rstrip('/').split('/')[-1]}/")
+        for item in items
+    ]
+
+
+def check_links(page: Page, rows: list, episodes: list, wide: bool, where: str, fail) -> None:
+    """Every row keeps its three links to its own episode, and names only the title."""
+    titles = [row["title"] for row in rows]
+    if titles != [title for title, _ in episodes]:
+        fail(f"{where}: rows are {titles}, expected the feed's episodes in order")
+        return
+    for index, (row, (_, href)) in enumerate(zip(rows, episodes)):
         label = f"{where} row {index + 1}"
-        href = row["links"][0]["href"]
-        if not href.startswith(f"{base}podcast/"):
-            fail(f"{label}: {href} is not an episode page under {base}")
-        wanted = [{"part": part, "href": href, "visible": part != PLAY or wide} for part in (COVER, TITLE, PLAY)]
+        wanted = [
+            {"part": part, "href": href, "visible": part != PLAY or wide, "art": part != TITLE}
+            for part in (COVER, TITLE, PLAY)
+        ]
         if row["links"] != wanted:
             fail(f"{label}: links are {row['links']}, expected {wanted}")
         # Role queries leave out anything hidden from assistive technology.
@@ -158,6 +174,7 @@ def main() -> None:
 
     failures: list[str] = []
     url = f"{ORIGIN}{base}podcast/"
+    episodes = feed_episodes(dist, base)
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
         for width, height, wide in VIEWPORTS:
@@ -171,7 +188,7 @@ def main() -> None:
             if not rows:
                 failures.append(f"{where}: no episode rows found")
             else:
-                check_links(page, rows, base, wide, where, failures.append)
+                check_links(page, rows, episodes, wide, where, failures.append)
                 for key in ("Tab", "Shift+Tab"):
                     page.goto(url, wait_until="load")
                     check_tab_order(page, rows, key, where, failures.append)

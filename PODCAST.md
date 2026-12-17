@@ -220,7 +220,7 @@ python3 site/scripts/test-mobile-menu.py
 
 ## Episode rows
 
-On `/podcast/`, the title is each row's one link for keyboards and screen readers. The cover and the play icon open the same page for pointers only, so they carry `tabindex="-1"` and `aria-hidden="true"`. `npm run test:a11y` rejects a list item with two keyboard stops for one destination. If you change the rows, also run the browser check after a build. It needs Python with Playwright and runs locally, from the repository root:
+On `/podcast/`, the title is each row's one link for keyboards and screen readers. The cover and the play icon open the same page for pointers only, so they carry `tabindex="-1"` and `aria-hidden="true"`. `npm run test:a11y` rejects a row with any other number of keyboard stops. If you change the rows, also run the browser check after a build. It needs Python with Playwright and runs locally, from the repository root:
 
 ```bash
 python3 site/scripts/test-podcast-rows.py

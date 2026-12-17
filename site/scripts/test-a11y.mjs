@@ -117,17 +117,12 @@ function checkPage(document, fail) {
       fail("aria-disabled does not disable a link (remove the href or use a <span>)", node);
     }
 
-    // A cover, title and icon that share a destination need only one keyboard stop.
-    if (tag === "li") {
+    // The cover and play icon repeat the title's link, so only the title takes Tab.
+    if (attr(node, "class")?.split(/\s+/).includes("pod__row")) {
       const stops = elements(node).filter((link) => link.tagName === "a" &&
         attr(link, "href") !== undefined && !(Number(attr(link, "tabindex")) < 0));
-      const seen = new Set();
-      for (const link of stops) {
-        const href = attr(link, "href");
-        if (seen.has(href)) {
-          fail(`list item repeats the keyboard stop for ${href} (add tabindex="-1" to pointer-only copies)`, link);
-        }
-        seen.add(href);
+      if (stops.length !== 1) {
+        fail(`podcast row has ${stops.length} keyboard stops, expected only its title`, node);
       }
     }
 
