@@ -177,6 +177,11 @@ const initialValueText =
     return total > 0 ? `${pos} of ${fmtSpoken(total)}` : pos;
   };
 
+  // The one player the listener expects to hear, or null. audio.paused cannot
+  // answer this in an error handler: Chromium pauses a broken stream before it
+  // fires the event.
+  let wanted: HTMLAudioElement | null = null;
+
   document.querySelectorAll<HTMLDivElement>("[data-player]").forEach((root, index) => {
     const audio = root.querySelector<HTMLAudioElement>("[data-ap-audio]");
     const toggle = root.querySelector<HTMLButtonElement>("[data-ap-toggle]");
@@ -227,9 +232,6 @@ const initialValueText =
     let pendingStart: number | null = null;
     // After a media error the element stays dead until load() is called.
     let needsReload = false;
-    // Whether the listener expects sound. audio.paused cannot answer this in an
-    // error handler: Chromium pauses a broken stream before it fires the event.
-    let wantsSound = false;
     // Counts button presses, so a late play() rejection from an earlier press is ignored.
     let press = 0;
 
@@ -245,7 +247,7 @@ const initialValueText =
 
     status.id = `ap-status-${index}`;
     const showFailure = () => {
-      wantsSound = false;
+      wanted = null;
       audio.pause();
       setPlaying(false);
       status.textContent = "Couldn’t play the audio. Press play to try again.";
@@ -261,7 +263,7 @@ const initialValueText =
       pendingStart ??= audio.currentTime;
       // Someone who has already paused is not waiting for sound, so stay quiet
       // and let the next press reload.
-      if (wantsSound) showFailure();
+      if (wanted === audio) showFailure();
     };
     // A file that never loads reports on <source>, and that event does not
     // bubble. One that breaks after loading reports on <audio>.
@@ -270,11 +272,12 @@ const initialValueText =
 
     toggle.addEventListener("click", () => {
       const thisPress = ++press;
-      wantsSound = audio.paused;
       if (!audio.paused) {
+        wanted = null;
         audio.pause();
         return;
       }
+      wanted = audio;
       // Pause every other player on the page
       document.querySelectorAll<HTMLAudioElement>("[data-ap-audio]").forEach((a) => {
         if (a !== audio && !a.paused) a.pause();
@@ -284,24 +287,24 @@ const initialValueText =
         needsReload = false;
         audio.load();
       }
-      audio.play().catch((error: unknown) => {
-        // AbortError means a pause got there first, here or from another player.
-        if (thisPress !== press) return;
-        if (error instanceof DOMException && error.name === "AbortError") return;
-        showFailure();
+      audio.play().catch(() => {
+        // A pause or another player also rejects this; neither is a failure.
+        if (thisPress === press && wanted === audio) showFailure();
       });
     });
 
     // These events arrive late, so read the current state instead of trusting
     // the name. They also cover media keys and the other players on the page.
     const onPlayOrPause = () => {
-      wantsSound = !audio.paused;
+      if (!audio.paused) wanted = audio;
+      // With an error set, the browser paused it and the error event will follow.
+      else if (wanted === audio && !audio.error) wanted = null;
       setPlaying(!audio.paused);
     };
     audio.addEventListener("play", onPlayOrPause);
     audio.addEventListener("pause", onPlayOrPause);
     audio.addEventListener("ended", () => {
-      wantsSound = false;
+      if (wanted === audio) wanted = null;
       setPlaying(false);
     });
     audio.addEventListener("timeupdate", () => {

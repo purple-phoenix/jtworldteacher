@@ -239,12 +239,14 @@ def check_seek_while_failed(open_page) -> None:
     it.press()
     it.expect_failed("before seeking")
     it.page.locator("[data-ap-seek]").focus()
-    it.page.keyboard.press("ArrowRight")
-    it.page.keyboard.press("ArrowRight")
+    it.page.keyboard.press("PageUp")
+    chosen = it.state()["seek"]
+    # Further than playback could drift on its own while this check waits.
+    assert chosen > CUE + 20, f"slider only moved to {chosen}"
     it.host.mode = "ok"
     it.press()
-    s = it.wait_playing(after=CUE + 2)
-    assert near(s["time"], CUE + 2), f"resumed at {s['time']}, expected about {CUE + 2}"
+    s = it.wait_playing(after=chosen)
+    assert near(s["time"], chosen), f"resumed at {s['time']}, expected about {chosen}"
     it.close()
 
 
@@ -387,9 +389,34 @@ def check_rejected_play(open_page) -> None:
     it.close()
 
 
-def check_late_rejection(open_page) -> None:
-    """A refusal that arrives after a pause or a newer press is ignored."""
+def check_unexplained_abort(open_page) -> None:
+    """An AbortError that no pause explains is still reported."""
     it = open_page(init="""
+      HTMLMediaElement.prototype.play = () =>
+        Promise.reject(new DOMException("aborted", "AbortError"));""")
+    it.press()
+    it.expect_failed("unexplained abort")
+    it.close()
+
+
+def check_pause_before_error(open_page) -> None:
+    """A browser that fires pause before error still reports the break."""
+    it = open_page()
+    it.press()
+    it.wait_playing()
+    it.page.evaluate("""async () => {
+      const audio = document.querySelector("[data-ap-audio]");
+      Object.defineProperty(audio, "error", { value: { code: 2 }, configurable: true });
+      const paused = new Promise(done => audio.addEventListener("pause", done, { once: true }));
+      audio.pause();
+      await paused;
+      audio.dispatchEvent(new Event("error"));
+    }""")
+    it.expect_failed("pause before error")
+    it.close()
+
+
+LATE_REFUSAL = """
       const play = HTMLMediaElement.prototype.play;
       let first = true;
       HTMLMediaElement.prototype.play = function () {
@@ -400,7 +427,23 @@ def check_late_rejection(open_page) -> None:
         return new Promise((_, reject) => {
           window.__refuseFirst = () => reject(new DOMException("late", "NotSupportedError"));
         });
-      };""")
+      };"""
+
+
+def check_late_rejection(open_page) -> None:
+    """A refusal that arrives after a newer press or another player is ignored."""
+    it = open_page(init=LATE_REFUSAL, players=2)
+    it.press(0)
+    it.wait_playing(0)
+    it.press(1)
+    it.wait_playing(1)
+    it.page.evaluate("window.__refuseFirst()")
+    it.settle()
+    it.expect_quiet("refused after another player started", 0, playing=False)
+    it.expect_quiet("the other player", 1, playing=True)
+    it.close()
+
+    it = open_page(init=LATE_REFUSAL)
     it.press()
     it.wait_playing()
     it.press()
@@ -421,6 +464,8 @@ CHECKS = [
     check_rapid_pause,
     check_two_players,
     check_rejected_play,
+    check_unexplained_abort,
+    check_pause_before_error,
     check_late_rejection,
 ]
 
