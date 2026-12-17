@@ -117,6 +117,20 @@ function checkPage(document, fail) {
       fail("aria-disabled does not disable a link (remove the href or use a <span>)", node);
     }
 
+    // A cover, title and icon that share a destination need only one keyboard stop.
+    if (tag === "li") {
+      const stops = elements(node).filter((link) => link.tagName === "a" &&
+        attr(link, "href") !== undefined && !(Number(attr(link, "tabindex")) < 0));
+      const seen = new Set();
+      for (const link of stops) {
+        const href = attr(link, "href");
+        if (seen.has(href)) {
+          fail(`list item repeats the keyboard stop for ${href} (add tabindex="-1" to pointer-only copies)`, link);
+        }
+        seen.add(href);
+      }
+    }
+
     if (tag === "input" && type === "hidden") continue;
     if (tag === "input" && ["button", "submit", "reset", "image"].includes(type)) {
       const name = attr(node, type === "image" ? "alt" : "value")?.trim();

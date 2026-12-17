@@ -139,9 +139,14 @@ const dateLong = new Intl.DateTimeFormat("en-US", {
                   { "pod__row--last": i === items.length - 1 },
                 ]}
               >
+                {/* The title is the row's one link for keyboards and screen readers.
+                    The cover and play icon repeat it for pointers only. They keep
+                    their names because a click can still focus them. */}
                 <a
                   class="pod__row-cover"
                   href={base + `podcast/${it.slug}/`}
+                  tabindex="-1"
+                  aria-hidden="true"
                   aria-label={`Open ${it.ep.data.title}`}
                 >
                   <EpisodeCover
@@ -169,6 +174,8 @@ const dateLong = new Intl.DateTimeFormat("en-US", {
                 <a
                   class="pod__row-play"
                   href={base + `podcast/${it.slug}/`}
+                  tabindex="-1"
+                  aria-hidden="true"
                   aria-label="Open episode"
                 >
                   <Icon name="play" />
