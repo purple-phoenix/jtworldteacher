@@ -82,6 +82,11 @@ def run_stubbed_worker():
             transport.head_responses[AUDIO_URL] = (
                 200, {"Content-Type": "audio/mp4", "Content-Length": ("1234", "9999")}
             )
+        if scenario == "html-range" and request.full_url == AUDIO_URL:
+            transport.range_responses[AUDIO_URL] = (206, {
+                "Content-Type": "text/html", "Content-Range": "bytes 0-0/1234",
+                "Content-Length": "1",
+            })
         if scenario == "bad-range" and request.full_url == AUDIO_URL:
             transport.range_responses[AUDIO_URL] = (206, {"Content-Range": "bytes 1-1/1234"})
         if request.full_url == FEED_URL:
@@ -845,6 +850,87 @@ class CheckFeedAudioTests(unittest.TestCase):
         self.assertIn(f"OK {OTHER_URL}", output)
         self.assertIn("range: HTTP 206 (bytes 0-0/1234)", output)
         self.assertIn("2 enclosures checked, 1 failed.", output)
+
+    def test_range_content_type_must_not_contradict_the_declared_audio_type(self):
+        def parsed(raw):
+            return parse_headers(BytesIO(raw.encode("iso-8859-1")))
+
+        head = parsed("Content-Type: audio/mp4\r\nContent-Length: 1234\r\n\r\n")
+        good_range = "Content-Range: bytes 0-0/1234\r\nContent-Length: 1\r\n"
+        expected = "expected audio/mp4"
+        cases = (
+            ("absent", "", None),
+            ("matching", "Content-Type: audio/mp4\r\n", None),
+            ("matching-case-and-parameters",
+             "content-type: AUDIO/MP4 ; codecs=mp4a.40.2\r\n", None),
+            ("other-audio-subtype", "Content-Type: audio/mpeg\r\n",
+             f"conflicting Content-Type: 'audio/mpeg', {expected}"),
+            ("html", "Content-Type: text/html\r\n",
+             f"conflicting Content-Type: 'text/html', {expected}"),
+            ("html-with-charset", "Content-Type: text/html; charset=utf-8\r\n",
+             f"conflicting Content-Type: 'text/html; charset=utf-8', {expected}"),
+            ("octet-stream", "Content-Type: application/octet-stream\r\n",
+             f"conflicting Content-Type: 'application/octet-stream', {expected}"),
+            ("audio-wildcard", "Content-Type: audio/*\r\n",
+             f"conflicting Content-Type: 'audio/*', {expected}"),
+            ("empty", "Content-Type: \r\n", f"conflicting Content-Type: '', {expected}"),
+            ("duplicate-audio-first", "Content-Type: audio/mp4\r\ncontent-type: text/html\r\n",
+             "conflicting Content-Type: multiple headers ('audio/mp4' and 'text/html'), "
+             + expected),
+            ("duplicate-html-first", "Content-Type: text/html\r\nContent-Type: audio/mp4\r\n",
+             "conflicting Content-Type: multiple headers ('text/html' and 'audio/mp4'), "
+             + expected),
+            ("duplicate-agreeing", "Content-Type: audio/mp4\r\nContent-Type: audio/mp4\r\n",
+             "conflicting Content-Type: multiple headers ('audio/mp4' and 'audio/mp4'), "
+             + expected),
+        )
+        for name, type_lines, reason in cases:
+            with self.subTest(case=name):
+                range_headers = parsed(f"{type_lines}{good_range}\r\n")
+                probes = [(200, head, "HTTP 200"), (206, range_headers, "HTTP 206")]
+                stdout = StringIO()
+                with (patch.object(audit, "probe", side_effect=probes),
+                      redirect_stdout(stdout)):
+                    passed = audit.check_enclosure(
+                        {"url": AUDIO_URL, "type": "audio/mp4", "length": "1234"}
+                    )
+                output = stdout.getvalue()
+                self.assertIs(passed, reason is None, output)
+                self.assertIn(f"{'OK' if reason is None else 'FAIL'} {AUDIO_URL}", output)
+                self.assertIn("type: audio/mp4 -> audio/mp4 | length: 1234 -> 1234", output)
+                if reason is None:
+                    self.assertIn("range: HTTP 206 (bytes 0-0/1234)\n", output)
+                else:
+                    self.assertIn(f"range: HTTP 206 (bytes 0-0/1234; {reason})\n", output)
+
+    def test_range_content_type_note_follows_other_range_faults(self):
+        self.range_responses[AUDIO_URL] = (
+            206, {"Content-Type": "text/html", "Content-Range": "bytes 1-1/1234",
+                  "Content-Length": "2"},
+        )
+        status, output = self.run_audit(AUDIO_URL)
+        self.assertEqual(status, 1, output)
+        self.assertIn(
+            "range: HTTP 206 (mismatched Content-Range: bytes 1-1/1234, expected bytes 0-0/1234; "
+            "conflicting Content-Length: 2, expected 1; "
+            "conflicting Content-Type: 'text/html', expected audio/mp4)",
+            output,
+        )
+
+    def test_command_fails_on_html_range_response_and_checks_the_next_enclosure(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "feed.xml"
+            path.write_bytes(feed_xml(AUDIO_URL, OTHER_URL))
+            command = [sys.executable, audit.__file__, str(path)]
+            result = subprocess.run(stubbed_worker_command(command, "html-range"),
+                                    capture_output=True, text=True, timeout=30)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertEqual(result.stderr, "")
+        self.assertIn(f"FAIL {AUDIO_URL}\n", result.stdout)
+        self.assertIn("range: HTTP 206 (bytes 0-0/1234; "
+                      "conflicting Content-Type: 'text/html', expected audio/mp4)", result.stdout)
+        self.assertIn(f"OK {OTHER_URL}\n", result.stdout)
+        self.assertIn("2 enclosures checked, 1 failed.", result.stdout)
 
     def test_handles_overlong_decimal_strings_without_int_conversion_errors(self):
         zeros = "0" * 5000
