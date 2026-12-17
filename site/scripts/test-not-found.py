@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import mimetypes
+import re
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
@@ -33,12 +34,8 @@ except ImportError as exc:
 ORIGIN = "http://site.test"
 VIEWPORTS = [(390, 844), (1280, 900)]
 WRONG = ["nope", "podcast/nope/extra/"]
-# label -> (path under the base, heading the destination page must show)
-LINKS = {
-    "Home": ("", "J.T. Worldteacher"),
-    "All episodes": ("podcast/", "Podcast"),
-    "All topics": ("topics/", "Topics"),
-}
+# label -> path under the base
+LINKS = {"Home": "", "All episodes": "podcast/", "All topics": "topics/"}
 SITE_BACKGROUND = "rgb(14, 12, 10)"
 
 
@@ -100,6 +97,11 @@ def main() -> None:
     if not (args.dist / "index.html").is_file():
         raise SystemExit(f"No built site in {args.dist}. Run npm run build first.")
 
+    # Each link must land on exactly the page built for its path.
+    titles = {
+        label: re.search(r"<title>(.*?)</title>", (args.dist / target / "index.html").read_text()).group(1)
+        for label, target in LINKS.items()
+    }
     failures: list[str] = []
     checks = 0
     with sync_playwright() as playwright:
@@ -110,7 +112,7 @@ def main() -> None:
             page = context.new_page()
             for wrong in WRONG:
                 where = f"{width}px {base}{wrong}"
-                for label, (target, heading) in LINKS.items():
+                for label, target in LINKS.items():
                     checks += 1
                     response = page.goto(ORIGIN + base + wrong)
                     if response is None or response.status != 404:
@@ -133,13 +135,10 @@ def main() -> None:
                     if page.url != expected:
                         failures.append(f"{where}: {label!r} went to {page.url}, expected {expected}")
                         continue
-                    if page.title().startswith("Page not found"):
-                        failures.append(f"{where}: {label!r} led to another not-found page")
+                    if page.title() != titles[label]:
+                        failures.append(f"{where}: {label!r} landed on {page.title()!r}, expected {titles[label]!r}")
                     if not styled(page):
                         failures.append(f"{where}: {label!r} landed on an unstyled page")
-                    h1 = page.locator("h1").first.text_content() or ""
-                    if heading.lower() not in h1.lower() and heading.lower() not in page.title().lower():
-                        failures.append(f"{where}: {label!r} landed on {page.title()!r}, expected {heading!r}")
             context.close()
         browser.close()
 
