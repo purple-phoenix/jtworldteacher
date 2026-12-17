@@ -122,6 +122,16 @@ def byte_count(value):
     return None
 
 
+def length_key(value):
+    """Compare repeated lengths by number when valid, else by their exact trimmed text.
+
+    Unparseable values all have a byte_count of None, so comparing only numbers would
+    call two different bad values (such as -1 and -2) a repeat of one value.
+    """
+    count = byte_count(value)
+    return ("bytes", count) if count is not None else ("text", value.strip())
+
+
 def header_values(headers, name):
     if hasattr(headers, "get_all"):
         return headers.get_all(name) or []
@@ -254,7 +264,7 @@ def check_enclosure(enclosure, *, report_progress=False):
           f" | HEAD: {head_result} | range: {range_detail}")
     if len(served_lengths) > 1:
         # Even a repeat of one value fails, as in the range check and for Content-Type.
-        kind = "repeated" if len({byte_count(v) for v in served_lengths}) == 1 else "conflicting"
+        kind = "repeated" if len({length_key(v) for v in served_lengths}) == 1 else "conflicting"
         print(f"  {kind} HEAD Content-Length: {shown_lengths},"
               f" expected one header of {declared_length}")
     return passed

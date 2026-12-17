@@ -386,6 +386,36 @@ class CheckFeedAudioTests(unittest.TestCase):
                     output,
                 )
 
+    def test_names_repeated_and_conflicting_head_lengths_when_some_are_invalid(self):
+        cases = (
+            ("two-negative", "-1", "-2", "conflicting"),
+            ("two-words", "abc", "xyz", "conflicting"),
+            ("negative-and-word", "-1", "abc", "conflicting"),
+            ("same-negative", "-1", "-1", "repeated"),
+            ("same-word", "abc", "abc", "repeated"),
+            ("valid-then-invalid", "1234", "-1", "conflicting"),
+            ("invalid-then-valid", "-1", "1234", "conflicting"),
+            ("valid-then-word", "1234", "abc", "conflicting"),
+            ("word-then-valid", "abc", "1234", "conflicting"),
+            ("two-valid-numbers", "1234", "9999", "conflicting"),
+            ("two-wrong-numbers", "5", "9999", "conflicting"),
+            ("same-wrong-number", "5", "5", "repeated"),
+        )
+        for name, first, second, kind in cases:
+            with self.subTest(case=name):
+                self.serve_head_lengths(("Content-Length", first), ("Content-Length", second))
+                status, output = self.run_audit(AUDIO_URL)
+                shown = f"{first} and {second}"
+                self.assertEqual(status, 1, output)
+                self.assertIn(f"FAIL {AUDIO_URL}", output)
+                self.assertIn(f"length: 1234 -> {shown} |", output)
+                self.assertIn(
+                    f"  {kind} HEAD Content-Length: {shown}, expected one header of 1234",
+                    output,
+                )
+                other = "conflicting" if kind == "repeated" else "repeated"
+                self.assertNotIn(f"{other} HEAD Content-Length:", output)
+
     def test_head_content_length_needs_exactly_one_matching_value(self):
         cases = (
             ("exact", (("Content-Length", "1234"),), 0, "1234"),
