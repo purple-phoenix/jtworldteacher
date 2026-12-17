@@ -402,6 +402,11 @@ def main(argv=None):
             return 1
         index, item = matched_items[0]
         enclosures = item.findall("enclosure")
+        # Only a duplicate involving the selected episode fails a narrow check.
+        selected_shared = [url for url in dict.fromkeys(e.get("url", "") for e in enclosures)
+                           if url in shared_urls]
+        for url in selected_shared:
+            report_shared_audio(url, shared_urls[url], file=sys.stderr)
         if len(enclosures) != 1:
             label = item_label(item, index)
             target = (f"Episode {label!r}" if label == args.episode
@@ -410,10 +415,7 @@ def main(argv=None):
                       else f"has {len(enclosures)} enclosures (expected 1)")
             print(f"{target} in {args.feed} {detail}.", file=sys.stderr)
             return 1
-        url = enclosures[0].get("url", "")
-        if url in shared_urls:
-            # Only a duplicate involving the selected episode fails a narrow check.
-            report_shared_audio(url, shared_urls[url], file=sys.stderr)
+        if selected_shared:
             return 1
         failed = int(not check_enclosure_with_deadline(enclosures[0]))
         print(f"1 enclosures checked, {failed} failed.")

@@ -825,11 +825,15 @@ class CheckFeedAudioTests(unittest.TestCase):
             output,
         )
 
-        self.requests.clear()
-        status, output = self.run_audit(feed_bytes=feed, selection="first-episode")
-        self.assertEqual(status, 1, output)
-        self.assertIn("used by item 1 (first-episode) and item 3 (two-files);", output)
-        self.assertEqual(self.requests, [])
+        for selection in ("first-episode", "two-files"):
+            with self.subTest(selection=selection):
+                self.requests.clear()
+                status, output = self.run_audit(feed_bytes=feed, selection=selection)
+                self.assertEqual(status, 1, output)
+                self.assertIn("used by item 1 (first-episode) and item 3 (two-files);", output)
+                self.assertEqual(self.requests, [])
+        self.assertIn("Episode 'two-files'", output)
+        self.assertIn("has 2 enclosures (expected 1)", output)
 
     def test_distinct_query_strings_and_slugs_unlike_file_names_are_not_shared(self):
         query_url = f"{AUDIO_URL}?v=2"
