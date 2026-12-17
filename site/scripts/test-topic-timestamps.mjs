@@ -60,7 +60,7 @@ export function parseEpisodeFrontmatter(text) {
   let draft = false;
   if (Object.hasOwn(data, "draft") && data.draft !== undefined) {
     if (typeof data.draft !== "boolean") {
-      return { error: `invalid draft value: ${String(data.draft)}` };
+      return { error: "invalid draft value" };
     }
     draft = data.draft;
   }

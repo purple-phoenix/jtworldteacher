@@ -302,7 +302,18 @@ describe("topic checker frontmatter parsing", () => {
         "---",
       ].join("\n"),
     );
-    assert.match(badDraft.error, /^invalid draft value/);
+    assert.equal(badDraft.error, "invalid draft value");
+
+    const objectDraft = parseEpisodeFrontmatter(
+      [
+        "---",
+        'audioUrl: "https://media.example.test/episodes/sample.m4a"',
+        "durationSeconds: 300",
+        "draft: {toString: false}",
+        "---",
+      ].join("\n"),
+    );
+    assert.equal(objectDraft.error, "invalid draft value");
 
     const unclosedQuote = parseEpisodeFrontmatter(
       [
