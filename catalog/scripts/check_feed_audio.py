@@ -363,6 +363,32 @@ def enclosure_count_reason(count):
     return f"episode item has {count} enclosures (expected 1)"
 
 
+def numbered_label(item, index):
+    label = item_label(item, index)
+    return label if label == f"item {index}" else f"item {index} ({label})"
+
+
+def shared_audio_urls(items):
+    """Map each enclosure URL used by more than one item to those (index, item) pairs.
+
+    URLs compare as exact strings, so two files that differ only by query string stay
+    separate. A URL repeated inside one item is left to the enclosure count check.
+    """
+    users = {}
+    for index, item in enumerate(items, 1):
+        for url in dict.fromkeys(e.get("url", "") for e in item.findall("enclosure")):
+            if url:
+                users.setdefault(url, []).append((index, item))
+    return {url: pairs for url, pairs in users.items() if len(pairs) > 1}
+
+
+def report_shared_audio(url, pairs, file=None):
+    labels = [numbered_label(item, index) for index, item in pairs]
+    names = f"{', '.join(labels[:-1])} and {labels[-1]}"
+    print(f"FAIL shared audio {url}", file=file)
+    print(f"  used by {names}; each episode needs its own audio file", file=file)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("feed", nargs="?", default=LIVE_FEED,
@@ -376,6 +402,8 @@ def main(argv=None):
         print(f"Cannot read feed {args.feed}: {error}", file=sys.stderr)
         return 1
 
+    shared_urls = shared_audio_urls(items)
+
     if args.episode is not None:
         matched_items = [
             (index, item) for index, item in enumerate(items, 1)
@@ -383,6 +411,9 @@ def main(argv=None):
         ]
         if not matched_items:
             print(f"No episode enclosure matches {args.episode!r} in {args.feed}.", file=sys.stderr)
+            return 1
+        if len(matched_items) > 1 and matched_items == shared_urls.get(args.episode):
+            report_shared_audio(args.episode, matched_items, file=sys.stderr)
             return 1
         if len(matched_items) > 1:
             total_enclosures = sum(len(item.findall("enclosure")) for _, item in matched_items)
@@ -392,6 +423,11 @@ def main(argv=None):
             return 1
         index, item = matched_items[0]
         enclosures = item.findall("enclosure")
+        # Only a duplicate involving the selected episode fails a narrow check.
+        selected_shared = [url for url in dict.fromkeys(e.get("url", "") for e in enclosures)
+                           if url in shared_urls]
+        for url in selected_shared:
+            report_shared_audio(url, shared_urls[url], file=sys.stderr)
         if len(enclosures) != 1:
             label = item_label(item, index)
             target = (f"Episode {label!r}" if label == args.episode
@@ -399,6 +435,8 @@ def main(argv=None):
             detail = ("has no enclosure (expected 1)" if not enclosures
                       else f"has {len(enclosures)} enclosures (expected 1)")
             print(f"{target} in {args.feed} {detail}.", file=sys.stderr)
+            return 1
+        if selected_shared:
             return 1
         failed = int(not check_enclosure_with_deadline(enclosures[0]))
         print(f"1 enclosures checked, {failed} failed.")
@@ -408,15 +446,16 @@ def main(argv=None):
         print(f"Feed {args.feed} has no episode enclosures.", file=sys.stderr)
         return 1
 
+    for url, pairs in shared_urls.items():
+        report_shared_audio(url, pairs)
+
     checked = 0
     enclosure_failures = 0
     item_failures = 0
     for index, item in enumerate(items, 1):
         enclosures = item.findall("enclosure")
         if len(enclosures) != 1:
-            label = item_label(item, index)
-            header = label if label == f"item {index}" else f"item {index} ({label})"
-            print(f"FAIL {header}")
+            print(f"FAIL {numbered_label(item, index)}")
             print(f"  {enclosure_count_reason(len(enclosures))}")
             item_failures += 1
             continue
@@ -428,8 +467,11 @@ def main(argv=None):
     if item_failures:
         noun = "item" if item_failures == 1 else "items"
         summary += f"; {item_failures} episode {noun} failed enclosure count check"
+    if shared_urls:
+        noun = "URL is" if len(shared_urls) == 1 else "URLs are"
+        summary += f"; {len(shared_urls)} audio {noun} shared by more than one episode item"
     print(f"{summary}.")
-    return int(enclosure_failures > 0 or item_failures > 0)
+    return int(enclosure_failures > 0 or item_failures > 0 or bool(shared_urls))
 
 
 if __name__ == "__main__":

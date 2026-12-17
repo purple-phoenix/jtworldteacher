@@ -745,6 +745,132 @@ class CheckFeedAudioTests(unittest.TestCase):
         self.assertIn(f"Multiple episode items match {EPISODE_SLUG!r}", output)
         self.assertEqual(self.requests, [])
 
+    def test_full_feed_names_both_episodes_that_share_one_audio_url_in_either_order(self):
+        first = episode_item(slug="first-episode", enclosures=(AUDIO_URL,))
+        unrelated = episode_item(slug="unrelated-episode", enclosures=(OTHER_URL,))
+        second = episode_item(slug="second-episode", enclosures=(AUDIO_URL,))
+        cases = (
+            ((first, unrelated, second),
+             "used by item 1 (first-episode) and item 3 (second-episode)"),
+            ((second, unrelated, first),
+             "used by item 1 (second-episode) and item 3 (first-episode)"),
+        )
+        for order, expected_users in cases:
+            with self.subTest(users=expected_users):
+                self.requests.clear()
+                status, output = self.run_audit(feed_bytes=custom_feed_xml(*order))
+                self.assertEqual(status, 1, output)
+                self.assertIn(f"FAIL shared audio {AUDIO_URL}\n  {expected_users};"
+                              " each episode needs its own audio file", output)
+                self.assertNotIn(f"FAIL shared audio {OTHER_URL}", output)
+                self.assertIn(
+                    "3 enclosures checked, 0 failed;"
+                    " 1 audio URL is shared by more than one episode item.",
+                    output,
+                )
+
+    def test_full_feed_names_every_episode_and_url_that_is_shared(self):
+        feed = custom_feed_xml(
+            episode_item(slug="a", enclosures=(AUDIO_URL,)),
+            episode_item(slug="b", enclosures=(AUDIO_URL,)),
+            episode_item(title="Bonus Talk", enclosures=(AUDIO_URL,)),
+            episode_item(slug="c", enclosures=(OTHER_URL,)),
+            episode_item(enclosures=(OTHER_URL,)),
+        )
+        status, output = self.run_audit(feed_bytes=feed)
+        self.assertEqual(status, 1, output)
+        self.assertIn("used by item 1 (a), item 2 (b) and item 3 (Bonus Talk);", output)
+        self.assertIn(f"FAIL shared audio {OTHER_URL}\n  used by item 4 (c) and item 5;",
+                      output)
+        self.assertIn("2 audio URLs are shared by more than one episode item.", output)
+
+    def test_selecting_either_episode_or_the_shared_url_fails_without_probing(self):
+        feed = custom_feed_xml(
+            episode_item(slug="first-episode", enclosures=(AUDIO_URL,)),
+            episode_item(slug="unrelated-episode", enclosures=(OTHER_URL,)),
+            episode_item(slug="second-episode", enclosures=(AUDIO_URL,)),
+        )
+        expected = (f"FAIL shared audio {AUDIO_URL}\n"
+                    "  used by item 1 (first-episode) and item 3 (second-episode);")
+        for selection in ("first-episode", "second-episode", AUDIO_URL):
+            with self.subTest(selection=selection):
+                self.requests.clear()
+                status, output = self.run_audit(feed_bytes=feed, selection=selection)
+                self.assertEqual(status, 1, output)
+                self.assertIn(expected, output)
+                self.assertNotIn("Multiple episode", output)
+                self.assertEqual(self.requests, [])
+
+        for selection in ("unrelated-episode", OTHER_URL):
+            with self.subTest(unrelated=selection):
+                self.requests.clear()
+                status, output = self.run_audit(feed_bytes=feed, selection=selection)
+                self.assertEqual(status, 0, output)
+                self.assertNotIn("shared audio", output)
+                self.assertIn("1 enclosures checked, 0 failed.", output)
+                self.assertEqual(self.requests, [
+                    (OTHER_URL, "HEAD", None),
+                    (OTHER_URL, "GET", "bytes=0-0"),
+                ])
+
+    def test_shared_url_counts_items_with_extra_enclosures_but_not_missing_ones(self):
+        feed = custom_feed_xml(
+            episode_item(slug="first-episode", enclosures=(AUDIO_URL,)),
+            episode_item(slug="missing-audio"),
+            episode_item(slug="two-files", enclosures=(OTHER_URL, AUDIO_URL)),
+        )
+        status, output = self.run_audit(feed_bytes=feed)
+        self.assertEqual(status, 1, output)
+        self.assertIn("used by item 1 (first-episode) and item 3 (two-files);", output)
+        self.assertNotIn(f"FAIL shared audio {OTHER_URL}", output)
+        self.assertIn("FAIL item 2 (missing-audio)", output)
+        self.assertIn(
+            "1 enclosures checked, 0 failed; 2 episode items failed enclosure count check;"
+            " 1 audio URL is shared by more than one episode item.",
+            output,
+        )
+
+        for selection in ("first-episode", "two-files"):
+            with self.subTest(selection=selection):
+                self.requests.clear()
+                status, output = self.run_audit(feed_bytes=feed, selection=selection)
+                self.assertEqual(status, 1, output)
+                self.assertIn("used by item 1 (first-episode) and item 3 (two-files);", output)
+                self.assertEqual(self.requests, [])
+        self.assertIn("Episode 'two-files'", output)
+        self.assertIn("has 2 enclosures (expected 1)", output)
+
+    def test_distinct_query_strings_and_slugs_unlike_file_names_are_not_shared(self):
+        query_url = f"{AUDIO_URL}?v=2"
+        feed = custom_feed_xml(
+            episode_item(slug="2026-01-07-first", enclosures=(AUDIO_URL,)),
+            episode_item(slug="2026-01-14-renamed", enclosures=(query_url,)),
+        )
+        status, output = self.run_audit(feed_bytes=feed)
+        self.assertEqual(status, 0, output)
+        self.assertNotIn("shared audio", output)
+        self.assertIn(f"OK {AUDIO_URL}", output)
+        self.assertIn(f"OK {query_url}", output)
+        self.assertIn("2 enclosures checked, 0 failed.", output)
+        for selection in ("2026-01-07-first", "2026-01-14-renamed", AUDIO_URL, query_url):
+            with self.subTest(selection=selection):
+                status, output = self.run_audit(feed_bytes=feed, selection=selection)
+                self.assertEqual(status, 0, output)
+                self.assertIn("1 enclosures checked, 0 failed.", output)
+
+    def test_shared_audio_fails_through_the_command_and_subprocess_probes(self):
+        feed = custom_feed_xml(
+            episode_item(slug="first-episode", enclosures=(AUDIO_URL,)),
+            episode_item(slug="second-episode", enclosures=(AUDIO_URL,)),
+        )
+        with self.stub_worker("healthy"):
+            status, output = self.run_audit(feed_bytes=feed, inline=False)
+        self.assertEqual(status, 1, output)
+        self.assertIn("used by item 1 (first-episode) and item 2 (second-episode);", output)
+        self.assertIn(f"OK {AUDIO_URL}", output)
+        self.assertIn("2 enclosures checked, 0 failed;"
+                      " 1 audio URL is shared by more than one episode item.", output)
+
     def test_fails_when_206_response_omits_content_range(self):
         cases = (
             ("empty-headers", {}),
