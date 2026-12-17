@@ -20,12 +20,13 @@
 import { readFileSync, existsSync, realpathSync } from "node:fs";
 import { dirname, join, basename, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+// js-yaml is already in Astro's locked dependency tree (see test-head.mjs).
+import { load } from "js-yaml";
 
 const siteRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 const repoRoot = join(siteRoot, "..");
 const defaultEpisodesDir = join(siteRoot, "src/content/episodes");
 const defaultTranscriptsDir = join(repoRoot, "catalog/spaces/transcripts");
-const TARGET_KEYS = new Set(["draft", "audioUrl", "durationSeconds"]);
 
 export function extractFrontmatter(text) {
   const normalized = text.startsWith("\uFEFF") ? text.slice(1) : text;
@@ -39,118 +40,61 @@ export function extractFrontmatter(text) {
   return null;
 }
 
-function parseScalar(raw) {
-  const trimmed = raw.trimStart();
-  if (!trimmed || trimmed.startsWith("#")) {
-    return { ok: true, value: "", quoted: false };
-  }
-  if (trimmed.startsWith('"')) {
-    let out = "";
-    let i = 1;
-    let closed = false;
-    while (i < trimmed.length) {
-      const ch = trimmed[i];
-      if (ch === "\\") {
-        if (i + 1 >= trimmed.length) {
-          return { ok: false, error: "unterminated escape in double-quoted value" };
-        }
-        const next = trimmed[i + 1];
-        const escapes = { '"': '"', "\\": "\\", "/": "/", n: "\n", r: "\r", t: "\t" };
-        out += escapes[next] ?? next;
-        i += 2;
-      } else if (ch === '"') {
-        closed = true;
-        i++;
-        break;
-      } else {
-        out += ch;
-        i++;
-      }
-    }
-    if (!closed || !/^[ \t]*(?:#.*)?$/.test(trimmed.slice(i))) {
-      return { ok: false, error: "invalid double-quoted value" };
-    }
-    return { ok: true, value: out, quoted: true };
-  }
-  if (trimmed.startsWith("'")) {
-    let out = "";
-    let i = 1;
-    let closed = false;
-    while (i < trimmed.length) {
-      const ch = trimmed[i];
-      if (ch === "'") {
-        if (trimmed[i + 1] === "'") {
-          out += "'";
-          i += 2;
-        } else {
-          closed = true;
-          i++;
-          break;
-        }
-      } else {
-        out += ch;
-        i++;
-      }
-    }
-    if (!closed || !/^[ \t]*(?:#.*)?$/.test(trimmed.slice(i))) {
-      return { ok: false, error: "invalid single-quoted value" };
-    }
-    return { ok: true, value: out, quoted: true };
-  }
-  const value = trimmed.replace(/[ \t]+#.*$/, "").trim();
-  return { ok: true, value, quoted: false };
-}
-
 export function parseEpisodeFrontmatter(text) {
   const frontmatter = extractFrontmatter(text);
   if (frontmatter === null) {
     return { error: "missing or unterminated frontmatter" };
   }
-  const fields = new Map();
-  // Match top-level keys only so indented YAML block scalars and nested maps cannot spoof fields.
-  for (const line of frontmatter.split("\n")) {
-    const match = line.match(/^([A-Za-z_][A-Za-z0-9_-]*)[ \t]*:[ \t]*(.*)$/);
-    if (!match) continue;
-    const [, key, raw] = match;
-    if (!TARGET_KEYS.has(key)) continue;
-    if (fields.has(key)) {
-      return { error: `duplicate frontmatter key: ${key}` };
-    }
-    const parsed = parseScalar(raw);
-    if (!parsed.ok) {
-      return { error: `invalid ${key}: ${parsed.error}` };
-    }
-    fields.set(key, parsed);
+  let data;
+  try {
+    data = load(frontmatter);
+  } catch (err) {
+    return { error: `invalid frontmatter: ${err.reason || err.message}` };
+  }
+  if (data === undefined) {
+    data = {};
+  } else if (typeof data !== "object" || data === null || Array.isArray(data)) {
+    return { error: "invalid frontmatter: expected key-value mapping" };
   }
 
   let draft = false;
-  if (fields.has("draft")) {
-    const entry = fields.get("draft");
-    if (entry.quoted || !/^(?:true|false)$/i.test(entry.value)) {
-      return { error: `invalid draft value: ${entry.value || "(empty)"}` };
+  if (Object.hasOwn(data, "draft") && data.draft !== undefined) {
+    if (typeof data.draft !== "boolean") {
+      return { error: `invalid draft value: ${String(data.draft)}` };
     }
-    draft = entry.value.toLowerCase() === "true";
+    draft = data.draft;
   }
 
-  const audioUrl = fields.get("audioUrl")?.value ?? "";
-  const rawDuration = fields.get("durationSeconds");
+  let audioUrl = "";
+  let audioUrlInvalid = false;
+  if (Object.hasOwn(data, "audioUrl") && data.audioUrl !== undefined && data.audioUrl !== null) {
+    if (typeof data.audioUrl !== "string") {
+      audioUrlInvalid = true;
+    } else {
+      audioUrl = data.audioUrl.trim();
+    }
+  }
+
   let duration = null;
   let durationInvalid = false;
-  if (rawDuration && rawDuration.value !== "") {
-    const parsedDuration = Number(rawDuration.value);
+  if (
+    Object.hasOwn(data, "durationSeconds") &&
+    data.durationSeconds !== undefined &&
+    data.durationSeconds !== null &&
+    data.durationSeconds !== ""
+  ) {
     if (
-      rawDuration.quoted ||
-      !/^\d+$/.test(rawDuration.value) ||
-      !Number.isSafeInteger(parsedDuration) ||
-      parsedDuration <= 0
+      typeof data.durationSeconds !== "number" ||
+      !Number.isSafeInteger(data.durationSeconds) ||
+      data.durationSeconds <= 0
     ) {
       durationInvalid = true;
     } else {
-      duration = parsedDuration;
+      duration = data.durationSeconds;
     }
   }
 
-  return { error: null, draft, audioUrl, duration, durationInvalid };
+  return { error: null, draft, audioUrl, audioUrlInvalid, duration, durationInvalid };
 }
 
 function cueStarts(vtt) {
@@ -181,10 +125,12 @@ export function loadEpisode(
       info.error = "episode is a draft";
     } else {
       const missing = [];
-      if (!meta.audioUrl) missing.push("audioUrl");
+      if (!meta.audioUrl && !meta.audioUrlInvalid) missing.push("audioUrl");
       if (meta.duration === null && !meta.durationInvalid) missing.push("durationSeconds");
       if (missing.length) {
         info.error = `missing ${missing.join(" and ")}`;
+      } else if (meta.audioUrlInvalid) {
+        info.error = "invalid audioUrl";
       } else if (meta.durationInvalid) {
         info.error = "invalid durationSeconds";
       } else {

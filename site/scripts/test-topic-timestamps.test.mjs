@@ -312,7 +312,7 @@ describe("topic checker frontmatter parsing", () => {
         "---",
       ].join("\n"),
     );
-    assert.match(unclosedQuote.error, /^invalid audioUrl:/);
+    assert.match(unclosedQuote.error, /^invalid frontmatter:/);
 
     const duplicateKey = parseEpisodeFrontmatter(
       [
@@ -324,6 +324,61 @@ describe("topic checker frontmatter parsing", () => {
         "---",
       ].join("\n"),
     );
-    assert.equal(duplicateKey.error, "duplicate frontmatter key: draft");
+    assert.match(duplicateKey.error, /^invalid frontmatter:.*duplicated mapping key/);
+
+    const nonMapping = parseEpisodeFrontmatter("---\n- item-one\n---\n");
+    assert.equal(nonMapping.error, "invalid frontmatter: expected key-value mapping");
+  });
+
+  it("rejects quoted draft keys and malformed YAML lines in frontmatter", () => {
+    const doubleQuotedDraftKey = [
+      "---",
+      '"draft": true',
+      'audioUrl: "https://media.example.test/episodes/sample-audio.m4a"',
+      "durationSeconds: 300",
+      "---",
+    ].join("\n");
+
+    const singleQuotedDraftKey = [
+      "---",
+      "'draft': true",
+      'audioUrl: "https://media.example.test/episodes/sample-audio.m4a"',
+      "durationSeconds: 300",
+      "---",
+    ].join("\n");
+
+    const brokenYamlSequence = [
+      "---",
+      "title: [oops",
+      'audioUrl: "https://media.example.test/episodes/sample-audio.m4a"',
+      "durationSeconds: 300",
+      "---",
+    ].join("\n");
+
+    const missingColon = [
+      "---",
+      "draft true",
+      'audioUrl: "https://media.example.test/episodes/sample-audio.m4a"',
+      "durationSeconds: 300",
+      "---",
+    ].join("\n");
+
+    withFixtures(
+      {
+        episodes: {
+          "double-quoted-draft": doubleQuotedDraftKey,
+          "single-quoted-draft": singleQuotedDraftKey,
+          "broken-yaml": brokenYamlSequence,
+          "missing-colon": missingColon,
+        },
+        transcripts: { "sample-audio": SAMPLE_VTT },
+      },
+      (dirs) => {
+        assert.equal(loadEpisode("double-quoted-draft", dirs).error, "episode is a draft");
+        assert.equal(loadEpisode("single-quoted-draft", dirs).error, "episode is a draft");
+        assert.match(loadEpisode("broken-yaml", dirs).error, /^invalid frontmatter:/);
+        assert.match(loadEpisode("missing-colon", dirs).error, /^invalid frontmatter:/);
+      },
+    );
   });
 });
