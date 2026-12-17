@@ -237,20 +237,26 @@ def check_enclosure(enclosure, *, report_progress=False):
     range_status, range_headers, range_result = probe(url, "GET", byte_range="bytes=0-0",
                                                       report_progress=report_progress)
     served_types = header_values(headers, "Content-Type")
-    served_length = headers.get("Content-Length", "")
+    served_lengths = header_values(headers, "Content-Length")
     range_ok, range_detail = check_range_response(
         range_status, range_headers, range_result, expected_length
     )
     passed = (
         head_status == 200
         and [audio_type(value) for value in served_types] == [expected_type]
-        and expected_length == byte_count(served_length)
+        and [byte_count(value) for value in served_lengths] == [expected_length]
         and range_ok
     )
+    shown_lengths = " and ".join(served_lengths)
     print(f"{'OK' if passed else 'FAIL'} {url}")
     print(f"  type: {declared_type} -> {' and '.join(served_types) or '(missing)'}"
-          f" | length: {declared_length} -> {served_length or '(missing)'}"
+          f" | length: {declared_length} -> {shown_lengths or '(missing)'}"
           f" | HEAD: {head_result} | range: {range_detail}")
+    if len(served_lengths) > 1:
+        # Even a repeat of one value fails, as in the range check and for Content-Type.
+        kind = "repeated" if len({byte_count(v) for v in served_lengths}) == 1 else "conflicting"
+        print(f"  {kind} HEAD Content-Length: {shown_lengths},"
+              f" expected one header of {declared_length}")
     return passed
 
 

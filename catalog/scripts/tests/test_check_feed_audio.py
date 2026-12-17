@@ -2,6 +2,7 @@
 
 from contextlib import nullcontext, redirect_stderr, redirect_stdout
 from email.message import Message
+from http.client import parse_headers
 from io import BytesIO, StringIO
 from pathlib import Path
 import runpy
@@ -77,6 +78,10 @@ def run_stubbed_worker():
             time.sleep(5)
         if scenario.startswith("type=") and request.full_url == AUDIO_URL:
             transport.serve_type(scenario.removeprefix("type="))
+        if scenario == "head-lengths" and request.full_url == AUDIO_URL:
+            transport.head_responses[AUDIO_URL] = (
+                200, {"Content-Type": "audio/mp4", "Content-Length": ("1234", "9999")}
+            )
         if scenario == "bad-range" and request.full_url == AUDIO_URL:
             transport.range_responses[AUDIO_URL] = (206, {"Content-Range": "bytes 1-1/1234"})
         if request.full_url == FEED_URL:
@@ -332,6 +337,108 @@ class CheckFeedAudioTests(unittest.TestCase):
         status, output = self.run_audit(AUDIO_URL)
         self.assertEqual(status, 1, output)
         self.assertIn("length: 1234 -> 2345", output)
+
+    def serve_head_lengths(self, *fields):
+        headers = Message()
+        headers["Content-Type"] = "audio/mp4"
+        for name, value in fields:
+            headers[name] = value
+        self.head_responses[AUDIO_URL] = (200, headers)
+
+    def test_rejects_conflicting_head_content_lengths_in_either_order(self):
+        cases = (
+            ("matching-first", (("Content-Length", "1234"), ("Content-Length", "9999")),
+             "1234 and 9999"),
+            ("matching-second", (("Content-Length", "9999"), ("Content-Length", "1234")),
+             "9999 and 1234"),
+            ("mixed-case", (("content-length", "1234"), ("CONTENT-LENGTH", "9999")),
+             "1234 and 9999"),
+        )
+        for name, fields, shown in cases:
+            with self.subTest(case=name):
+                self.requests.clear()
+                self.serve_head_lengths(*fields)
+                status, output = self.run_audit(AUDIO_URL)
+                self.assertEqual(status, 1, output)
+                self.assertIn(f"FAIL {AUDIO_URL}", output)
+                self.assertIn(f"length: 1234 -> {shown} |", output)
+                self.assertIn(
+                    f"  conflicting HEAD Content-Length: {shown}, expected one header of 1234",
+                    output,
+                )
+                self.assertIn("range: HTTP 206 (bytes 0-0/1234)", output)
+                self.assertEqual(len(self.requests), 2)
+
+    def test_rejects_repeated_head_content_length_even_when_the_values_agree(self):
+        cases = (
+            ("identical", "1234", "1234 and 1234"),
+            ("same-number-spelled-differently", "01234", "1234 and 01234"),
+        )
+        for name, second, shown in cases:
+            with self.subTest(case=name):
+                self.serve_head_lengths(("Content-Length", "1234"), ("content-length", second))
+                status, output = self.run_audit(AUDIO_URL)
+                self.assertEqual(status, 1, output)
+                self.assertIn(f"FAIL {AUDIO_URL}", output)
+                self.assertIn(f"length: 1234 -> {shown} |", output)
+                self.assertIn(
+                    f"  repeated HEAD Content-Length: {shown}, expected one header of 1234",
+                    output,
+                )
+
+    def test_head_content_length_needs_exactly_one_matching_value(self):
+        cases = (
+            ("exact", (("Content-Length", "1234"),), 0, "1234"),
+            ("lowercase-name", (("content-length", "1234"),), 0, "1234"),
+            ("padded", (("Content-Length", " 1234 "),), 0, " 1234 "),
+            ("leading-zeros", (("Content-Length", "001234"),), 0, "001234"),
+            ("wrong", (("Content-Length", "2345"),), 1, "2345"),
+            ("missing", (), 1, "(missing)"),
+        )
+        for name, fields, expected_status, shown in cases:
+            with self.subTest(case=name):
+                self.serve_head_lengths(*fields)
+                status, output = self.run_audit(AUDIO_URL)
+                self.assertEqual(status, expected_status, output)
+                self.assertIn(f"{'OK' if expected_status == 0 else 'FAIL'} {AUDIO_URL}", output)
+                self.assertIn(f"length: 1234 -> {shown} |", output)
+                self.assertNotIn("HEAD Content-Length:", output)
+
+    def test_reads_every_content_length_from_a_parsed_http_head(self):
+        def parsed(raw):
+            return parse_headers(BytesIO(raw.encode("iso-8859-1")))
+
+        good_range = parsed("Content-Range: bytes 0-0/1234\r\nContent-Length: 1\r\n\r\n")
+        cases = (
+            ("one", "Content-Length: 1234\r\n", True),
+            ("matching-first", "Content-Length: 1234\r\ncontent-length: 9999\r\n", False),
+            ("matching-second", "content-length: 9999\r\nContent-Length: 1234\r\n", False),
+        )
+        for name, length_lines, expected in cases:
+            with self.subTest(case=name):
+                head = parsed(f"Content-Type: audio/mp4\r\n{length_lines}\r\n")
+                probes = [(200, head, "HTTP 200"), (206, good_range, "HTTP 206")]
+                stdout = StringIO()
+                with (patch.object(audit, "probe", side_effect=probes),
+                      redirect_stdout(stdout)):
+                    passed = audit.check_enclosure(
+                        {"url": AUDIO_URL, "type": "audio/mp4", "length": "1234"}
+                    )
+                self.assertIs(passed, expected, stdout.getvalue())
+
+    def test_command_fails_on_conflicting_head_lengths_and_checks_the_next_enclosure(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "feed.xml"
+            path.write_bytes(feed_xml(AUDIO_URL, OTHER_URL))
+            command = [sys.executable, audit.__file__, str(path)]
+            result = subprocess.run(stubbed_worker_command(command, "head-lengths"),
+                                    capture_output=True, text=True, timeout=30)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertEqual(result.stderr, "")
+        self.assertIn(f"FAIL {AUDIO_URL}", result.stdout)
+        self.assertIn("conflicting HEAD Content-Length: 1234 and 9999", result.stdout)
+        self.assertIn(f"OK {OTHER_URL}", result.stdout)
+        self.assertIn("2 enclosures checked, 1 failed.", result.stdout)
 
     def test_fails_when_server_ignores_range(self):
         self.range_responses[AUDIO_URL] = (200, {})
