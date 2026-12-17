@@ -2,7 +2,7 @@ import argparse
 import json
 import os
 import pty
-import select
+import selectors
 import signal
 import subprocess
 import sys
@@ -19,6 +19,55 @@ import prepare_peak_mind_kit as kit
 SCRIPTS = Path(__file__).resolve().parents[1]
 SPACE_ID = "1PeakMindTest"
 URL = f"https://x.com/i/spaces/{SPACE_ID}"
+
+# Reset terminal signals before exec so an inherited SIG_IGN from a background
+# shell cannot make bash ignore its signal traps.
+_PTY_LAUNCHER = (
+    "import fcntl, os, signal, sys, termios\n"
+    "fcntl.ioctl(0, termios.TIOCSCTTY, 0)\n"
+    "os.tcsetpgrp(0, os.getpgrp())\n"
+    "for sig in (signal.SIGHUP, signal.SIGINT, signal.SIGTERM):\n"
+    "    signal.signal(sig, signal.SIG_DFL)\n"
+    "os.execv(sys.argv[1], sys.argv[1:])\n"
+)
+
+
+def _group_has_live_process(pgid: int) -> bool:
+    # On macOS, killpg(pgid, 0) succeeds while any live process remains in pgid
+    # (even if the leader is an unreaped zombie) and raises PermissionError or
+    # ProcessLookupError once no live process remains in the group.
+    try:
+        os.killpg(pgid, 0)
+    except (ProcessLookupError, PermissionError):
+        return False
+    return True
+
+
+def _terminate_process_group(proc: subprocess.Popen, grace_seconds: float = 0.5) -> None:
+    if proc.returncode is not None:
+        return
+    pgid = proc.pid
+    # Keep proc unreaped while signaling pgid so the kernel cannot reuse pgid
+    # even if the shell exits on SIGTERM while a same-group child stays alive.
+    try:
+        os.killpg(pgid, signal.SIGTERM)
+    except (ProcessLookupError, PermissionError):
+        pass
+    deadline = time.monotonic() + grace_seconds
+    while _group_has_live_process(pgid) and time.monotonic() < deadline:
+        time.sleep(0.02)
+    if _group_has_live_process(pgid):
+        try:
+            os.killpg(pgid, signal.SIGKILL)
+        except (ProcessLookupError, PermissionError):
+            pass
+        kill_deadline = time.monotonic() + 2.0
+        while _group_has_live_process(pgid) and time.monotonic() < kill_deadline:
+            time.sleep(0.02)
+    try:
+        proc.wait(timeout=2.0)
+    except subprocess.TimeoutExpired:
+        pass
 
 
 def probe_duration(path: Path) -> float:
@@ -51,33 +100,132 @@ class RecorderTests(unittest.TestCase):
             self.assertEqual(copied[0].read_bytes(), saved[0].read_bytes())
             self.assertAlmostEqual(probe_duration(saved[0]), 3, delta=0.2)
 
+    def run_command_in_terminal(
+        self,
+        command: list[str],
+        stop,
+        *,
+        ready_text: str | None = None,
+        start_timeout: float = 10.0,
+        run_seconds: float = 0.0,
+        stop_timeout: float = 15.0,
+    ) -> tuple[int, str]:
+        # Spawn with openpty + Popen rather than pty.fork() to avoid Python 3.13
+        # multi-threaded fork warnings, and use PollSelector instead of select()
+        # so the harness still works when more than 1,024 descriptors are open.
+        master_fd, slave_fd = pty.openpty()
+        selector = selectors.PollSelector()
+        proc: subprocess.Popen | None = None
+        output = bytearray()
+        eof = False
+
+        def read_chunk(timeout: float) -> bool:
+            nonlocal eof
+            if eof:
+                return False
+            if not selector.select(max(0.0, timeout)):
+                return False
+            try:
+                chunk = os.read(master_fd, 4096)
+            except OSError:
+                eof = True
+                return False
+            if not chunk:
+                # macOS returns b"" at PTY slave EOF instead of raising EIO.
+                eof = True
+                return False
+            output.extend(chunk)
+            return True
+
+        try:
+            selector.register(master_fd, selectors.EVENT_READ)
+            try:
+                proc = subprocess.Popen(
+                    [sys.executable, "-c", _PTY_LAUNCHER, *command],
+                    stdin=slave_fd,
+                    stdout=slave_fd,
+                    stderr=slave_fd,
+                    start_new_session=True,
+                    close_fds=True,
+                )
+            finally:
+                os.close(slave_fd)
+
+            if ready_text is not None:
+                ready_bytes = ready_text.encode()
+                start_deadline = time.monotonic() + start_timeout
+                while ready_bytes not in output:
+                    remaining = start_deadline - time.monotonic()
+                    if remaining <= 0:
+                        break
+                    if not read_chunk(min(0.1, remaining)):
+                        if proc.poll() is not None:
+                            break
+                        if eof:
+                            time.sleep(min(0.05, remaining))
+                if ready_bytes not in output:
+                    text = output.decode(errors="replace")
+                    if proc.poll() is not None:
+                        raise RuntimeError(
+                            f"Terminal child exited with code {proc.returncode} before printing "
+                            f"{ready_text!r}; output: {text!r}"
+                        )
+                    raise TimeoutError(
+                        f"Terminal child pid {proc.pid} did not print {ready_text!r} within "
+                        f"{start_timeout:.1f}s; output: {text!r}"
+                    )
+
+            if run_seconds > 0:
+                run_deadline = time.monotonic() + run_seconds
+                while True:
+                    remaining = run_deadline - time.monotonic()
+                    if remaining <= 0 or proc.poll() is not None:
+                        break
+                    if not read_chunk(min(0.1, remaining)) and eof:
+                        time.sleep(min(0.05, remaining))
+
+            if proc.poll() is None:
+                stop(proc.pid, master_fd)
+                stop_deadline = time.monotonic() + stop_timeout
+                while proc.poll() is None:
+                    remaining = stop_deadline - time.monotonic()
+                    if remaining <= 0:
+                        break
+                    if not read_chunk(min(0.1, remaining)) and eof:
+                        time.sleep(min(0.05, remaining))
+                if proc.poll() is None:
+                    text = output.decode(errors="replace")
+                    raise TimeoutError(
+                        f"Terminal child pid {proc.pid} did not exit within {stop_timeout:.1f}s "
+                        f"after stop; output: {text!r}"
+                    )
+
+            drain_deadline = time.monotonic() + 0.5
+            while not eof and time.monotonic() < drain_deadline:
+                if not read_chunk(min(0.05, drain_deadline - time.monotonic())):
+                    break
+
+            return proc.returncode, output.decode(errors="replace")
+        finally:
+            try:
+                if proc is not None and proc.returncode is None:
+                    _terminate_process_group(proc)
+            finally:
+                selector.close()
+                os.close(master_fd)
+
     def run_in_terminal(self, root: Path, stop) -> tuple[int, str]:
         # A real pseudo-terminal, so Ctrl-C goes to the foreground process
         # group exactly as it does in Terminal.app.
-        pid, fd = pty.fork()
-        if pid == 0:
-            script = str(SCRIPTS / "record_local_mic.sh")
-            os.execv(script, [script, "--test-source", "sine=frequency=440:duration=60",
-                              "--out-root", str(root / "local"), "--destination", str(root / "mini")])
-        output = b""
-
-        def drain(seconds):
-            nonlocal output
-            end = time.time() + seconds
-            while time.time() < end:
-                ready, _, _ = select.select([fd], [], [], 0.2)
-                if ready:
-                    try:
-                        output += os.read(fd, 4096)
-                    except OSError:
-                        return
-
-        drain(2.5)
-        stop(pid, fd)
-        drain(15)
-        _, status = os.waitpid(pid, 0)
-        os.close(fd)
-        return os.waitstatus_to_exitcode(status), output.decode(errors="replace")
+        script = str(SCRIPTS / "record_local_mic.sh")
+        return self.run_command_in_terminal(
+            [script, "--test-source", "sine=frequency=440:duration=60",
+             "--out-root", str(root / "local"), "--destination", str(root / "mini")],
+            stop,
+            ready_text="Wear headphones",
+            run_seconds=2.5,
+            stop_timeout=15.0,
+        )
 
     def check_saved_and_copied(self, root: Path, code: int, output: str):
         self.assertEqual(code, 0, output)
@@ -100,6 +248,102 @@ class RecorderTests(unittest.TestCase):
             root = Path(folder)
             code, output = self.run_in_terminal(root, lambda pid, _fd: os.kill(pid, signal.SIGHUP))
             self.check_saved_and_copied(root, code, output)
+
+    def test_terminal_harness_restores_ignored_signals_before_exec(self):
+        cases = [
+            (
+                "SIGHUP",
+                signal.SIGHUP,
+                'trap "echo CAUGHT_HUP; kill \\$spid 2>/dev/null || true; wait \\$spid 2>/dev/null || true; exit 0" HUP; '
+                '/bin/sleep 30 & spid=$!; echo READY; wait "$spid"',
+                lambda pid, _fd: os.kill(pid, signal.SIGHUP),
+                "CAUGHT_HUP",
+            ),
+            (
+                "SIGINT",
+                signal.SIGINT,
+                'trap "echo CAUGHT_INT; kill \\$spid 2>/dev/null || true; wait \\$spid 2>/dev/null || true; exit 0" INT; '
+                '/bin/sleep 30 & spid=$!; echo READY; wait "$spid"',
+                lambda _pid, fd: os.write(fd, b"\x03"),
+                "CAUGHT_INT",
+            ),
+        ]
+        for label, sig, script, stop, expected in cases:
+            with self.subTest(signal=label):
+                previous = signal.signal(sig, signal.SIG_IGN)
+                try:
+                    code, output = self.run_command_in_terminal(
+                        ["/bin/bash", "-c", script],
+                        stop,
+                        ready_text="READY",
+                        stop_timeout=5.0,
+                    )
+                finally:
+                    signal.signal(sig, previous)
+                self.assertEqual(code, 0, output)
+                self.assertIn(expected, output)
+
+    def test_terminal_harness_times_out_clearly_on_unresponsive_child(self):
+        script = 'trap "" HUP; echo READY; /bin/sleep 60 & spid=$!; wait "$spid"'
+        started = time.monotonic()
+        with self.assertRaisesRegex(TimeoutError, r"did not exit within 0\.5s.*READY"):
+            self.run_command_in_terminal(
+                ["/bin/bash", "-c", script],
+                lambda pid, _fd: os.kill(pid, signal.SIGHUP),
+                ready_text="READY",
+                stop_timeout=0.5,
+            )
+        self.assertLess(time.monotonic() - started, 5.0)
+
+    def test_terminal_harness_kills_same_group_child_when_shell_exits_on_term(self):
+        """Timeout cleanup empties the recorder shell's process group even when
+        the shell exits on SIGTERM while a child in the same group ignores it.
+
+        Known gap: in catalog/scripts/record_local_mic.sh, set -m starts ffmpeg
+        and caffeinate in separate process groups outside the shell's group, so
+        timeout cleanup here does not stop ffmpeg or caffeinate if they stall.
+        """
+        script = (
+            'trap "" HUP; '
+            'trap "" TERM; '
+            '/bin/sleep 60 & '
+            'spid=$!; '
+            'printf "%s\\n" "$spid" > "$1"; '
+            'trap "exit 0" TERM; '
+            'echo READY; '
+            'wait "$spid"'
+        )
+        with tempfile.TemporaryDirectory() as folder:
+            pid_file = Path(folder) / "child.pid"
+            pgid: int | None = None
+
+            def send_hup(pid, _fd):
+                nonlocal pgid
+                pgid = pid
+                os.kill(pid, signal.SIGHUP)
+
+            try:
+                started = time.monotonic()
+                with self.assertRaisesRegex(TimeoutError, r"did not exit within 0\.4s.*READY"):
+                    self.run_command_in_terminal(
+                        ["/bin/bash", "-c", script, "_", str(pid_file)],
+                        send_hup,
+                        ready_text="READY",
+                        stop_timeout=0.4,
+                    )
+                self.assertLess(time.monotonic() - started, 5.0)
+                child_pid = int(pid_file.read_text().strip())
+                with self.assertRaises(ProcessLookupError):
+                    os.kill(child_pid, 0)
+                self.assertIsNotNone(pgid)
+                with self.assertRaises(ProcessLookupError):
+                    os.killpg(pgid, 0)
+            finally:
+                if pid_file.exists():
+                    try:
+                        os.kill(int(pid_file.read_text().strip()), signal.SIGKILL)
+                    except ProcessLookupError:
+                        pass
 
 
 class AlignmentTests(unittest.TestCase):
