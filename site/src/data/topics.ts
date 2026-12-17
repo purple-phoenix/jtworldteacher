@@ -52,7 +52,7 @@ export const TOPICS: Topic[] = [
           { t: 2692, note: "The viewers attribute human engineering to non-human intelligences, and Dan Mann says terms like demiurge, archons or Anunnaki all get used." },
           { t: 5138, note: "Morgan Farrell says the viewers describe what he interprets as an afterlife review, which they liken to a corrupted legal process. He attributes the corruption to the archons." },
           { t: 8031, note: "JT argues the New Testament's 'principalities and rulers of the air' are the archons, linking abductee accounts and government disclosures to them." },
-          { t: 9832, note: "Dan Mann says his team interpreted the uniforms in its sessions as a sign of rank among the beings it calls archons, while leaving their identities open." },
+          { t: 9829, note: "Dan Mann says his team interpreted the uniforms in its sessions as a sign of rank among the beings it calls archons, while leaving their identities open." },
         ],
       },
       {
@@ -63,7 +63,7 @@ export const TOPICS: Topic[] = [
           { t: 6297, note: "JT argues, citing The Cosmic Serpent, that DNA is the demiurge and archons are a subset of the overlay built on it." },
           { t: 6721, note: "JT discusses why he interprets some reported UFO encounters as appearances of archonic avatars." },
           { t: 6926, note: "JT says archons keep people from realizing they are in an overlay so they will not prepare for death." },
-          { t: 9982, note: "JT describes his semi-Gnostic Christian stance: planets represent the archons, which he links to 'princes of the air' and aerial toll houses." },
+          { t: 10010, note: "JT describes his semi-Gnostic Christian stance: planets represent the archons, the 'princes and principalities of the air'." },
           { t: 10201, note: "JT connects the seven deadly sins and the Orthodox aerial toll houses with traits he associates with the planets." },
           { t: 13535, note: "JT uses a video-game analogy to explain where he thinks archonic interference fits among several explanations for the paranormal." },
           { t: 14203, note: "JT compares accounts of levels beyond this reality in Gnostic and Hermetic traditions with Morgan Farrell's work." },
@@ -120,7 +120,7 @@ export const TOPICS: Topic[] = [
       {
         slug: "2026-04-02-the-against-the-archons-emergent-archetype-in-media",
         mentions: [
-          { t: 874, note: "JT explains how the Against the Archons name came about and why Dungeon Crawler Carl fits the theme." },
+          { t: 874, note: "JT explains how the Against the Archons name came about." },
           { t: 965, note: "JT discusses an evangelical author who accuses him of demonic deception and notes Gnosticism began as an insult for early Christian groups." },
           { t: 2084, note: "JT says demons orchestrating out-of-body experiences is probably true in a sense, and that 'demon' is a newer word than archon, but he balks at the idea that dreams are run by non-human intelligence." },
           { t: 2319, note: "JT argues organized resistance to the archons is an emerging archetype surfacing from the collective unconscious, with art leaking it first." },
@@ -158,7 +158,7 @@ export const TOPICS: Topic[] = [
       {
         slug: "2026-05-08-disclosure-and-technical-remote-viewing",
         mentions: [
-          { t: 11006, note: "JT says archons, the 'space dicks', appear in myth as gods, and notes channeled groups claiming similar identities, which he avoids." },
+          { t: 10997, note: "JT says archons, the 'space dicks', appear in myth as gods, and notes channeled groups claiming similar identities, which he avoids." },
           { t: 11507, note: "JT links remote viewing to Rudolf Steiner's idea of clairvoyance building the 'eighth sphere', which he equates with the simulation." },
         ],
       },
@@ -210,7 +210,7 @@ export const TOPICS: Topic[] = [
           { t: 7342, note: "A caller asks how to trust the data and whether viewers tap collective consciousness; the guests defend the Ed Dames-school method." },
           { t: 7572, note: "Morgan Farrell recalls using a photo of Paracas skulls in a museum to task the team. He says the viewers identified the skulls as replicas even when he repeated the target under new reference numbers." },
           { t: 11125, note: "A guest explains why the team mixes specialized projects with varied targets, including practice sessions with photo feedback." },
-          { t: 16301, note: "A guest explains remote viewing as a data-collection system whose structure and protocol maximize signal-to-noise, ranking it above general psychic methods." },
+          { t: 16287, note: "A guest explains remote viewing as a data-collection system whose structure and protocol maximize signal-to-noise, ranking it above general psychic methods." },
           { t: 16800, note: "Dan Mann describes hitting a training plateau, using difficulties with first-stage ideograms as one example." },
           { t: 17040, note: "A guest recalls sessions that felt convincing and turned out poorly. He says he judges the results by comparing them with feedback." },
           { t: 17568, note: "Morgan Farrell describes beginner-friendly practice sessions where listeners can try a target and get feedback on their work." },
@@ -241,7 +241,7 @@ export const TOPICS: Topic[] = [
           { t: 8784, note: "JT discusses Courtney Brown and Farsight, saying he does not call Brown a grifter and trusts the viewers more than the reporting." },
           { t: 8991, note: "JT says Farsight Prime and the Future Forecasting Group had collected reports of escalation for years and discusses what they later put out." },
           { t: 9286, note: "JT describes the Future Forecasting Group's projected sequence of events and explains why a blackout in a different location caught his attention." },
-          { t: 9458, note: "JT recounts the Future Forecasting Group's work on a historical prophecy and explains why he compares it with other sessions." },
+          { t: 9453, note: "JT recounts the Future Forecasting Group's work on a historical prophecy and explains why he compares it with other sessions." },
           { t: 12632, note: "JT describes his role as a researcher, and a guest argues that agreement across viewers matters more than any individual viewer." },
           { t: 14033, note: "JT distinguishes remote viewing from astral projection by how each treats the viewer's interpretations." },
           { t: 14233, note: "A guest describes combining controlled remote-viewing protocols with out-of-body techniques and working with a sealed target." },
@@ -323,7 +323,7 @@ export const TOPICS: Topic[] = [
       {
         slug: "2026-04-05-astro-rv-alert",
         mentions: [
-          { t: 1247, note: "JT recalls an Intuitive Underground session of a West Coast tower attack with protesters, and compares it to the WAR data." },
+          { t: 1250, note: "JT recalls an Intuitive Underground session of a West Coast tower attack with protesters, and compares it to the WAR data." },
           { t: 1437, note: "JT reads the second viewer's imagery, suggesting analytical overlay explains the Independence Day-like scene and the glowing DNA may mean radioactive fallout." },
           { t: 2903, note: "JT argues Astro-RV projects should use the methodology he and Morgan developed rather than the WAR team's approach." },
         ],
@@ -346,7 +346,7 @@ export const TOPICS: Topic[] = [
       {
         slug: "2026-04-25-technical-remote-viewing",
         mentions: [
-          { t: 402, note: "JT says a talk about AI made him link prompt and context engineering to Ed Dames's TRV and the reality overlay." },
+          { t: 387, note: "JT says a talk about AI made him link prompt and context engineering to Ed Dames's TRV and the reality overlay." },
           { t: 1815, note: "JT asks whether Ed Dames arrived independently at the principles that AI practitioners now call context engineering." },
           { t: 3779, note: "Morgan Farrell endorses the comparison between TRV cueing and AI context engineering and recalls discussing it with a student." },
           { t: 4324, note: "JT proposes using AI as a shared vocabulary for comparing tasking across TRV and CRV." },
@@ -420,7 +420,7 @@ export const TOPICS: Topic[] = [
           { t: 579, note: "Morgan says he found remote viewing in 2011 while recovering from a workplace injury, and bought a home-study course to test it for himself." },
           { t: 880, note: "Morgan Farrell explains remote viewing as both protocol and method, describing tasker, blind viewer, target reference numbers and feedback." },
           { t: 1280, note: "Morgan describes Stanford scientists reverse-engineering Ingo Swann's natural psychic process into a teachable set of stages, the start of controlled remote viewing." },
-          { t: 1383, note: "Morgan describes how Ed Dames refined controlled remote viewing into TRV, a staged, rapid-fire prompt-and-response method." },
+          { t: 1344, note: "Morgan describes how Ed Dames refined controlled remote viewing into TRV, a staged, rapid-fire prompt-and-response method." },
           { t: 1898, note: "Morgan describes TRV targeting as working with the syntax and grammar of the unconscious mind, balancing an open query against one so broad the viewer flounders." },
           { t: 2243, note: "JT, flagging it as his own speculation, says Dames thought about remote viewing the way a context engineer thinks about AI: streamlined and in the right syntax." },
           { t: 2789, note: "Morgan explains bilocation, splitting attention between your surroundings and the target, and calls remote viewing an attention-management skill." },
@@ -481,7 +481,7 @@ export const TOPICS: Topic[] = [
       {
         slug: "2025-05-31-astro-rv-project-morgan-farrell",
         mentions: [
-          { t: 3940, note: "JT and Morgan explain Astro RV: astrology supplies timing, remote viewing supplies event detail, extending viewing past roughly 6 to 18 months." },
+          { t: 3970, note: "JT and Morgan explain Astro RV: astrology supplies timing, remote viewing supplies event detail, extending viewing past roughly 6 to 18 months." },
           { t: 4848, note: "JT describes the first joint Astro RV experiment, anchored on the nuclear-age chart, and presents the Iran-Israel weekend de-escalation as a hit." },
           { t: 5124, note: "Morgan Farrell revisits the first trial and says the team understood its data only after the event, during retrospective analysis." },
           { t: 5619, note: "The speakers discuss why viewers may get little feedback on geopolitical events that stay secret or predictions that extend past their lifetimes." },
@@ -529,7 +529,7 @@ export const TOPICS: Topic[] = [
         slug: "2026-03-19-the-long-emergency",
         mentions: [
           { t: 5441, note: "JT recalls past Astro RV Spaces on this transit and says Josh Maitland and Dan Waites independently saw widespread revolutions." },
-          { t: 5834, note: "JT says Intuitive Underground, Josh Maitland's Astro RV work and other viewers all saw a weapon displacing large amounts of water." },
+          { t: 5814, note: "JT says Intuitive Underground, Josh Maitland's Astro RV work and other viewers all saw a weapon displacing large amounts of water." },
         ],
       },
       {
@@ -647,7 +647,7 @@ export const TOPICS: Topic[] = [
           { t: 1728, note: "JT describes Mars entering Aries as a possible trigger for events he associates with the Saturn-Neptune conjunction." },
           { t: 2533, note: "JT argues the US is hit hardest because the Saturn-Neptune conjunction at 0 Aries lands on its natal IC." },
           { t: 2767, note: "JT links the conjunction and the other outer-planet shifts to the possibility of new religious or spiritual movements." },
-          { t: 6654, note: "JT says the conjunction brings collective delusion and fraud alongside mass awakening, so everyone will think they are awakening." },
+          { t: 6670, note: "JT says the conjunction brings collective delusion and fraud alongside mass awakening, so everyone will think they are awakening." },
           { t: 8994, note: "JT closes by calling this once-in-6,400-years crystallization of karma and reality a go moment to focus on archonic traits." },
         ],
       },
@@ -936,7 +936,7 @@ export const TOPICS: Topic[] = [
       {
         slug: "2026-09-16-the-world-tree-and-the-eclipse-in-leo",
         mentions: [
-          { t: 4859, note: "JT says he is not pro-Vedic astrology but grants that the nakshatras and nodes, Rahu and Ketu, capture unconscious influence." },
+          { t: 4848, note: "JT says he is not pro-Vedic astrology but grants that the nakshatras and nodes, Rahu and Ketu, capture unconscious influence." },
           { t: 5719, note: "JT places the south node, Ketu, over the royal star Regulus, while saying he is not a Vedic astrologer." },
         ],
       },
@@ -970,7 +970,7 @@ export const TOPICS: Topic[] = [
       {
         slug: "2025-05-31-astro-rv-project-morgan-farrell",
         mentions: [
-          { t: 5860, note: "JT argues astrology is an analog simulation model built over centuries in Mesopotamia, comparable to digital simulations like the Sentient World Simulation." },
+          { t: 5870, note: "JT argues astrology is an analog simulation model built over centuries in Mesopotamia." },
           { t: 13502, note: "JT shares a link on the Sentient World Simulation, which he describes as a DoD-funded project at an Indiana university." },
         ],
       },
@@ -1155,7 +1155,7 @@ export const TOPICS: Topic[] = [
       {
         slug: "2026-07-05-american-disclosure",
         mentions: [
-          { t: 3374, note: "JT says simulationism is the third branch of disclosure, citing ancient sources and remote-viewing data that point to extraterrestrial creators." },
+          { t: 3381, note: "JT says simulationism is the third branch of disclosure, citing ancient sources and remote-viewing data that point to extraterrestrial creators." },
           { t: 4072, note: "JT argues that if reality is an extension of collective consciousness, an interstellar object like 3I/ATLAS must carry meaning." },
         ],
       },
@@ -1306,7 +1306,7 @@ export const TOPICS: Topic[] = [
           { t: 2339, note: "JT recommends William Bramley's The Gods of Eden and recounts the historical reports that inform his reading of UFO disclosures." },
           { t: 2448, note: "JT contrasts Steven Greer's interpretation of disclosure with how he reads the reports of non-human activity." },
           { t: 3549, note: "Morgan Farrell discusses a viewer's suggestion that released UAP footage might be meant to make strange sightings seem more ordinary." },
-          { t: 4045, note: "JT considers why an effort to get the public used to strange sightings might precede more frequent appearances of unfamiliar craft." },
+          { t: 4038, note: "JT considers why an effort to get the public used to strange sightings might precede more frequent appearances of unfamiliar craft." },
           { t: 5159, note: "JT argues nearly every source, except Greer-style channelers, describes non-human experimentation, so disclosure is bad news and officials break down." },
           { t: 7138, note: "JT returns to what he thinks disclosure would reveal about how human institutions developed." },
           { t: 8720, note: "JT recounts a dream he says Joe Rogan described and explains how it shaped his own interpretation of 3I/ATLAS." },
@@ -1435,7 +1435,7 @@ export const TOPICS: Topic[] = [
       {
         slug: "2026-05-08-disclosure-and-technical-remote-viewing",
         mentions: [
-          { t: 541, note: "JT contrasts an unnamed viewer's reading of cryptid encounters with the interest in djinn and interdimensional beings he has noticed on UFOx." },
+          { t: 528, note: "JT contrasts an unnamed viewer's reading of cryptid encounters with the interest in djinn and interdimensional beings he has noticed on UFOx." },
           { t: 1990, note: "JT describes the shift he sees on UFOx from expecting extraterrestrial revelations to expecting a hoax." },
           { t: 3166, note: "JT argues ufology factions (plasma beings, angels and demons) are siloed by confirmation bias, so released documents will not matter." },
           { t: 3701, note: "JT criticizes UFOX and online ufology for obsessing over classified military secrets, suggesting large pushing crowds include foreign intelligence assets." },
@@ -1470,7 +1470,7 @@ export const TOPICS: Topic[] = [
         slug: "2026-04-29-oriental-archons",
         mentions: [
           { t: 3262, note: "JT says Tibetan libraries hold about 100,000 untranslated texts and that Theosophy sprang from translating a couple of them in the mid-1800s." },
-          { t: 5017, note: "JT says Western esotericism, like Count St. Germain's story, traces to an immortal brotherhood in the East, plus Taoist immortality traditions." },
+          { t: 5013, note: "JT says Western esotericism, like Count St. Germain's story, traces to an immortal brotherhood in the East, plus Taoist immortality traditions." },
         ],
       },
       {
@@ -1504,7 +1504,7 @@ export const TOPICS: Topic[] = [
       {
         slug: "2026-01-27-the-empire-never-ended-secret-of-the-psychic-gene",
         mentions: [
-          { t: 185, note: "JT introduces the Dean Radin 23andMe study and argues its mutation blocks psychic ability rather than grants it, clustering around Rome." },
+          { t: 202, note: "JT introduces the Dean Radin 23andMe study and argues its mutation blocks psychic ability rather than grants it, clustering around Rome." },
           { t: 519, note: "JT says the Rh-negative, red hair and Celtic claims that followed the study were confabulation the data did not support." },
           { t: 714, note: "JT says the mutation's documented function is suppressing recently acquired endogenous retroviruses, so he argues psychic ability arrived through a retrovirus." },
           { t: 969, note: "JT recounts the researchers' conclusion that the Inquisition caused the mutation, and argues it is far too recent for that, since the weeding out of odd people predates it." },
