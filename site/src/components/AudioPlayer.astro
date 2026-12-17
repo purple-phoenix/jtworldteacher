@@ -118,6 +118,10 @@ const initialValueText =
   .ap__icon--play {
     margin-left: 2px;
   }
+  /* Browsers apply the hidden attribute to HTML elements only, not to SVG. */
+  .ap__icon[hidden] {
+    display: none;
+  }
   .ap__body {
     flex: 1;
     min-width: 0;

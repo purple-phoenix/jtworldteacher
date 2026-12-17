@@ -57,8 +57,8 @@ READ = """n => {
   const status = root.querySelector("[role=status]");
   return {
     label: toggle.getAttribute("aria-label"),
-    playIcon: !root.querySelector(".ap__icon--play").hasAttribute("hidden"),
-    pauseIcon: !root.querySelector(".ap__icon--pause").hasAttribute("hidden"),
+    playIcon: root.querySelector(".ap__icon--play").checkVisibility(),
+    pauseIcon: root.querySelector(".ap__icon--pause").checkVisibility(),
     described: document.getElementById(toggle.getAttribute("aria-describedby"))?.textContent ?? "",
     message: status?.textContent ?? "",
     messageVisible: !!status && status.getBoundingClientRect().height > 0,
