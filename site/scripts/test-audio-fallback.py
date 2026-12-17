@@ -112,6 +112,12 @@ class Visit:
     def audio(self, n: int = 0) -> dict:
         return self.page.evaluate(AUDIO_STATE, n)
 
+    def wait_for_playback(self) -> None:
+        self.wait_until("""() => {
+            const a = document.querySelector('[data-player] audio');
+            return !a.paused && a.readyState >= 3;
+        }""")
+
     def wait_until(self, expression: str, arg=None, timeout_ms: int = 8000) -> None:
         """Poll from Python: wait_for_function needs page scripts, which may be off."""
         for _ in range(timeout_ms // 100):
@@ -174,7 +180,7 @@ def check_keyboard_play_and_seek(visit: Visit) -> None:
         seen = visit.tab_to("[data-player] audio")
         assert "BUTTON[toggle]" not in seen, f"{visit.label}: Tab stopped on the hidden Play button, {seen}"
         page.keyboard.press("Space")
-    visit.wait_until("() => { const a = document.querySelector('[data-player] audio'); return !a.paused && a.readyState >= 3; }")
+    visit.wait_for_playback()
 
     before = visit.audio()["time"]
     if visit.enhanced:
@@ -188,14 +194,23 @@ def check_keyboard_play_and_seek(visit: Visit) -> None:
 
 
 def check_timestamp_link(visit: Visit) -> None:
-    """Enhanced players still cue #t= links; the others offer the file from the start."""
+    """A late setup failure preserves the cue. Disabled or blocked scripts start at zero."""
     p = visit.players()[0]
     if visit.enhanced:
         assert p["seekValue"] == CUE, f"{visit.label}: slider at {p['seekValue']}, expected {CUE}"
         visit.page.locator("[data-player] [data-ap-toggle]").first.click()
         visit.wait_until("t => document.querySelector('[data-player] audio').currentTime >= t", CUE)
+        return
+
+    assert p["nativeShown"], f"{visit.label}: no controls, {p}"
+    visit.page.focus("[data-player] audio")
+    visit.page.keyboard.press("Space")
+    visit.wait_for_playback()
+    start = visit.audio()["time"]
+    if visit.way == "setup fails":
+        assert CUE <= start < CUE + 2, f"{visit.label}: native playback started at {start}, expected the cue {CUE}"
     else:
-        assert p["nativeShown"], f"{visit.label}: no controls, {p}"
+        assert start < 2, f"{visit.label}: native playback started at {start}, expected the beginning"
 
 
 def check_setup_error_was_real(visit: Visit) -> None:
