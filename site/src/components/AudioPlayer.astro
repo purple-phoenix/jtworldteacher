@@ -48,49 +48,71 @@ const initialValueText =
     : fmtSpoken(0);
 ---
 
+{/*
+  The browser's own controls come first, so the episode plays even when this
+  component's script is turned off, blocked or fails. The script swaps in the
+  custom controls only once every part of its setup has run.
+*/}
 <div class:list={["ap", { "ap--compact": compact }]} data-player data-duration={wholeDuration}>
-  <button class="ap__btn" type="button" aria-label="Play" data-ap-toggle>
-    <svg class="ap__icon ap__icon--play" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
-      <path d="M8 5v14l11-7z"></path>
-    </svg>
-    <svg class="ap__icon ap__icon--pause" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true" hidden>
-      <rect x="6" y="5" width="4" height="14"></rect>
-      <rect x="14" y="5" width="4" height="14"></rect>
-    </svg>
-  </button>
-  <div class="ap__body">
-    <input
-      class="seek ap__seek"
-      type="range"
-      min="0"
-      max={wholeDuration}
-      value="0"
-      step="1"
-      data-ap-seek
-      aria-label="Seek"
-      aria-valuetext={initialValueText}
-    />
-    <div class="ap__times font-mono">
-      <span data-ap-current>0:00</span>
-      <span data-ap-remaining>{initialRemaining}</span>
-    </div>
-    {/* Rendered empty so screen readers announce the text when it arrives. */}
-    <p class="ap__status" role="status" data-ap-status></p>
-  </div>
-  <audio preload="none" data-ap-audio>
+  <audio class="ap__native" controls preload="none" data-ap-audio>
     <source src={audioUrl} type={audioType} />
   </audio>
+  <div class="ap__ui" data-ap-ui hidden>
+    <button class="ap__btn" type="button" aria-label="Play" data-ap-toggle>
+      <svg class="ap__icon ap__icon--play" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
+        <path d="M8 5v14l11-7z"></path>
+      </svg>
+      <svg class="ap__icon ap__icon--pause" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true" hidden>
+        <rect x="6" y="5" width="4" height="14"></rect>
+        <rect x="14" y="5" width="4" height="14"></rect>
+      </svg>
+    </button>
+    <div class="ap__body">
+      <input
+        class="seek ap__seek"
+        type="range"
+        min="0"
+        max={wholeDuration}
+        value="0"
+        step="1"
+        data-ap-seek
+        aria-label="Seek"
+        aria-valuetext={initialValueText}
+      />
+      <div class="ap__times font-mono">
+        <span data-ap-current>0:00</span>
+        <span data-ap-remaining>{initialRemaining}</span>
+      </div>
+      {/* Rendered empty so screen readers announce the text when it arrives. */}
+      <p class="ap__status" role="status" data-ap-status></p>
+    </div>
+  </div>
 </div>
 
 <style>
   .ap {
-    display: flex;
-    align-items: center;
-    gap: 12px;
     padding: 4px 0;
   }
   .ap--compact {
     padding: 0;
+  }
+  .ap__native {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    /* The site is dark; the browser draws light controls otherwise. */
+    color-scheme: dark;
+  }
+  .ap__ui {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  /* Only one set of controls may show. The display rules above would
+     otherwise beat the hidden attribute and show both. */
+  .ap__native[hidden],
+  .ap__ui[hidden] {
+    display: none;
   }
   .ap__btn {
     flex-shrink: 0;
@@ -182,7 +204,7 @@ const initialValueText =
   // fires the event.
   let wanted: HTMLAudioElement | null = null;
 
-  document.querySelectorAll<HTMLDivElement>("[data-player]").forEach((root, index) => {
+  const setUp = (root: HTMLDivElement, index: number) => {
     const audio = root.querySelector<HTMLAudioElement>("[data-ap-audio]");
     const toggle = root.querySelector<HTMLButtonElement>("[data-ap-toggle]");
     const seek = root.querySelector<HTMLInputElement>("[data-ap-seek]");
@@ -192,7 +214,8 @@ const initialValueText =
     const source = audio?.querySelector("source");
     const playIcon = root.querySelector<SVGElement>(".ap__icon--play");
     const pauseIcon = root.querySelector<SVGElement>(".ap__icon--pause");
-    if (!audio || !toggle || !seek || !current || !remaining || !status || !source) return;
+    const ui = root.querySelector<HTMLElement>("[data-ap-ui]");
+    if (!audio || !toggle || !seek || !current || !remaining || !status || !source || !ui) return;
 
     const fallbackDuration = Number(root.dataset.duration ?? 0);
     const getTotal = () =>
@@ -337,6 +360,20 @@ const initialValueText =
     if (index === 0) {
       cueFromHash();
       window.addEventListener("hashchange", cueFromHash);
+    }
+
+    // Last, so a player whose setup threw keeps the browser's controls.
+    audio.controls = false;
+    audio.hidden = true;
+    ui.hidden = false;
+  };
+
+  document.querySelectorAll<HTMLDivElement>("[data-player]").forEach((root, index) => {
+    // One broken player must not take the others' custom controls with it.
+    try {
+      setUp(root, index);
+    } catch (error) {
+      console.error(error);
     }
   });
 </script>
