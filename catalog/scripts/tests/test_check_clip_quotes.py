@@ -228,6 +228,81 @@ class ClipQuoteTests(unittest.TestCase):
         self.assertIn("clip.md:2: not found (spaces/transcripts/clip.txt)", report)
         self.assertIn("Unused exception in clip.md: We go home.", report)
 
+    def test_one_exception_covers_every_identical_card_in_its_file(self):
+        self.write(
+            "social/clips/clip.md",
+            "# Example\n\n\n"
+            '- **Quote card:** "We go home."\n'
+            "\n"
+            "- **Quote card:** “We go home.”\n"
+            "\n"
+            '  - **Quote card:**   "We go home."  \n',
+        )
+        self.transcript("We go to the park.")
+        self.exceptions({"clip": "clip.md", "quote": "We go home.", "reason": "Check the recording."})
+        code, report = self.check()
+        self.assertEqual(code, 0, report)
+        for line_number in (4, 6, 8):
+            self.assertIn(
+                f"catalog/social/clips/clip.md:{line_number}: not found "
+                "(spaces/transcripts/clip.txt; allowed: Check the recording.) We go home.\n",
+                report,
+            )
+        self.assertIn(
+            "3 quote cards: 0 exact, 0 exact after clean-ups, 3 not found, 0 no matching transcript; "
+            "3 allowed (1 listed); 0 malformed",
+            report,
+        )
+        self.assertNotIn("Unused exception", report)
+
+    def test_listed_count_is_entries_used_even_when_repeated_cards_match(self):
+        for transcript, status in (
+            ("We go home.", "exact"),
+            ("We go, um, home.", "exact after clean-ups"),
+        ):
+            with self.subTest(status=status):
+                self.write(
+                    "social/clips/clip.md",
+                    '# Example\n- **Quote card:** "We go home."\n- **Quote card:** “We go home.”\n',
+                )
+                self.transcript(transcript)
+                self.exceptions({"clip": "clip.md", "quote": "We go home.", "reason": "Check the recording."})
+                code, report = self.check()
+                self.assertEqual(code, 0, report)
+                for line_number in (2, 3):
+                    self.assertIn(
+                        f"clip.md:{line_number}: {status} "
+                        "(spaces/transcripts/clip.txt; listed exception: Check the recording.) We go home.\n",
+                        report,
+                    )
+                self.assertIn("; 0 allowed (1 listed); 0 malformed", report)
+                self.assertIn("2 quote cards: ", report)
+
+    def test_exception_does_not_follow_a_card_to_another_file(self):
+        self.note("We go home.", name="renamed")
+        self.transcript("We go to the park.", name="renamed")
+        self.exceptions({"clip": "clip.md", "quote": "We go home.", "reason": "Check the recording."})
+        code, report = self.check()
+        self.assertEqual(code, 1, report)
+        self.assertIn("renamed.md:2: not found (spaces/transcripts/renamed.txt) We go home.\n", report)
+        self.assertIn("Unused exception in clip.md: We go home.", report)
+        self.assertIn("1 not found, 0 no matching transcript; 0 allowed (0 listed)", report)
+
+    def test_exception_text_must_match_the_card_punctuation_exactly(self):
+        self.transcript("We go to the park.")
+        self.exceptions({"clip": "clip.md", "quote": "We go home.", "reason": "Check the recording."})
+        for variant in ("We go home!", "We go home", "We go, home.", "We go home.."):
+            with self.subTest(variant=variant):
+                self.write(
+                    "social/clips/clip.md",
+                    f'# Example\n- **Quote card:** "We go home."\n- **Quote card:** "{variant}"\n',
+                )
+                code, report = self.check()
+                self.assertEqual(code, 1, report)
+                self.assertIn("clip.md:2: not found (spaces/transcripts/clip.txt; allowed: Check the recording.)", report)
+                self.assertIn(f"clip.md:3: not found (spaces/transcripts/clip.txt) {variant}\n", report)
+                self.assertIn("2 not found, 0 no matching transcript; 1 allowed (1 listed)", report)
+
     def test_exception_requires_a_nonempty_reason(self):
         self.note("We go home.")
         self.transcript("We go to the park.")
