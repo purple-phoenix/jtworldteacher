@@ -50,13 +50,13 @@ function cueStarts(vtt) {
 const PINNED = [
   ["psychic-gene", "2026-01-27-the-empire-never-ended-secret-of-the-psychic-gene", 202, "So there's, and I'll repeat it", null],
   ["saturn-neptune", "2026-01-20-thunderdome-saturn-neptune-and-the-archons", 6670, "Everyone is going to think they're awakening.", null],
-  ["astro-rv", "2025-05-31-astro-rv-project-morgan-farrell", 3970, "Um, and at that time, you know, I was really interested in the idea of merging astrology and RV", null],
+  ["astro-rv", "2025-05-31-astro-rv-project-morgan-farrell", 3970, "Um, and at that time, you know, I was really interested in the idea of merging astrology and RV", "event detail"],
   ["archons", "2025-07-16-human-nature-and-the-paranormal", 10010, "Um, I don't support worshiping planets", "toll houses"],
   ["simulation", "2026-07-05-american-disclosure", 3381, "Talking about", null],
   ["technical-remote-viewing", "2026-04-25-technical-remote-viewing", 387, "So, that having been said, I finally said", null],
   ["astro-rv", "2026-03-19-the-long-emergency", 5814, "What I am saying is that they see", null],
   ["disclosure", "2026-05-08-disclosure-and-technical-remote-viewing", 4038, "The reason that what Morgan said made me think of that", null],
-  ["archons", "2026-05-08-disclosure-and-technical-remote-viewing", 10997, "I don't have", null],
+  ["archons", "2026-05-08-disclosure-and-technical-remote-viewing", 10997, "I don't have", "space dicks"],
   ["technical-remote-viewing", "2025-05-28-bigfoot-state-of-reality-morgan-dan", 16287, "the big", null],
   ["the-hierarchy", "2026-04-29-oriental-archons", 5013, "Uh, when we talk about like immortals", null],
   ["ufox", "2026-05-08-disclosure-and-technical-remote-viewing", 528, "So, yeah, he was doing some work", null],
@@ -64,7 +64,7 @@ const PINNED = [
   ["technical-remote-viewing", "2026-09-02-technical-remote-viewing-and-the-kill-shot", 1344, "Uh, the original structured method was called CRV", null],
   ["vedic-astrology", "2026-09-16-the-world-tree-and-the-eclipse-in-leo", 4848, "i've mentioned this i think in our first podcast episode", null],
   ["technical-remote-viewing", "2025-06-27-thinking-about-world-war-3", 9453, "This is, um, the future forecasting group.", null],
-  ["technical-remote-viewing", "2026-04-05-astro-rv-alert", 1250, "As soon as, um, Bark Like told me", null],
+  ["technical-remote-viewing", "2026-04-05-astro-rv-alert", 1250, "As soon as, um, Bark Like told me", "WAR data"],
   ["archons", "2025-05-28-bigfoot-state-of-reality-morgan-dan", 9829, "we have", null],
   ["archons", "2026-04-02-the-against-the-archons-emergent-archetype-in-media", 874, "And the, against the Archon's name", "Dungeon Crawler Carl"],
 ];
@@ -110,8 +110,9 @@ for (const topic of TOPICS) {
   }
 }
 
+let pinned = 0;
 for (const [topicId, slug, t, opensWith, cut] of PINNED) {
-  checked++;
+  pinned++;
   const where = `pinned ${topicId} / ${slug} @ ${t}s`;
   const ep = TOPICS.find((x) => x.id === topicId)?.episodes.find((e) => e.slug === slug);
   const mention = ep?.mentions.find((m) => m.t === t);
@@ -123,7 +124,7 @@ for (const [topicId, slug, t, opensWith, cut] of PINNED) {
 
 if (failures.length) {
   for (const f of failures) console.error(`FAIL: ${f}`);
-  console.error(`${failures.length} of ${checked} mentions failed`);
+  console.error(`${failures.length} failures across ${checked} mentions and ${pinned} pinned links`);
   process.exit(1);
 }
-console.log(`ok: all ${checked} topic mentions point at a cue start inside the episode`);
+console.log(`ok: all ${checked} topic mentions point at a cue start inside the episode; ${pinned} pinned links open on their recorded words`);

@@ -158,7 +158,7 @@ export const TOPICS: Topic[] = [
       {
         slug: "2026-05-08-disclosure-and-technical-remote-viewing",
         mentions: [
-          { t: 10997, note: "JT says archons, the 'space dicks', appear in myth as gods, and notes channeled groups claiming similar identities, which he avoids." },
+          { t: 10997, note: "JT says archons appear in myth as gods, and notes channeled groups claiming similar identities, which he avoids." },
           { t: 11507, note: "JT links remote viewing to Rudolf Steiner's idea of clairvoyance building the 'eighth sphere', which he equates with the simulation." },
         ],
       },
@@ -323,7 +323,7 @@ export const TOPICS: Topic[] = [
       {
         slug: "2026-04-05-astro-rv-alert",
         mentions: [
-          { t: 1250, note: "JT recalls an Intuitive Underground session of a West Coast tower attack with protesters, and compares it to the WAR data." },
+          { t: 1250, note: "A burning tower in the new sessions reminds JT of an Intuitive Underground session of a West Coast tower attack with protesters." },
           { t: 1437, note: "JT reads the second viewer's imagery, suggesting analytical overlay explains the Independence Day-like scene and the glowing DNA may mean radioactive fallout." },
           { t: 2903, note: "JT argues Astro-RV projects should use the methodology he and Morgan developed rather than the WAR team's approach." },
         ],
@@ -481,7 +481,7 @@ export const TOPICS: Topic[] = [
       {
         slug: "2025-05-31-astro-rv-project-morgan-farrell",
         mentions: [
-          { t: 3970, note: "JT and Morgan explain Astro RV: astrology supplies timing, remote viewing supplies event detail, extending viewing past roughly 6 to 18 months." },
+          { t: 3970, note: "JT and Morgan explain how Astro RV began: merging astrology with remote viewing to predict past the roughly 6 to 18 months viewers usually reach." },
           { t: 4848, note: "JT describes the first joint Astro RV experiment, anchored on the nuclear-age chart, and presents the Iran-Israel weekend de-escalation as a hit." },
           { t: 5124, note: "Morgan Farrell revisits the first trial and says the team understood its data only after the event, during retrospective analysis." },
           { t: 5619, note: "The speakers discuss why viewers may get little feedback on geopolitical events that stay secret or predictions that extend past their lifetimes." },
