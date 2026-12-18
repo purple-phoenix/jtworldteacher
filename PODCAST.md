@@ -166,6 +166,7 @@ npm run test:pubdate-tz
 npm run test:topics
 npm run test:quotes
 npm run test:a11y
+npm run test:nav-current
 ```
 
 Preview from `site/`:

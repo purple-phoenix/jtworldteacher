@@ -12,6 +12,10 @@ const items = [
   { id: "podcast", label: "Podcast", href: base + "podcast/", match: (p: string) => p.startsWith(base + "podcast") },
   { id: "consult", label: "Consultations", href: base + "consultations/", match: (p: string) => p.startsWith(base + "consultations") },
 ];
+
+// "page" when this link's own address is shown, "true" for a page inside its section.
+const current = (it: (typeof items)[number]) =>
+  it.match(path) ? (path === (it.href.replace(/\/$/, "") || "/") ? "page" : "true") : undefined;
 ---
 
 <header class="nav">
@@ -26,6 +30,7 @@ const items = [
         <a
           href={it.href}
           class:list={["nav__link", "link-u", { "is-active": it.match(path) }]}
+          aria-current={current(it)}
         >
           {it.label}
         </a>
@@ -60,6 +65,7 @@ const items = [
         <a
           href={it.href}
           class:list={["nav__overlay-link", "font-display", { "is-active": it.match(path) }]}
+          aria-current={current(it)}
         >
           {it.label}
         </a>
