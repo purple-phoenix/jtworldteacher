@@ -11,7 +11,7 @@ import { parse } from 'parse5';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const dist = resolve(process.argv[2] || join(root, 'dist'));
-const base = process.env.NAV_BASE || '/';
+const base = (process.env.NAV_BASE || '/').replace(/\/?$/, '/');
 
 // Top-level folders that have their own menu link. Pages elsewhere (the topic
 // hubs, for example) belong to no menu section, so no link is current there.
@@ -72,6 +72,10 @@ for (const path of paths) {
     }
     if (announced.length !== 1 || announced[0].href !== want.href || announced[0]['aria-current'] !== want.current) {
       problems.push(`${path}: ${name} has aria-current on [${marked[name] || 'nothing'}], expected ${want.href}=${want.current}`);
+    }
+    // Two links can share an address, so compare the elements, not their hrefs.
+    if (announced.length === 1 && styled.length === 1 && announced[0] !== styled[0]) {
+      problems.push(`${path}: ${name} announces a different link from the one it styles as current`);
     }
   }
   if (marked['top menu'] !== marked['overlay menu']) {
