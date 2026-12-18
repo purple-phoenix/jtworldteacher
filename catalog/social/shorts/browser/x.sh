@@ -1,6 +1,5 @@
-# Browser helpers for scheduling Peak Mind shorts in the Peak Mind Chrome profile (chrome-devtools-axi session peak-mind-social).
-# Source from the repo root after `week.py stage <week.json>`; run only after Matt approves that week's kit.
-source catalog/social/shorts/browser/youtube.sh
+# Source from the repo root after staging an approved week.
+source catalog/social/shorts/browser/youtube.sh || return 1
 xtype(){ python3 -c "import json;p=[x for x in json.load(open('.upload-tmp/posts.json')) if x['n']==int('$1')][0];open('.upload-tmp/xtext.txt','w').write(p['x'])"
   $A eval "() => { const e = document.querySelector('[data-testid=tweetTextarea_0]'); e.click(); e.focus(); return 1 }" >/dev/null 2>&1; $A wait 500 >/dev/null
   first=1; while IFS= read -r line || [ -n "$line" ]; do [ $first = 0 ] && $A press Enter >/dev/null; first=0; [ -n "$line" ] && $A type "$line" >/dev/null; done < .upload-tmp/xtext.txt
@@ -24,9 +23,11 @@ xfinish(){ N=$1; DAY=$2; EXPECT="$3"; MONTH=${4:-11}
   $A eval "() => { document.querySelector('[data-testid=tweetButton]').click(); return 1 }" >/dev/null 2>&1
   for i in $(seq 1 15); do m=$($A eval "() => (document.body.innerText.match(/Your post will be sent on[^\\n]*/) || [''])[0]" 2>&1 | head -1); echo "$m" | grep -q 'will be sent' && break; $A wait 1000 >/dev/null; done
   echo "#$N: $m"; }
+x_attached(){ W 'slider "video time scrubber"' 30 >/dev/null; }
 xpost(){ N=$1
-  $A open "https://x.com/compose/post" >/dev/null 2>&1; r=$(W 'button "Add photos or video"' 20) || { echo "#$N no composer"; return 1; }
-  ok=0; for try in 1 2 3; do r=$($A snapshot 2>&1 | grep -E 'button "Add photos or video"' | tail -1 | grep -o 'g[0-9]*:[0-9_]*'); $A upload @$r "$PWD/.upload-tmp/x-$(printf %02d $N).mp4" >/dev/null 2>&1
-    W 'slider "video time scrubber"' 30 >/dev/null && { ok=1; break; }; done
-  [ $ok = 1 ] || { echo "#$N video did not attach"; return 1; }
+  local page='https://x.com/compose/post' r
+  $A open "$page" >/dev/null || return 1
+  W 'button "Add photos or video"' 20 >/dev/null || { echo "#$N no composer"; return 1; }
+  r=$($A snapshot 2>&1 | grep -E 'button "Add photos or video"' | tail -1 | grep -o 'g[0-9]*:[0-9_]*') || return 1
+  shorts_upload "$r" "$PWD/.upload-tmp/x-$(printf %02d "$N").mp4" "$page" x_attached '[role=dialog] input[type=file]' || return 1
   xtype $N || return 1; xfinish "$@"; }

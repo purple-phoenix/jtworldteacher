@@ -2,6 +2,10 @@
 # Source after x.sh, from the repo root, once `.upload-tmp/posts.json` holds the approved dated posts.
 # `tslot <n> <YYYY-MM-DD>` uploads .upload-tmp/yt-<nn>.mp4, types the X post text as the caption,
 # schedules it for 12:00 on that date (browser time zone must be America/New_York) and confirms it in the content list.
+if ! command -v shorts_upload >/dev/null || ! command -v jv >/dev/null || [ "${A:-}" != chrome-devtools-axi ]; then
+  echo "Shorts stopped: source x.sh successfully before tiktok.sh." >&2
+  return 1
+fi
 tcap(){ python3 -c "import json;p=[x for x in json.load(open('.upload-tmp/posts.json')) if x['n']==int('$1')][0];open('.upload-tmp/tt.txt','w').write(p['x'])"
   $A eval "() => { const e = document.querySelector('.public-DraftEditor-content'); e.focus(); document.execCommand('selectAll', false); return 1 }" >/dev/null 2>&1; $A press Backspace >/dev/null; $A wait 400 >/dev/null
   first=1; while IFS= read -r line || [ -n "$line" ]; do [ $first = 0 ] && $A press Enter >/dev/null; first=0; [ -n "$line" ] && $A type "$line" >/dev/null; done < .upload-tmp/tt.txt
@@ -9,11 +13,19 @@ tcap(){ python3 -c "import json;p=[x for x in json.load(open('.upload-tmp/posts.
   got=$($A eval "() => document.querySelector('.public-DraftEditor-content').innerText.replace(/\\s+/g, ' ').trim()" 2>&1 | head -1 | jv)
   want=$(python3 -c "import re;print(re.sub(r'\s+',' ',open('.upload-tmp/tt.txt').read()).strip())")
   [ "$got" = "$want" ] || { echo "caption mismatch: got [$got]" >&2; return 1; }; echo caption-ok; }
+tiktok_attached(){
+  local i
+  for i in $(seq 1 30); do
+    $A eval "() => document.body.innerText.includes('Uploaded')" 2>&1 | head -1 | grep -q true && return 0
+    $A wait 1000 >/dev/null
+  done
+  return 1
+}
 tprep(){ N=$1; MON=$2; DAYLABEL="$3"; EXP="$4"
-  $A open "https://www.tiktok.com/tiktokstudio/upload" >/dev/null 2>&1; r=$(W 'button "Select video"' 20) || { echo "no upload button"; return 1; }
-  up=0; for try in 1 2 3; do r=$(R 'button "Select video"') ; [ -n "$r" ] && $A upload @$r $PWD/.upload-tmp/yt-$(printf %02d $N).mp4 >/dev/null 2>&1
-    for i in $(seq 1 30); do $A eval "() => document.body.innerText.includes('Uploaded')" 2>&1 | head -1 | grep -q true && { up=1; break; }; $A wait 1000 >/dev/null; done; [ $up = 1 ] && break; done
-  [ $up = 1 ] || { echo "#$N upload failed"; return 1; }
+  local page='https://www.tiktok.com/tiktokstudio/upload' r
+  $A open "$page" >/dev/null || return 1
+  r=$(W 'button "Select video"' 20) || { echo "no upload button"; return 1; }
+  shorts_upload "$r" "$PWD/.upload-tmp/yt-$(printf %02d "$N").mp4" "$page" tiktok_attached || return 1
   $A wait 1500 >/dev/null
   for b in Cancel "Got it"; do r=$(R "button \"$b\"") && $A click @$r >/dev/null && $A wait 600 >/dev/null; done
   tcap $N || return 1
