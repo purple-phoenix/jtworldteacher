@@ -26,7 +26,13 @@ When the kit reads a clip note, it looks up the moment by its heading number. It
 
 ## Scheduling (after Matt approves the week's kit)
 
-Run `week.py stage <week.json>` (on the mini, see "Scheduling from the Mac mini" below), then from the repo root `source catalog/social/shorts/browser/x.sh` (it also loads `youtube.sh`). The Peak Mind Chrome profile is already signed in to both sites. Delete `.upload-tmp/` when finished. Week 1 was scheduled this way on 2026-11-01: 7 YouTube Shorts and 7 X posts, Mon/Wed/Fri at 12:00 PM ET. Week 2 was scheduled the same way on 2026-11-16: 8 YouTube Shorts and 8 X posts from Nov 18 to Dec 4 (Letting go of resentment held while Matt checks with JT). Week 3 (eleven daily slots from Nov 17 to Dec 6, Dec 5 left empty) was scheduled on 2026-11-15: all 11 on X, but only 2 on YouTube before the daily upload limit stopped it.
+Stage the approved clips with `week.py stage <week.json>` on the mini (see below). Wait until nobody else is using the shared browser, including for Spotify. In Bash at the repo root, run `source catalog/social/shorts/browser/x.sh`. This loads `youtube.sh`, runs `mini-browser start peak-mind-social` and sets AXI to attach at `http://127.0.0.1:9338` in session `pm-shorts`. For YouTube alone, source `youtube.sh` directly. If the launcher is missing or fails, stop. Do not start a separate Chrome or stop the shared browser. Delete `.upload-tmp/` when finished.
+
+For the first approved YouTube clip, check `$A pages` for the intended browser, then run `upload_new "$PWD/.upload-tmp/yt-02.mp4"` (replace `02` with its staged number). Check the filename and the title field in Studio before filling in details. Selecting the file starts an upload. The helper waits for the title field and leaves the video unscheduled.
+
+All three helpers try AXI first and look for the YouTube title field, X video scrubber or TikTok “Uploaded” message. If selection fails or goes unconfirmed, they check that the same single file input is empty and has not reported a selection on the expected page (inside the composer dialog on X) before trying `node catalog/scripts/cdp_set_file_input.mjs` once on port 9338. The script needs Node with built-in WebSocket support and exactly one matching tab. If the helper stops, check for an existing upload or draft before retrying.
+
+Week 1 was scheduled this way on 2026-11-01: 7 YouTube Shorts and 7 X posts, Mon/Wed/Fri at 12:00 PM ET. Week 2 was scheduled the same way on 2026-11-16: 8 YouTube Shorts and 8 X posts from Nov 18 to Dec 4 (Letting go of resentment held while Matt checks with JT). Week 3 (eleven daily slots from Nov 17 to Dec 6, Dec 5 left empty) was scheduled on 2026-11-15: all 11 on X, but only 2 on YouTube before the daily upload limit stopped it.
 
 - **YouTube Studio:** upload, then fill in title, description and "not made for kids". Click Next three times, open **Schedule**, then set the date and time.
   - The time options use a narrow no-break space ("12:00 PM"), so typing a time doesn't work.
@@ -43,7 +49,7 @@ Run `week.py stage <week.json>` (on the mini, see "Scheduling from the Mac mini"
   - The schedule window runs about 30 days ahead (on Nov 16 the last selectable day was Dec 15).
   - Times are 24-hour in the browser's zone ("(GMT-5) Local Time"); the list shows "Nov 17, 12:00 PM (GMT-5) New York" with a narrow no-break space before PM, so normalise whitespace before matching.
   - Dismiss "Turn on automatic content checks?" with **Cancel** and "New editing features added" with **Got it**. Choosing Schedule asks "Allow your video to be saved for scheduled posting?": **Allow**.
-  - The first file pick sometimes doesn't attach; wait for "Uploaded" and pick again. If the Mac sleeps mid-run the schedule is lost silently, so keep it awake (`caffeinate`).
+  - Wait for the helper to confirm "Uploaded" before continuing. If the Mac sleeps mid-run the schedule is lost silently, so keep it awake (`caffeinate`).
   - The content list is virtualised (about nine rows render at a time). Scroll its container in steps to see every row.
 - **Instagram:** instagram.com's composer has no scheduling for Reels (Advanced settings has only hide counts and comments), only **Share**, which posts at once. Meta Business Suite would schedule, but it needs a separate Meta login, which is Matt's call. Nothing is scheduled on Instagram yet.
 
@@ -57,12 +63,12 @@ Tailscale Serve exposes only port 5490 to the tailnet at <https://matts-mac-mini
 
 ## Scheduling from the Mac mini
 
-Scheduling moved to the mini on 2026-11-16 because it never sleeps. The helpers have no per-machine paths: they use `$HOME`, `$PWD` and the env vars below, so the same commands work on both Macs.
+Scheduling moved to the mini on 2026-11-16 because it never sleeps. Run the browser helpers there with `mini-browser` and `chrome-devtools-axi` on PATH.
 
 - Home is `/Users/mtmccarthy` (the MacBook's is `/Users/mattmccarthy`). Videos live in `/Users/mtmccarthy/peak-mind-shorts/`: week 2 at its top level, weeks 3 and 4 in `week-03/` and `week-04/`. Week 2 and 3 were copied there on 2026-11-16 from the MacBook's `~/Downloads/JT social clips/Shorts/` with Taildrop (`tailscale file cp` on the MacBook, `tailscale file get <dir>` on the mini, then sorted into folders by clip number). Taildrop is flat, so check sizes and move files by hand. SSH from the mini to the MacBook is refused, and the MacBook does not yet trust the mini's host key, so rsync was not used.
 - Run `week.py` with the renderer venv and the Shorts folder set, from the repo root:
   `PEAK_MIND_SHORTS_DIR=/Users/mtmccarthy/peak-mind-shorts /Users/mtmccarthy/astroai-social-studio/venv/bin/python -I catalog/social/shorts/week.py stage catalog/social/shorts/week-NN.json`. `PEAK_MIND_CLIPS_SRC` overrides the source-audio folder for `render`, though recent week files give absolute audio paths.
 - A week file with undated spares (week 4 has three) needs `stage ... --dated-only` once Matt has approved exactly the dated slots. Without the flag `stage` still refuses, so a spare is never staged by accident.
-- The Peak Mind Chrome profile on the mini is `~/.peak-mind-social-chrome`, session `peak-mind-social`, headed. It is signed in separately from the MacBook's profile; if a site shows a sign-in or 2FA screen, stop and ask Matt (Screen Sharing to the mini).
+- Check the signed-in account before selecting any files. If a site shows a sign-in or 2FA screen, stop and ask Matt.
 - Wrap long runs in `caffeinate -dimsu` so the display and disk stay awake while Chrome uploads.
 - `xpost` now reads the zero-padded staged file (`x-02.mp4`), matching what `stage` writes, so single-digit clip numbers work.
