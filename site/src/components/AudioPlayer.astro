@@ -48,47 +48,71 @@ const initialValueText =
     : fmtSpoken(0);
 ---
 
+{/*
+  The browser's own controls come first, so the episode plays even when this
+  component's script is turned off, blocked or fails. The script swaps in the
+  custom controls only once every part of its setup has run.
+*/}
 <div class:list={["ap", { "ap--compact": compact }]} data-player data-duration={wholeDuration}>
-  <button class="ap__btn" type="button" aria-label="Play" data-ap-toggle>
-    <svg class="ap__icon ap__icon--play" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
-      <path d="M8 5v14l11-7z"></path>
-    </svg>
-    <svg class="ap__icon ap__icon--pause" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true" hidden>
-      <rect x="6" y="5" width="4" height="14"></rect>
-      <rect x="14" y="5" width="4" height="14"></rect>
-    </svg>
-  </button>
-  <div class="ap__body">
-    <input
-      class="seek ap__seek"
-      type="range"
-      min="0"
-      max={wholeDuration}
-      value="0"
-      step="1"
-      data-ap-seek
-      aria-label="Seek"
-      aria-valuetext={initialValueText}
-    />
-    <div class="ap__times font-mono">
-      <span data-ap-current>0:00</span>
-      <span data-ap-remaining>{initialRemaining}</span>
-    </div>
-  </div>
-  <audio preload="none" data-ap-audio>
+  <audio class="ap__native" controls preload="none" data-ap-audio>
     <source src={audioUrl} type={audioType} />
   </audio>
+  <div class="ap__ui" data-ap-ui hidden>
+    <button class="ap__btn" type="button" aria-label="Play" data-ap-toggle>
+      <svg class="ap__icon ap__icon--play" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
+        <path d="M8 5v14l11-7z"></path>
+      </svg>
+      <svg class="ap__icon ap__icon--pause" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true" hidden>
+        <rect x="6" y="5" width="4" height="14"></rect>
+        <rect x="14" y="5" width="4" height="14"></rect>
+      </svg>
+    </button>
+    <div class="ap__body">
+      <input
+        class="seek ap__seek"
+        type="range"
+        min="0"
+        max={wholeDuration}
+        value="0"
+        step="1"
+        data-ap-seek
+        aria-label="Seek"
+        aria-valuetext={initialValueText}
+      />
+      <div class="ap__times font-mono">
+        <span data-ap-current>0:00</span>
+        <span data-ap-remaining>{initialRemaining}</span>
+      </div>
+      {/* Rendered empty so screen readers announce the text when it arrives. */}
+      <p class="ap__status" role="status" data-ap-status></p>
+    </div>
+  </div>
 </div>
 
 <style>
   .ap {
-    display: flex;
-    align-items: center;
-    gap: 12px;
     padding: 4px 0;
   }
   .ap--compact {
     padding: 0;
+  }
+  .ap__native {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    /* The site is dark; the browser draws light controls otherwise. */
+    color-scheme: dark;
+  }
+  .ap__ui {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  /* Only one set of controls may show. The display rules above would
+     otherwise beat the hidden attribute and show both. */
+  .ap__native[hidden],
+  .ap__ui[hidden] {
+    display: none;
   }
   .ap__btn {
     flex-shrink: 0;
@@ -116,6 +140,10 @@ const initialValueText =
   .ap__icon--play {
     margin-left: 2px;
   }
+  /* Browsers apply the hidden attribute to HTML elements only, not to SVG. */
+  .ap__icon[hidden] {
+    display: none;
+  }
   .ap__body {
     flex: 1;
     min-width: 0;
@@ -128,6 +156,15 @@ const initialValueText =
     font-size: 10px;
     letter-spacing: 0.12em;
     color: var(--ink-mute);
+  }
+  .ap__status {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--ink);
+  }
+  .ap__status:not(:empty) {
+    margin-top: 6px;
   }
 </style>
 
@@ -162,15 +199,23 @@ const initialValueText =
     return total > 0 ? `${pos} of ${fmtSpoken(total)}` : pos;
   };
 
-  document.querySelectorAll<HTMLDivElement>("[data-player]").forEach((root, index) => {
+  // The one player the listener expects to hear, or null. audio.paused cannot
+  // answer this in an error handler: Chromium pauses a broken stream before it
+  // fires the event.
+  let wanted: HTMLAudioElement | null = null;
+
+  const setUp = (root: HTMLDivElement, index: number) => {
     const audio = root.querySelector<HTMLAudioElement>("[data-ap-audio]");
     const toggle = root.querySelector<HTMLButtonElement>("[data-ap-toggle]");
     const seek = root.querySelector<HTMLInputElement>("[data-ap-seek]");
     const current = root.querySelector<HTMLSpanElement>("[data-ap-current]");
     const remaining = root.querySelector<HTMLSpanElement>("[data-ap-remaining]");
+    const status = root.querySelector<HTMLElement>("[data-ap-status]");
+    const source = audio?.querySelector("source");
     const playIcon = root.querySelector<SVGElement>(".ap__icon--play");
     const pauseIcon = root.querySelector<SVGElement>(".ap__icon--pause");
-    if (!audio || !toggle || !seek || !current || !remaining) return;
+    const ui = root.querySelector<HTMLElement>("[data-ap-ui]");
+    if (!audio || !toggle || !seek || !current || !remaining || !status || !source || !ui) return;
 
     const fallbackDuration = Number(root.dataset.duration ?? 0);
     const getTotal = () =>
@@ -205,27 +250,89 @@ const initialValueText =
       toggle.setAttribute("aria-label", playing ? "Pause" : "Play");
     };
 
-    toggle.addEventListener("click", () => {
-      if (audio.paused) {
-        // Pause every other player on the page
-        document.querySelectorAll<HTMLAudioElement>("[data-ap-audio]").forEach((a) => {
-          if (a !== audio && !a.paused) a.pause();
-        });
-        audio.play();
+    // Start position to apply once metadata loads (seek input, #t= cue, or the
+    // place a failed episode should resume from).
+    let pendingStart: number | null = null;
+    // After a media error the element stays dead until load() is called.
+    let needsReload = false;
+    // Counts button presses, so a late play() rejection from an earlier press is ignored.
+    let press = 0;
+
+    const moveTo = (seconds: number) => {
+      const t = syncDisplay(seconds);
+      if (audio.readyState >= 1 && !needsReload) {
+        pendingStart = null;
+        audio.currentTime = t;
       } else {
-        audio.pause();
+        pendingStart = t;
       }
+    };
+
+    status.id = `ap-status-${index}`;
+    const showFailure = () => {
+      wanted = null;
+      audio.pause();
+      setPlaying(false);
+      status.textContent = "Couldn’t play the audio. Press play to try again.";
+      toggle.setAttribute("aria-describedby", status.id);
+    };
+    const clearFailure = () => {
+      status.textContent = "";
+      toggle.removeAttribute("aria-describedby");
+    };
+
+    const onMediaError = () => {
+      needsReload = true;
+      pendingStart ??= audio.currentTime;
+      // Someone who has already paused is not waiting for sound, so stay quiet
+      // and let the next press reload.
+      if (wanted === audio) showFailure();
+    };
+    // A file that never loads reports on <source>, and that event does not
+    // bubble. One that breaks after loading reports on <audio>.
+    source.addEventListener("error", onMediaError);
+    audio.addEventListener("error", onMediaError);
+
+    toggle.addEventListener("click", () => {
+      const thisPress = ++press;
+      if (!audio.paused) {
+        wanted = null;
+        audio.pause();
+        return;
+      }
+      wanted = audio;
+      // Pause every other player on the page
+      document.querySelectorAll<HTMLAudioElement>("[data-ap-audio]").forEach((a) => {
+        if (a !== audio && !a.paused) a.pause();
+      });
+      clearFailure();
+      if (needsReload) {
+        needsReload = false;
+        audio.load();
+      }
+      audio.play().catch(() => {
+        // A pause or another player also rejects this; neither is a failure.
+        if (thisPress === press && wanted === audio) showFailure();
+      });
     });
 
-    // Start position chosen before audio metadata loads (seek input or #t= cue).
-    let pendingStart: number | null = null;
-
-    audio.addEventListener("play", () => setPlaying(true));
-    audio.addEventListener("pause", () => setPlaying(false));
-    audio.addEventListener("ended", () => setPlaying(false));
+    // These events arrive late, so read the current state instead of trusting
+    // the name. They also cover media keys and the other players on the page.
+    const onPlayOrPause = () => {
+      if (!audio.paused) wanted = audio;
+      // With an error set, the browser paused it and the error event will follow.
+      else if (wanted === audio && !audio.error) wanted = null;
+      setPlaying(!audio.paused);
+    };
+    audio.addEventListener("play", onPlayOrPause);
+    audio.addEventListener("pause", onPlayOrPause);
+    audio.addEventListener("ended", () => {
+      if (wanted === audio) wanted = null;
+      setPlaying(false);
+    });
     audio.addEventListener("timeupdate", () => {
-      // Ignore pre-metadata updates so a pending pre-play seek is not overwritten.
-      if (pendingStart !== null && audio.readyState < 1) return;
+      // load() rewinds to 0, which must not overwrite a position still to be applied.
+      if (pendingStart !== null) return;
       syncDisplay(audio.currentTime);
     });
 
@@ -239,15 +346,7 @@ const initialValueText =
       }
     });
 
-    seek.addEventListener("input", () => {
-      const t = syncDisplay(Number(seek.value));
-      if (audio.readyState >= 1) {
-        pendingStart = null;
-        audio.currentTime = t;
-      } else {
-        pendingStart = t;
-      }
-    });
+    seek.addEventListener("input", () => moveTo(Number(seek.value)));
 
     // Deep links like /podcast/<slug>/#t=754 (used by the topic pages) cue
     // the page's first player to that second. Playback still waits for the
@@ -256,17 +355,25 @@ const initialValueText =
     const cueFromHash = () => {
       const m = location.hash.match(/^#t=(\d+)$/);
       if (!m) return;
-      const t = syncDisplay(Number(m[1]));
-      if (audio.readyState >= 1) {
-        pendingStart = null;
-        audio.currentTime = t;
-      } else {
-        pendingStart = t;
-      }
+      moveTo(Number(m[1]));
     };
     if (index === 0) {
       cueFromHash();
       window.addEventListener("hashchange", cueFromHash);
+    }
+
+    // Last, so a player whose setup threw keeps the browser's controls.
+    audio.controls = false;
+    audio.hidden = true;
+    ui.hidden = false;
+  };
+
+  document.querySelectorAll<HTMLDivElement>("[data-player]").forEach((root, index) => {
+    // One broken player must not take the others' custom controls with it.
+    try {
+      setUp(root, index);
+    } catch (error) {
+      console.error(error);
     }
   });
 </script>

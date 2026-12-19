@@ -1,8 +1,19 @@
-# Browser helpers for scheduling Peak Mind shorts in the Peak Mind Chrome profile (chrome-devtools-axi session peak-mind-social).
-# Source from the repo root after `week.py stage <week.json>`; run only after Matt approves that week's kit.
-# helpers for YouTube Studio scheduling in the Peak Mind Chrome profile
-export CHROME_DEVTOOLS_AXI_SESSION=peak-mind-social CHROME_DEVTOOLS_AXI_USER_DATA_DIR=$HOME/.peak-mind-social-chrome CHROME_DEVTOOLS_AXI_HEADED=1 CHROME_DEVTOOLS_AXI_CHROME_ARGS="--disable-blink-features=AutomationControlled"
+# Source from the repo root after staging an approved week.
+# Disable previously sourced helpers too if restarting the shared browser fails.
+A=false
+if ! command -v mini-browser >/dev/null; then
+  echo "Shorts stopped: mini-browser is missing from PATH." >&2
+  return 1
+fi
+if ! mini-browser start peak-mind-social; then
+  echo "Shorts stopped: mini-browser start peak-mind-social failed." >&2
+  return 1
+fi
+# AXI gives auto-connect precedence over the explicit browser URL.
+unset CHROME_DEVTOOLS_AXI_AUTO_CONNECT
+export CHROME_DEVTOOLS_AXI_BROWSER_URL=http://127.0.0.1:9338 CHROME_DEVTOOLS_AXI_SESSION=pm-shorts
 A=chrome-devtools-axi
+
 R(){ $A snapshot 2>&1 | grep -E "$1" | sed -n "${2:-1}p" | grep -o 'g[0-9]*:[0-9_]*'; }
 W(){ for i in $(seq 1 ${2:-20}); do r=$(R "$1" ${3:-1}); [ -n "$r" ] && { echo $r; return 0; }; $A wait 1000 >/dev/null; done; return 1; }
 C(){ r=$(W "$@") || { echo "MISSING: $1" >&2; return 1; }; $A click @$r >/dev/null; }
@@ -52,5 +63,44 @@ finish(){ DATE="$1"; set_date "$DATE" || { echo "date failed"; return 1; }; set_
 open_draft(){ TITLE="$1"; $A open "https://studio.youtube.com/channel/UCQN2NzD9rI_GwF8GKBaqVTw/videos/short" >/dev/null 2>&1; W 'checkbox "Select' 30 >/dev/null
   L=$($A snapshot 2>&1 | grep -E 'checkbox "Select [^a]|button "Edit draft"'); idx=$(echo "$L" | grep -n "checkbox \"Select $TITLE\"" | cut -d: -f1)
   ref=$(echo "$L" | sed -n "$((idx+1))p" | grep 'Edit draft' | grep -o 'g[0-9]*:[0-9_]*'); [ -n "$ref" ] || return 1; $A click @$ref >/dev/null; }
-upload_new(){ $A open "https://studio.youtube.com/channel/UCQN2NzD9rI_GwF8GKBaqVTw/videos/upload?d=ud" >/dev/null 2>&1
-  r=$(W 'button "Select files"' 30) || return 1; $A upload @$r "$1" 2>&1 | grep -i error; }
+
+# A picker may clear itself while the video is processing. Remember a change
+# event even if the visible confirmation is slow. Never retry on a new picker.
+shorts_upload(){
+  local ref="$1" file="$2" page="$3" confirmed="$4" selector="${5:-input[type=file]}"
+  case "$file" in /*) ;; *) file="$PWD/$file" ;; esac
+  $A eval "() => {
+    const inputs = document.querySelectorAll('$selector');
+    if (inputs.length !== 1 || inputs[0].files.length) return false;
+    const picker = inputs[0], key = Symbol.for('pm-shorts.selection');
+    picker[key] = false;
+    picker.addEventListener('change', () => { picker[key] = true; }, {once: true});
+    return true;
+  }" >/dev/null || return 1
+  if $A upload "@$ref" "$file" >/dev/null 2>&1 && "$confirmed"; then
+    return 0
+  fi
+
+  local check
+  check=$($A eval "() => {
+    const inputs = document.querySelectorAll('$selector');
+    return location.origin + location.pathname === '$page' &&
+      inputs.length === 1 && !inputs[0].files.length &&
+      inputs[0][Symbol.for('pm-shorts.selection')] === false;
+  }") || return 1
+  if [ "${check%%$'\n'*}" != 'result: "true"' ]; then
+    echo "Shorts stopped: could not confirm the same unused file input on the upload page. Check the tab before retrying." >&2
+    return 1
+  fi
+  echo "AXI did not confirm file selection. Trying the file input on port 9338." >&2
+  node catalog/scripts/cdp_set_file_input.mjs 9338 "$page" "$selector" "$file" || return 1
+  "$confirmed" || { echo "Shorts stopped: file selection not confirmed." >&2; return 1; }
+}
+
+youtube_attached(){ W 'textbox "Add a title' 30 >/dev/null; }
+upload_new(){
+  local page='https://studio.youtube.com/channel/UCQN2NzD9rI_GwF8GKBaqVTw/videos/upload' r
+  $A open "$page?d=ud" >/dev/null || return 1
+  r=$(W 'button "Select files"' 30) || return 1
+  shorts_upload "$r" "$1" "$page" youtube_attached
+}

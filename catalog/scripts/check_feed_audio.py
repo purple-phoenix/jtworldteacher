@@ -122,6 +122,16 @@ def byte_count(value):
     return None
 
 
+def length_key(value):
+    """Compare repeated lengths by number when valid, else by their exact trimmed text.
+
+    Unparseable values all have a byte_count of None, so comparing only numbers would
+    call two different bad values (such as -1 and -2) a repeat of one value.
+    """
+    count = byte_count(value)
+    return ("bytes", count) if count is not None else ("text", value.strip())
+
+
 def header_values(headers, name):
     if hasattr(headers, "get_all"):
         return headers.get_all(name) or []
@@ -146,7 +156,26 @@ def parse_content_range(value):
     return start, end, total
 
 
-def check_range_response(status, headers, result, expected_total, expected_start=0, expected_end=0):
+def range_type_note(headers, expected_type):
+    """Return why the range response's Content-Type contradicts the enclosure, or None.
+
+    A missing Content-Type is allowed, as before: only a stated, different format fails.
+    """
+    type_values = header_values(headers, "Content-Type")
+    if not type_values or expected_type is None:
+        return None
+    # Quote each value: a parameter's ";" would otherwise read as the detail separator.
+    shown = " and ".join(ascii(value.strip(" \t")) for value in type_values)
+    if len(type_values) > 1:
+        # Even agreeing repeats fail, as for the HEAD Content-Type and range Content-Length.
+        return f"conflicting Content-Type: multiple headers ({shown}), expected {expected_type}"
+    if audio_type(type_values[0]) != expected_type:
+        return f"conflicting Content-Type: {shown}, expected {expected_type}"
+    return None
+
+
+def check_range_response(status, headers, result, expected_total, expected_start=0, expected_end=0,
+                         expected_type=None):
     if status != 206:
         return False, result
 
@@ -207,8 +236,9 @@ def check_range_response(status, headers, result, expected_total, expected_start
             length_note = (f"conflicting Content-Length: {cleaned_length}, "
                            f"expected {expected_bytes}")
 
-    detail = range_note if length_note is None else f"{range_note}; {length_note}"
-    return range_ok and length_ok, f"{result} ({detail})"
+    type_note = range_type_note(headers, expected_type)
+    detail = "; ".join(note for note in (range_note, length_note, type_note) if note)
+    return range_ok and length_ok and type_note is None, f"{result} ({detail})"
 
 
 def check_enclosure(enclosure, *, report_progress=False):
@@ -237,20 +267,27 @@ def check_enclosure(enclosure, *, report_progress=False):
     range_status, range_headers, range_result = probe(url, "GET", byte_range="bytes=0-0",
                                                       report_progress=report_progress)
     served_types = header_values(headers, "Content-Type")
-    served_length = headers.get("Content-Length", "")
+    served_lengths = header_values(headers, "Content-Length")
     range_ok, range_detail = check_range_response(
-        range_status, range_headers, range_result, expected_length
+        range_status, range_headers, range_result, expected_length,
+        expected_type=expected_type,
     )
     passed = (
         head_status == 200
         and [audio_type(value) for value in served_types] == [expected_type]
-        and expected_length == byte_count(served_length)
+        and [byte_count(value) for value in served_lengths] == [expected_length]
         and range_ok
     )
+    shown_lengths = " and ".join(served_lengths)
     print(f"{'OK' if passed else 'FAIL'} {url}")
     print(f"  type: {declared_type} -> {' and '.join(served_types) or '(missing)'}"
-          f" | length: {declared_length} -> {served_length or '(missing)'}"
+          f" | length: {declared_length} -> {shown_lengths or '(missing)'}"
           f" | HEAD: {head_result} | range: {range_detail}")
+    if len(served_lengths) > 1:
+        # Even a repeat of one value fails, as in the range check and for Content-Type.
+        kind = "repeated" if len({length_key(v) for v in served_lengths}) == 1 else "conflicting"
+        print(f"  {kind} HEAD Content-Length: {shown_lengths},"
+              f" expected one header of {declared_length}")
     return passed
 
 
@@ -326,6 +363,32 @@ def enclosure_count_reason(count):
     return f"episode item has {count} enclosures (expected 1)"
 
 
+def numbered_label(item, index):
+    label = item_label(item, index)
+    return label if label == f"item {index}" else f"item {index} ({label})"
+
+
+def shared_audio_urls(items):
+    """Map each enclosure URL used by more than one item to those (index, item) pairs.
+
+    URLs compare as exact strings, so two files that differ only by query string stay
+    separate. A URL repeated inside one item is left to the enclosure count check.
+    """
+    users = {}
+    for index, item in enumerate(items, 1):
+        for url in dict.fromkeys(e.get("url", "") for e in item.findall("enclosure")):
+            if url:
+                users.setdefault(url, []).append((index, item))
+    return {url: pairs for url, pairs in users.items() if len(pairs) > 1}
+
+
+def report_shared_audio(url, pairs, file=None):
+    labels = [numbered_label(item, index) for index, item in pairs]
+    names = f"{', '.join(labels[:-1])} and {labels[-1]}"
+    print(f"FAIL shared audio {url}", file=file)
+    print(f"  used by {names}; each episode needs its own audio file", file=file)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("feed", nargs="?", default=LIVE_FEED,
@@ -339,6 +402,8 @@ def main(argv=None):
         print(f"Cannot read feed {args.feed}: {error}", file=sys.stderr)
         return 1
 
+    shared_urls = shared_audio_urls(items)
+
     if args.episode is not None:
         matched_items = [
             (index, item) for index, item in enumerate(items, 1)
@@ -346,6 +411,9 @@ def main(argv=None):
         ]
         if not matched_items:
             print(f"No episode enclosure matches {args.episode!r} in {args.feed}.", file=sys.stderr)
+            return 1
+        if len(matched_items) > 1 and matched_items == shared_urls.get(args.episode):
+            report_shared_audio(args.episode, matched_items, file=sys.stderr)
             return 1
         if len(matched_items) > 1:
             total_enclosures = sum(len(item.findall("enclosure")) for _, item in matched_items)
@@ -355,6 +423,11 @@ def main(argv=None):
             return 1
         index, item = matched_items[0]
         enclosures = item.findall("enclosure")
+        # Only a duplicate involving the selected episode fails a narrow check.
+        selected_shared = [url for url in dict.fromkeys(e.get("url", "") for e in enclosures)
+                           if url in shared_urls]
+        for url in selected_shared:
+            report_shared_audio(url, shared_urls[url], file=sys.stderr)
         if len(enclosures) != 1:
             label = item_label(item, index)
             target = (f"Episode {label!r}" if label == args.episode
@@ -362,6 +435,8 @@ def main(argv=None):
             detail = ("has no enclosure (expected 1)" if not enclosures
                       else f"has {len(enclosures)} enclosures (expected 1)")
             print(f"{target} in {args.feed} {detail}.", file=sys.stderr)
+            return 1
+        if selected_shared:
             return 1
         failed = int(not check_enclosure_with_deadline(enclosures[0]))
         print(f"1 enclosures checked, {failed} failed.")
@@ -371,15 +446,16 @@ def main(argv=None):
         print(f"Feed {args.feed} has no episode enclosures.", file=sys.stderr)
         return 1
 
+    for url, pairs in shared_urls.items():
+        report_shared_audio(url, pairs)
+
     checked = 0
     enclosure_failures = 0
     item_failures = 0
     for index, item in enumerate(items, 1):
         enclosures = item.findall("enclosure")
         if len(enclosures) != 1:
-            label = item_label(item, index)
-            header = label if label == f"item {index}" else f"item {index} ({label})"
-            print(f"FAIL {header}")
+            print(f"FAIL {numbered_label(item, index)}")
             print(f"  {enclosure_count_reason(len(enclosures))}")
             item_failures += 1
             continue
@@ -391,8 +467,11 @@ def main(argv=None):
     if item_failures:
         noun = "item" if item_failures == 1 else "items"
         summary += f"; {item_failures} episode {noun} failed enclosure count check"
+    if shared_urls:
+        noun = "URL is" if len(shared_urls) == 1 else "URLs are"
+        summary += f"; {len(shared_urls)} audio {noun} shared by more than one episode item"
     print(f"{summary}.")
-    return int(enclosure_failures > 0 or item_failures > 0)
+    return int(enclosure_failures > 0 or item_failures > 0 or bool(shared_urls))
 
 
 if __name__ == "__main__":

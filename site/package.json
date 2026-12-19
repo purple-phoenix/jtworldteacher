@@ -10,7 +10,7 @@
     "astro": "astro",
     "test:pubdate-tz": "TZ=America/New_York node scripts/test-pubdate-tz.mjs",
     "test:head": "node scripts/test-head.mjs",
-    "test:topics": "node scripts/test-topic-timestamps.mjs",
+    "test:topics": "node --test scripts/test-topic-timestamps.test.mjs && node scripts/test-topic-timestamps.mjs",
     "test:quotes": "node scripts/test-episode-quotes.mjs",
     "test:a11y": "node scripts/test-a11y.mjs"
   },
