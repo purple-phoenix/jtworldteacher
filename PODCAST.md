@@ -85,7 +85,7 @@ The final URL will be `https://media.jtworldteacher.com/episodes/YYYY-MM-DD-slug
 python3.13 catalog/scripts/check_feed_audio.py site/dist/feed.xml
 ```
 
-The read-only check compares the declared type and byte length with each enclosure's HTTP headers and checks that a one-byte range request (`bytes=0-0`) returns `206` with `Content-Range: bytes 0-0/<length>` (and `Content-Length: 1` when supplied). It requires each checked episode item to have exactly one enclosure, continues checking other valid items in whole-feed mode when an item fails that count, and exits nonzero if any item or enclosure fails. Run the same command without the path to check the live feed.
+The read-only check compares the declared type and byte length with each enclosure's HTTP headers (the `HEAD` response must carry exactly one `Content-Length`, and it must equal the declared length; two `Content-Length` headers fail in either order, and so does the same value sent twice) and checks that a one-byte range request (`bytes=0-0`) returns `206` with `Content-Range: bytes 0-0/<length>` (and `Content-Length: 1` when supplied). The range response may leave out `Content-Type`, but if it sends one it must match the declared audio type, the same way the `HEAD` type is compared below; a `206` labelled `text/html`, another audio format or any other type fails, and so do two `Content-Type` headers, even matching ones, because that response is what a podcast player receives. It requires each checked episode item to have exactly one enclosure, continues checking other valid items in whole-feed mode when an item fails that count, and exits nonzero if any item or enclosure fails. Run the same command without the path to check the live feed.
 The declared type must name one audio format, such as `audio/mp4` or `audio/mpeg`, and the server must send exactly one `Content-Type` that matches it; case and anything after a `;` are ignored. A type such as `text/html`, `audio/*` or `audio/` fails even if the server sends the same value, and the check reports it without contacting the audio host:
 
 ```text
@@ -95,7 +95,24 @@ FAIL https://media.example.com/episode.m4a
 
 To fix it, correct `audioType` in the episode's markdown, rebuild the feed and run the check again.
 
+A range response that names a different format is reported on the `range:` part of the line, after any byte-range problem:
+
+```text
+FAIL https://media.example.com/episode.m4a
+  type: audio/mp4 -> audio/mp4 | length: 1234 -> 1234 | HEAD: HTTP 200 | range: HTTP 206 (bytes 0-0/1234; conflicting Content-Type: 'text/html; charset=utf-8', expected audio/mp4)
+```
+
+This usually means the host or a proxy sent an error page for range requests. Fix the type set on the object or the rule that rewrites it, then run the check again.
+
 Add `--episode SLUG_OR_URL` to check a single episode by its page slug or full enclosure URL. For example, run `python3.13 catalog/scripts/check_feed_audio.py site/dist/feed.xml --episode YYYY-MM-DD-slug` after adding an episode.
+Each episode needs its own audio file. If two or more episode items list the same enclosure URL (for example, a copied episode page whose `audioUrl` was never changed), the check fails and names every item that uses it, before contacting the audio host:
+
+```text
+FAIL shared audio https://media.example.com/episodes/2026-01-07-first.m4a
+  used by item 1 (2026-01-07-first) and item 2 (2026-01-14-second); each episode needs its own audio file
+```
+
+URLs must match exactly to count as shared, so a different query string is a different file, and a page slug does not have to match its audio file name. With `--episode`, the check fails only when the selected episode is one of the items sharing a URL; a shared URL elsewhere in the feed does not stop a single-episode check.
 For each enclosure with a valid URL, type and byte length, the check sends one HEAD request and one one-byte range request to the live audio host. It writes nothing.
 
 ### 3. Create the episode markdown
@@ -204,6 +221,24 @@ While a destination is unavailable, keep it as `<span class="… is-soon">`, or 
 python3 site/scripts/test-unavailable-links.py
 ```
 
+## Audio player
+
+Each player in `site/src/components/AudioPlayer.astro` starts as the browser's own audio controls. Its script swaps in the custom Play button and slider only after it has set that player up, so an episode still plays and seeks when scripts are turned off, the script is blocked or its setup fails part way. Only one set of controls shows at a time, and timestamp links (`#t=`) cue the custom player as before. With scripts off or blocked, the fallback starts from the beginning; if setup fails after reading the link, the fallback may still start from it.
+
+If an episode fails to load, stops part way or is refused by the browser, the player in `site/src/components/AudioPlayer.astro` returns to Play and shows "Couldn't play the audio. Press play to try again." Screen readers announce it.
+
+- The next press of Play tries again without a page refresh, from the timestamp link, slider position or place where the audio broke. It downloads the file again only after a media error.
+- Nothing restarts by itself. A failure that arrives after the listener has pressed Pause, or started another player, shows no message.
+- A slow load is not treated as a failure.
+
+If you change the player, run the three browser checks after a build. They need Python with Playwright and FFmpeg, and run locally, from the repository root. The audio is generated, so the real audio host is never contacted:
+
+```bash
+python3 site/scripts/test-audio-player.py
+python3 site/scripts/test-audio-recovery.py
+python3 site/scripts/test-audio-fallback.py
+```
+
 ## Mobile menu
 
 Below 768px the header links move into a full-screen menu, a modal `<dialog>` in `site/src/components/Nav.astro`. The browser keeps Tab inside it and closes it on Escape.
@@ -212,10 +247,18 @@ Below 768px the header links move into a full-screen menu, a modal `<dialog>` in
 - Escape or Close returns focus to Menu and restores scrolling.
 - Widening the window to 768px closes it and moves focus to the same link in the desktop header, or to the site logo if Close had focus. If Menu had focus with the menu closed, the logo takes it.
 
-If you change the menu or that breakpoint, run the browser check after a build. Like the check above, it needs Python with Playwright and runs locally, from the repository root:
+If you change the menu or that breakpoint, run the browser check after a build. Like the checks above, it needs Python with Playwright and runs locally, from the repository root:
 
 ```bash
 python3 site/scripts/test-mobile-menu.py
+```
+
+## Episode rows
+
+On `/podcast/`, the title is each row's one link for keyboards and screen readers. The cover and the play icon open the same page for pointers only, so they carry `tabindex="-1"` and `aria-hidden="true"`. `npm run test:a11y` rejects a row with any other number of keyboard stops. If you change the rows, also run the browser check after a build. It needs Python with Playwright and runs locally, from the repository root:
+
+```bash
+python3 site/scripts/test-podcast-rows.py
 ```
 
 ## Page for wrong addresses

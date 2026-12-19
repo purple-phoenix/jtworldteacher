@@ -228,6 +228,81 @@ class ClipQuoteTests(unittest.TestCase):
         self.assertIn("clip.md:2: not found (spaces/transcripts/clip.txt)", report)
         self.assertIn("Unused exception in clip.md: We go home.", report)
 
+    def test_one_exception_covers_every_identical_card_in_its_file(self):
+        self.write(
+            "social/clips/clip.md",
+            "# Example\n\n\n"
+            '- **Quote card:** "We go home."\n'
+            "\n"
+            "- **Quote card:** “We go home.”\n"
+            "\n"
+            '  - **Quote card:**   "We go home."  \n',
+        )
+        self.transcript("We go to the park.")
+        self.exceptions({"clip": "clip.md", "quote": "We go home.", "reason": "Check the recording."})
+        code, report = self.check()
+        self.assertEqual(code, 0, report)
+        for line_number in (4, 6, 8):
+            self.assertIn(
+                f"catalog/social/clips/clip.md:{line_number}: not found "
+                "(spaces/transcripts/clip.txt; allowed: Check the recording.) We go home.\n",
+                report,
+            )
+        self.assertIn(
+            "3 quote cards: 0 exact, 0 exact after clean-ups, 3 not found, 0 no matching transcript; "
+            "3 allowed (1 listed); 0 malformed",
+            report,
+        )
+        self.assertNotIn("Unused exception", report)
+
+    def test_listed_count_is_entries_used_even_when_repeated_cards_match(self):
+        for transcript, status in (
+            ("We go home.", "exact"),
+            ("We go, um, home.", "exact after clean-ups"),
+        ):
+            with self.subTest(status=status):
+                self.write(
+                    "social/clips/clip.md",
+                    '# Example\n- **Quote card:** "We go home."\n- **Quote card:** “We go home.”\n',
+                )
+                self.transcript(transcript)
+                self.exceptions({"clip": "clip.md", "quote": "We go home.", "reason": "Check the recording."})
+                code, report = self.check()
+                self.assertEqual(code, 0, report)
+                for line_number in (2, 3):
+                    self.assertIn(
+                        f"clip.md:{line_number}: {status} "
+                        "(spaces/transcripts/clip.txt; listed exception: Check the recording.) We go home.\n",
+                        report,
+                    )
+                self.assertIn("; 0 allowed (1 listed); 0 malformed", report)
+                self.assertIn("2 quote cards: ", report)
+
+    def test_exception_does_not_follow_a_card_to_another_file(self):
+        self.note("We go home.", name="renamed")
+        self.transcript("We go to the park.", name="renamed")
+        self.exceptions({"clip": "clip.md", "quote": "We go home.", "reason": "Check the recording."})
+        code, report = self.check()
+        self.assertEqual(code, 1, report)
+        self.assertIn("renamed.md:2: not found (spaces/transcripts/renamed.txt) We go home.\n", report)
+        self.assertIn("Unused exception in clip.md: We go home.", report)
+        self.assertIn("1 not found, 0 no matching transcript; 0 allowed (0 listed)", report)
+
+    def test_exception_text_must_match_the_card_punctuation_exactly(self):
+        self.transcript("We go to the park.")
+        self.exceptions({"clip": "clip.md", "quote": "We go home.", "reason": "Check the recording."})
+        for variant in ("We go home!", "We go home", "We go, home.", "We go home.."):
+            with self.subTest(variant=variant):
+                self.write(
+                    "social/clips/clip.md",
+                    f'# Example\n- **Quote card:** "We go home."\n- **Quote card:** "{variant}"\n',
+                )
+                code, report = self.check()
+                self.assertEqual(code, 1, report)
+                self.assertIn("clip.md:2: not found (spaces/transcripts/clip.txt; allowed: Check the recording.)", report)
+                self.assertIn(f"clip.md:3: not found (spaces/transcripts/clip.txt) {variant}\n", report)
+                self.assertIn("2 not found, 0 no matching transcript; 1 allowed (1 listed)", report)
+
     def test_exception_requires_a_nonempty_reason(self):
         self.note("We go home.")
         self.transcript("We go to the park.")
@@ -396,3 +471,177 @@ class ClipQuoteTests(unittest.TestCase):
         self.assertIn("demo.md:8: not found (spaces/transcripts/demo.txt; allowed: Possible transcription error.) We go home.", report)
         self.assertIn("demo.md:9: malformed quote card (", report)
         self.assertIn("1 allowed (1 listed); 1 malformed", report)
+
+    def card_note(self, *lines):
+        self.write("social/clips/demo.md", "# Example\n" + "".join(f"{line}\n" for line in lines))
+
+    def test_wrong_words_on_a_wrapped_line_fail(self):
+        self.transcript("Blue sky and red grass.", name="demo")
+        for continuation in ("and green grass.\"", "  and green grass.\"", "#green grass.\""):
+            with self.subTest(continuation=continuation):
+                self.card_note('- **Quote card:** "Blue sky', continuation, "- **Hashtags:** #Sky")
+                code, report = self.check()
+                self.assertEqual(code, 1, report)
+                self.assertIn("demo.md:2: not found (spaces/transcripts/demo.txt) Blue sky ", report)
+                self.assertIn("green grass.\n", report)
+                self.assertIn("1 quote cards: 0 exact, 0 exact after clean-ups, 1 not found", report)
+
+    def test_correct_wrapped_card_is_checked_as_one_quote(self):
+        self.transcript("Blue sky and red grass. Calm water.", name="demo")
+        self.card_note(
+            '- **Quote card:** "Blue sky',
+            "   and red",
+            'grass."',
+            "- **Hashtags:** #Sky",
+            "- **Quote card:**",
+            '  "Calm water."',
+        )
+        code, report = self.check()
+        self.assertEqual(code, 0, report)
+        self.assertIn("demo.md:2: exact (spaces/transcripts/demo.txt) Blue sky and red grass.\n", report)
+        self.assertIn("demo.md:6: exact (spaces/transcripts/demo.txt) Calm water.\n", report)
+        self.assertNotIn("Hashtags", report)
+        self.assertIn("2 quote cards: 2 exact", report)
+
+    def test_unclosed_single_and_unquoted_cards_are_malformed(self):
+        self.transcript("Blue sky. It's blue.", name="demo")
+        cases = {
+            '"Blue sky.': 'unclosed "',
+            "“Blue sky.": "unclosed “",
+            '“Blue sky."': "unclosed “",
+            '"Blue sky.”': 'unclosed "',
+            '"': 'unclosed "',
+            "'Blue sky.'": "single quotes",
+            "‘Blue sky.’": "single quotes",
+            "'It's blue.'": "single quotes",
+            "Blue sky.": "no opening double quote",
+            "": "no opening double quote",
+        }
+        for value, problem in cases.items():
+            with self.subTest(value=value):
+                self.card_note(f"- **Quote card:** {value}".rstrip())
+                code, report = self.check()
+                self.assertEqual(code, 1, report)
+                self.assertIn(
+                    f"demo.md:2: malformed quote card (expected one pair of double quotes: {problem})", report
+                )
+                self.assertNotIn("demo.md:2: exact", report)
+                self.assertIn("0 quote cards:", report)
+                self.assertIn("1 malformed", report)
+
+    def test_text_after_the_closing_quote_is_malformed(self):
+        self.transcript("Blue sky.", name="demo")
+        for lines, problem in (
+            (('- **Quote card:** "Blue sky." extra',), 'text after the closing "'),
+            (('- **Quote card:** “Blue sky.”', "Wrapped note."), "text after the closing ”"),
+        ):
+            with self.subTest(lines=lines):
+                self.card_note(*lines)
+                code, report = self.check()
+                self.assertEqual(code, 1, report)
+                self.assertIn(
+                    f"demo.md:2: malformed quote card (expected one pair of double quotes: {problem}) {lines[0]}\n",
+                    report,
+                )
+                self.assertIn("0 quote cards:", report)
+
+    def test_apostrophes_and_inner_single_quotes_are_accepted(self):
+        self.transcript("It's a blue sky, isn't it? They said 'go home.'", name="demo")
+        self.card_note(
+            "- **Quote card:** \"It's a blue sky, isn't it?\"",
+            "- **Quote card:** “They said ‘go home.’”",
+            "- **Quote card:** \"They said 'go home.'\"",
+            "- **Quote card:** \"It's a blue",
+            "  sky, isn't it?\"",
+        )
+        code, report = self.check()
+        self.assertEqual(code, 0, report)
+        self.assertIn("demo.md:2: exact (spaces/transcripts/demo.txt) It's a blue sky, isn't it?\n", report)
+        self.assertIn("demo.md:3: exact (spaces/transcripts/demo.txt) They said ‘go home.’\n", report)
+        self.assertIn("demo.md:4: exact (spaces/transcripts/demo.txt) They said 'go home.'\n", report)
+        self.assertIn("demo.md:5: exact (spaces/transcripts/demo.txt) It's a blue sky, isn't it?\n", report)
+        self.assertIn("4 quote cards: 4 exact", report)
+
+    def test_unclosed_card_does_not_swallow_adjacent_bullets_or_blocks(self):
+        self.transcript("Blue sky. Calm water.", name="demo")
+        followers = (
+            "- **Hashtags:** #Sky",
+            "* note",
+            "+ note",
+            "1. note",
+            "2) note",
+            "  - nested note",
+            "## Next",
+            "> Supporting evidence.",
+            "| table |",
+            "```",
+            "---",
+            "",
+        )
+        for follower in followers:
+            with self.subTest(follower=follower):
+                self.card_note(
+                    '- **Quote card:** "Blue sky.',
+                    follower,
+                    'sky."',
+                    '- **Quote card:** "Calm water."',
+                )
+                code, report = self.check()
+                self.assertEqual(code, 1, report)
+                self.assertIn(
+                    'demo.md:2: malformed quote card (expected one pair of double quotes: unclosed ") '
+                    '- **Quote card:** "Blue sky.\n',
+                    report,
+                )
+                self.assertIn("demo.md:5: exact (spaces/transcripts/demo.txt) Calm water.\n", report)
+                self.assertIn("1 quote cards: 1 exact", report)
+                self.assertIn("1 malformed", report)
+
+    def test_wrapped_card_stops_before_a_malformed_card_bullet(self):
+        self.transcript("Blue sky and red grass.", name="demo")
+        self.card_note('- **Quote card:** "Blue sky', 'and red grass."', '- Quote card: "Absent."')
+        code, report = self.check()
+        self.assertEqual(code, 1, report)
+        self.assertIn("demo.md:2: exact (spaces/transcripts/demo.txt) Blue sky and red grass.\n", report)
+        self.assertIn("demo.md:4: malformed quote card (expected '- **Quote card:**')", report)
+        self.assertIn("1 quote cards: 1 exact", report)
+        self.assertIn("1 malformed", report)
+
+    def test_mixed_valid_and_bad_cards_report_each_line_and_counts(self):
+        self.transcript("Blue sky and red grass. Calm water.", name="demo")
+        self.card_note(
+            '- **Quote card:** "Calm water."',
+            '- **Quote card:** "Blue sky',
+            'and green grass."',
+            "- **Quote card:** 'Calm water.'",
+            '- **Quote card:** "Blue sky',
+            "and red grass.\"",
+            '- **Quote card:** "Calm',
+            "",
+            'water."',
+        )
+        code, report = self.check()
+        self.assertEqual(code, 1, report)
+        self.assertIn("demo.md:2: exact (spaces/transcripts/demo.txt) Calm water.\n", report)
+        self.assertIn("demo.md:3: not found (spaces/transcripts/demo.txt) Blue sky and green grass.\n", report)
+        self.assertIn("demo.md:5: malformed quote card (expected one pair of double quotes: single quotes)", report)
+        self.assertIn("demo.md:6: exact (spaces/transcripts/demo.txt) Blue sky and red grass.\n", report)
+        self.assertIn('demo.md:8: malformed quote card (expected one pair of double quotes: unclosed ")', report)
+        self.assertNotIn("demo.md:10:", report)
+        self.assertIn(
+            "3 quote cards: 2 exact, 0 exact after clean-ups, 1 not found, 0 no matching transcript; "
+            "0 allowed (0 listed); 2 malformed",
+            report,
+        )
+
+    def test_exception_for_a_wrapped_card_uses_the_joined_text(self):
+        self.transcript("Blue sky and red grass.", name="demo")
+        self.exceptions({"clip": "demo.md", "quote": "Blue sky and green grass.", "reason": "Check the recording."})
+        self.card_note('- **Quote card:** "Blue sky', 'and green grass."')
+        code, report = self.check()
+        self.assertEqual(code, 0, report)
+        self.assertIn(
+            "demo.md:2: not found (spaces/transcripts/demo.txt; allowed: Check the recording.) "
+            "Blue sky and green grass.\n",
+            report,
+        )

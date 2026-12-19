@@ -2,6 +2,7 @@
 
 from contextlib import nullcontext, redirect_stderr, redirect_stdout
 from email.message import Message
+from http.client import parse_headers
 from io import BytesIO, StringIO
 from pathlib import Path
 import runpy
@@ -77,6 +78,15 @@ def run_stubbed_worker():
             time.sleep(5)
         if scenario.startswith("type=") and request.full_url == AUDIO_URL:
             transport.serve_type(scenario.removeprefix("type="))
+        if scenario == "head-lengths" and request.full_url == AUDIO_URL:
+            transport.head_responses[AUDIO_URL] = (
+                200, {"Content-Type": "audio/mp4", "Content-Length": ("1234", "9999")}
+            )
+        if scenario == "html-range" and request.full_url == AUDIO_URL:
+            transport.range_responses[AUDIO_URL] = (206, {
+                "Content-Type": "text/html", "Content-Range": "bytes 0-0/1234",
+                "Content-Length": "1",
+            })
         if scenario == "bad-range" and request.full_url == AUDIO_URL:
             transport.range_responses[AUDIO_URL] = (206, {"Content-Range": "bytes 1-1/1234"})
         if request.full_url == FEED_URL:
@@ -332,6 +342,143 @@ class CheckFeedAudioTests(unittest.TestCase):
         status, output = self.run_audit(AUDIO_URL)
         self.assertEqual(status, 1, output)
         self.assertIn("length: 1234 -> 2345", output)
+
+    def serve_head_lengths(self, *fields):
+        headers = Message()
+        headers["Content-Type"] = "audio/mp4"
+        for name, value in fields:
+            headers[name] = value
+        self.head_responses[AUDIO_URL] = (200, headers)
+
+    def test_rejects_conflicting_head_content_lengths_in_either_order(self):
+        cases = (
+            ("matching-first", (("Content-Length", "1234"), ("Content-Length", "9999")),
+             "1234 and 9999"),
+            ("matching-second", (("Content-Length", "9999"), ("Content-Length", "1234")),
+             "9999 and 1234"),
+            ("mixed-case", (("content-length", "1234"), ("CONTENT-LENGTH", "9999")),
+             "1234 and 9999"),
+        )
+        for name, fields, shown in cases:
+            with self.subTest(case=name):
+                self.requests.clear()
+                self.serve_head_lengths(*fields)
+                status, output = self.run_audit(AUDIO_URL)
+                self.assertEqual(status, 1, output)
+                self.assertIn(f"FAIL {AUDIO_URL}", output)
+                self.assertIn(f"length: 1234 -> {shown} |", output)
+                self.assertIn(
+                    f"  conflicting HEAD Content-Length: {shown}, expected one header of 1234",
+                    output,
+                )
+                self.assertIn("range: HTTP 206 (bytes 0-0/1234)", output)
+                self.assertEqual(len(self.requests), 2)
+
+    def test_rejects_repeated_head_content_length_even_when_the_values_agree(self):
+        cases = (
+            ("identical", "1234", "1234 and 1234"),
+            ("same-number-spelled-differently", "01234", "1234 and 01234"),
+        )
+        for name, second, shown in cases:
+            with self.subTest(case=name):
+                self.serve_head_lengths(("Content-Length", "1234"), ("content-length", second))
+                status, output = self.run_audit(AUDIO_URL)
+                self.assertEqual(status, 1, output)
+                self.assertIn(f"FAIL {AUDIO_URL}", output)
+                self.assertIn(f"length: 1234 -> {shown} |", output)
+                self.assertIn(
+                    f"  repeated HEAD Content-Length: {shown}, expected one header of 1234",
+                    output,
+                )
+
+    def test_names_repeated_and_conflicting_head_lengths_when_some_are_invalid(self):
+        cases = (
+            ("two-negative", "-1", "-2", "conflicting"),
+            ("two-words", "abc", "xyz", "conflicting"),
+            ("negative-and-word", "-1", "abc", "conflicting"),
+            ("same-negative", "-1", "-1", "repeated"),
+            ("same-word", "abc", "abc", "repeated"),
+            ("valid-then-invalid", "1234", "-1", "conflicting"),
+            ("invalid-then-valid", "-1", "1234", "conflicting"),
+            ("valid-then-word", "1234", "abc", "conflicting"),
+            ("word-then-valid", "abc", "1234", "conflicting"),
+            ("two-valid-numbers", "1234", "9999", "conflicting"),
+            ("two-wrong-numbers", "5", "9999", "conflicting"),
+            ("same-wrong-number", "5", "5", "repeated"),
+        )
+        for name, first, second, kind in cases:
+            with self.subTest(case=name):
+                self.serve_head_lengths(("Content-Length", first), ("Content-Length", second))
+                status, output = self.run_audit(AUDIO_URL)
+                shown = f"{first} and {second}"
+                self.assertEqual(status, 1, output)
+                self.assertIn(f"FAIL {AUDIO_URL}", output)
+                self.assertIn(f"length: 1234 -> {shown} |", output)
+                self.assertIn(
+                    f"  {kind} HEAD Content-Length: {shown}, expected one header of 1234",
+                    output,
+                )
+                other = "conflicting" if kind == "repeated" else "repeated"
+                self.assertNotIn(f"{other} HEAD Content-Length:", output)
+
+    def test_head_content_length_needs_exactly_one_matching_value(self):
+        cases = (
+            ("exact", (("Content-Length", "1234"),), 0, "1234"),
+            ("lowercase-name", (("content-length", "1234"),), 0, "1234"),
+            ("padded", (("Content-Length", " 1234 "),), 0, " 1234 "),
+            ("leading-zeros", (("Content-Length", "001234"),), 0, "001234"),
+            ("wrong", (("Content-Length", "2345"),), 1, "2345"),
+            ("missing", (), 1, "(missing)"),
+        )
+        for name, fields, expected_status, shown in cases:
+            with self.subTest(case=name):
+                self.serve_head_lengths(*fields)
+                status, output = self.run_audit(AUDIO_URL)
+                self.assertEqual(status, expected_status, output)
+                self.assertIn(f"{'OK' if expected_status == 0 else 'FAIL'} {AUDIO_URL}", output)
+                self.assertIn(f"length: 1234 -> {shown} |", output)
+                self.assertNotIn("HEAD Content-Length:", output)
+
+    def test_reads_every_content_length_from_a_parsed_http_head(self):
+        def parsed(raw):
+            return parse_headers(BytesIO(raw.encode("iso-8859-1")))
+
+        good_range = parsed("Content-Range: bytes 0-0/1234\r\nContent-Length: 1\r\n\r\n")
+        cases = (
+            ("one", "Content-Length: 1234\r\n", True),
+            ("matching-first", "Content-Length: 1234\r\ncontent-length: 9999\r\n", False),
+            ("matching-second", "content-length: 9999\r\nContent-Length: 1234\r\n", False),
+        )
+        for name, length_lines, expected in cases:
+            with self.subTest(case=name):
+                head = parsed(f"Content-Type: audio/mp4\r\n{length_lines}\r\n")
+                probes = [(200, head, "HTTP 200"), (206, good_range, "HTTP 206")]
+                stdout = StringIO()
+                with (patch.object(audit, "probe", side_effect=probes),
+                      redirect_stdout(stdout)):
+                    passed = audit.check_enclosure(
+                        {"url": AUDIO_URL, "type": "audio/mp4", "length": "1234"}
+                    )
+                self.assertIs(passed, expected, stdout.getvalue())
+                reason = "conflicting HEAD Content-Length:"
+                if expected:
+                    self.assertNotIn(reason, stdout.getvalue())
+                else:
+                    self.assertIn(reason, stdout.getvalue())
+
+    def test_command_fails_on_conflicting_head_lengths_and_checks_the_next_enclosure(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "feed.xml"
+            path.write_bytes(feed_xml(AUDIO_URL, OTHER_URL))
+            command = [sys.executable, audit.__file__, str(path)]
+            result = subprocess.run(stubbed_worker_command(command, "head-lengths"),
+                                    capture_output=True, text=True, timeout=30)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertEqual(result.stderr, "")
+        self.assertIn(f"FAIL {AUDIO_URL}", result.stdout)
+        self.assertIn("conflicting HEAD Content-Length: 1234 and 9999", result.stdout)
+        self.assertIn(f"OK {OTHER_URL}", result.stdout)
+        self.assertIn("2 enclosures checked, 1 failed.", result.stdout)
 
     def test_fails_when_server_ignores_range(self):
         self.range_responses[AUDIO_URL] = (200, {})
@@ -598,6 +745,132 @@ class CheckFeedAudioTests(unittest.TestCase):
         self.assertIn(f"Multiple episode items match {EPISODE_SLUG!r}", output)
         self.assertEqual(self.requests, [])
 
+    def test_full_feed_names_both_episodes_that_share_one_audio_url_in_either_order(self):
+        first = episode_item(slug="first-episode", enclosures=(AUDIO_URL,))
+        unrelated = episode_item(slug="unrelated-episode", enclosures=(OTHER_URL,))
+        second = episode_item(slug="second-episode", enclosures=(AUDIO_URL,))
+        cases = (
+            ((first, unrelated, second),
+             "used by item 1 (first-episode) and item 3 (second-episode)"),
+            ((second, unrelated, first),
+             "used by item 1 (second-episode) and item 3 (first-episode)"),
+        )
+        for order, expected_users in cases:
+            with self.subTest(users=expected_users):
+                self.requests.clear()
+                status, output = self.run_audit(feed_bytes=custom_feed_xml(*order))
+                self.assertEqual(status, 1, output)
+                self.assertIn(f"FAIL shared audio {AUDIO_URL}\n  {expected_users};"
+                              " each episode needs its own audio file", output)
+                self.assertNotIn(f"FAIL shared audio {OTHER_URL}", output)
+                self.assertIn(
+                    "3 enclosures checked, 0 failed;"
+                    " 1 audio URL is shared by more than one episode item.",
+                    output,
+                )
+
+    def test_full_feed_names_every_episode_and_url_that_is_shared(self):
+        feed = custom_feed_xml(
+            episode_item(slug="a", enclosures=(AUDIO_URL,)),
+            episode_item(slug="b", enclosures=(AUDIO_URL,)),
+            episode_item(title="Bonus Talk", enclosures=(AUDIO_URL,)),
+            episode_item(slug="c", enclosures=(OTHER_URL,)),
+            episode_item(enclosures=(OTHER_URL,)),
+        )
+        status, output = self.run_audit(feed_bytes=feed)
+        self.assertEqual(status, 1, output)
+        self.assertIn("used by item 1 (a), item 2 (b) and item 3 (Bonus Talk);", output)
+        self.assertIn(f"FAIL shared audio {OTHER_URL}\n  used by item 4 (c) and item 5;",
+                      output)
+        self.assertIn("2 audio URLs are shared by more than one episode item.", output)
+
+    def test_selecting_either_episode_or_the_shared_url_fails_without_probing(self):
+        feed = custom_feed_xml(
+            episode_item(slug="first-episode", enclosures=(AUDIO_URL,)),
+            episode_item(slug="unrelated-episode", enclosures=(OTHER_URL,)),
+            episode_item(slug="second-episode", enclosures=(AUDIO_URL,)),
+        )
+        expected = (f"FAIL shared audio {AUDIO_URL}\n"
+                    "  used by item 1 (first-episode) and item 3 (second-episode);")
+        for selection in ("first-episode", "second-episode", AUDIO_URL):
+            with self.subTest(selection=selection):
+                self.requests.clear()
+                status, output = self.run_audit(feed_bytes=feed, selection=selection)
+                self.assertEqual(status, 1, output)
+                self.assertIn(expected, output)
+                self.assertNotIn("Multiple episode", output)
+                self.assertEqual(self.requests, [])
+
+        for selection in ("unrelated-episode", OTHER_URL):
+            with self.subTest(unrelated=selection):
+                self.requests.clear()
+                status, output = self.run_audit(feed_bytes=feed, selection=selection)
+                self.assertEqual(status, 0, output)
+                self.assertNotIn("shared audio", output)
+                self.assertIn("1 enclosures checked, 0 failed.", output)
+                self.assertEqual(self.requests, [
+                    (OTHER_URL, "HEAD", None),
+                    (OTHER_URL, "GET", "bytes=0-0"),
+                ])
+
+    def test_shared_url_counts_items_with_extra_enclosures_but_not_missing_ones(self):
+        feed = custom_feed_xml(
+            episode_item(slug="first-episode", enclosures=(AUDIO_URL,)),
+            episode_item(slug="missing-audio"),
+            episode_item(slug="two-files", enclosures=(OTHER_URL, AUDIO_URL)),
+        )
+        status, output = self.run_audit(feed_bytes=feed)
+        self.assertEqual(status, 1, output)
+        self.assertIn("used by item 1 (first-episode) and item 3 (two-files);", output)
+        self.assertNotIn(f"FAIL shared audio {OTHER_URL}", output)
+        self.assertIn("FAIL item 2 (missing-audio)", output)
+        self.assertIn(
+            "1 enclosures checked, 0 failed; 2 episode items failed enclosure count check;"
+            " 1 audio URL is shared by more than one episode item.",
+            output,
+        )
+
+        for selection in ("first-episode", "two-files"):
+            with self.subTest(selection=selection):
+                self.requests.clear()
+                status, output = self.run_audit(feed_bytes=feed, selection=selection)
+                self.assertEqual(status, 1, output)
+                self.assertIn("used by item 1 (first-episode) and item 3 (two-files);", output)
+                self.assertEqual(self.requests, [])
+        self.assertIn("Episode 'two-files'", output)
+        self.assertIn("has 2 enclosures (expected 1)", output)
+
+    def test_distinct_query_strings_and_slugs_unlike_file_names_are_not_shared(self):
+        query_url = f"{AUDIO_URL}?v=2"
+        feed = custom_feed_xml(
+            episode_item(slug="2026-01-07-first", enclosures=(AUDIO_URL,)),
+            episode_item(slug="2026-01-14-renamed", enclosures=(query_url,)),
+        )
+        status, output = self.run_audit(feed_bytes=feed)
+        self.assertEqual(status, 0, output)
+        self.assertNotIn("shared audio", output)
+        self.assertIn(f"OK {AUDIO_URL}", output)
+        self.assertIn(f"OK {query_url}", output)
+        self.assertIn("2 enclosures checked, 0 failed.", output)
+        for selection in ("2026-01-07-first", "2026-01-14-renamed", AUDIO_URL, query_url):
+            with self.subTest(selection=selection):
+                status, output = self.run_audit(feed_bytes=feed, selection=selection)
+                self.assertEqual(status, 0, output)
+                self.assertIn("1 enclosures checked, 0 failed.", output)
+
+    def test_shared_audio_fails_through_the_command_and_subprocess_probes(self):
+        feed = custom_feed_xml(
+            episode_item(slug="first-episode", enclosures=(AUDIO_URL,)),
+            episode_item(slug="second-episode", enclosures=(AUDIO_URL,)),
+        )
+        with self.stub_worker("healthy"):
+            status, output = self.run_audit(feed_bytes=feed, inline=False)
+        self.assertEqual(status, 1, output)
+        self.assertIn("used by item 1 (first-episode) and item 2 (second-episode);", output)
+        self.assertIn(f"OK {AUDIO_URL}", output)
+        self.assertIn("2 enclosures checked, 0 failed;"
+                      " 1 audio URL is shared by more than one episode item.", output)
+
     def test_fails_when_206_response_omits_content_range(self):
         cases = (
             ("empty-headers", {}),
@@ -703,6 +976,87 @@ class CheckFeedAudioTests(unittest.TestCase):
         self.assertIn(f"OK {OTHER_URL}", output)
         self.assertIn("range: HTTP 206 (bytes 0-0/1234)", output)
         self.assertIn("2 enclosures checked, 1 failed.", output)
+
+    def test_range_content_type_must_not_contradict_the_declared_audio_type(self):
+        def parsed(raw):
+            return parse_headers(BytesIO(raw.encode("iso-8859-1")))
+
+        head = parsed("Content-Type: audio/mp4\r\nContent-Length: 1234\r\n\r\n")
+        good_range = "Content-Range: bytes 0-0/1234\r\nContent-Length: 1\r\n"
+        expected = "expected audio/mp4"
+        cases = (
+            ("absent", "", None),
+            ("matching", "Content-Type: audio/mp4\r\n", None),
+            ("matching-case-and-parameters",
+             "content-type: AUDIO/MP4 ; codecs=mp4a.40.2\r\n", None),
+            ("other-audio-subtype", "Content-Type: audio/mpeg\r\n",
+             f"conflicting Content-Type: 'audio/mpeg', {expected}"),
+            ("html", "Content-Type: text/html\r\n",
+             f"conflicting Content-Type: 'text/html', {expected}"),
+            ("html-with-charset", "Content-Type: text/html; charset=utf-8\r\n",
+             f"conflicting Content-Type: 'text/html; charset=utf-8', {expected}"),
+            ("octet-stream", "Content-Type: application/octet-stream\r\n",
+             f"conflicting Content-Type: 'application/octet-stream', {expected}"),
+            ("audio-wildcard", "Content-Type: audio/*\r\n",
+             f"conflicting Content-Type: 'audio/*', {expected}"),
+            ("empty", "Content-Type: \r\n", f"conflicting Content-Type: '', {expected}"),
+            ("duplicate-audio-first", "Content-Type: audio/mp4\r\ncontent-type: text/html\r\n",
+             "conflicting Content-Type: multiple headers ('audio/mp4' and 'text/html'), "
+             + expected),
+            ("duplicate-html-first", "Content-Type: text/html\r\nContent-Type: audio/mp4\r\n",
+             "conflicting Content-Type: multiple headers ('text/html' and 'audio/mp4'), "
+             + expected),
+            ("duplicate-agreeing", "Content-Type: audio/mp4\r\nContent-Type: audio/mp4\r\n",
+             "conflicting Content-Type: multiple headers ('audio/mp4' and 'audio/mp4'), "
+             + expected),
+        )
+        for name, type_lines, reason in cases:
+            with self.subTest(case=name):
+                range_headers = parsed(f"{type_lines}{good_range}\r\n")
+                probes = [(200, head, "HTTP 200"), (206, range_headers, "HTTP 206")]
+                stdout = StringIO()
+                with (patch.object(audit, "probe", side_effect=probes),
+                      redirect_stdout(stdout)):
+                    passed = audit.check_enclosure(
+                        {"url": AUDIO_URL, "type": "audio/mp4", "length": "1234"}
+                    )
+                output = stdout.getvalue()
+                self.assertIs(passed, reason is None, output)
+                self.assertIn(f"{'OK' if reason is None else 'FAIL'} {AUDIO_URL}", output)
+                self.assertIn("type: audio/mp4 -> audio/mp4 | length: 1234 -> 1234", output)
+                if reason is None:
+                    self.assertIn("range: HTTP 206 (bytes 0-0/1234)\n", output)
+                else:
+                    self.assertIn(f"range: HTTP 206 (bytes 0-0/1234; {reason})\n", output)
+
+    def test_range_content_type_note_follows_other_range_faults(self):
+        self.range_responses[AUDIO_URL] = (
+            206, {"Content-Type": "text/html", "Content-Range": "bytes 1-1/1234",
+                  "Content-Length": "2"},
+        )
+        status, output = self.run_audit(AUDIO_URL)
+        self.assertEqual(status, 1, output)
+        self.assertIn(
+            "range: HTTP 206 (mismatched Content-Range: bytes 1-1/1234, expected bytes 0-0/1234; "
+            "conflicting Content-Length: 2, expected 1; "
+            "conflicting Content-Type: 'text/html', expected audio/mp4)",
+            output,
+        )
+
+    def test_command_fails_on_html_range_response_and_checks_the_next_enclosure(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "feed.xml"
+            path.write_bytes(feed_xml(AUDIO_URL, OTHER_URL))
+            command = [sys.executable, audit.__file__, str(path)]
+            result = subprocess.run(stubbed_worker_command(command, "html-range"),
+                                    capture_output=True, text=True, timeout=30)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertEqual(result.stderr, "")
+        self.assertIn(f"FAIL {AUDIO_URL}\n", result.stdout)
+        self.assertIn("range: HTTP 206 (bytes 0-0/1234; "
+                      "conflicting Content-Type: 'text/html', expected audio/mp4)", result.stdout)
+        self.assertIn(f"OK {OTHER_URL}\n", result.stdout)
+        self.assertIn("2 enclosures checked, 1 failed.", result.stdout)
 
     def test_handles_overlong_decimal_strings_without_int_conversion_errors(self):
         zeros = "0" * 5000
