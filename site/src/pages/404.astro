@@ -1,0 +1,85 @@
+---
+import Layout from "../layouts/Layout.astro";
+import Rule from "../components/Rule.astro";
+
+// The host serves this file for every wrong address, at any depth, so links
+// start from the build base rather than from the current page.
+const base = (import.meta.env.BASE_URL || "/").replace(/\/$/, "") + "/";
+const links = [
+  { href: base, label: "Home" },
+  { href: base + "podcast/", label: "All episodes" },
+  { href: base + "topics/", label: "All topics" },
+];
+---
+
+<Layout
+  title="Page not found · J.T. Worldteacher"
+  description="This address does not lead to a page on the site. Go back to the home page, the full list of podcast episodes or the topics."
+  noindex
+>
+  <main class="page-in">
+    <section>
+      <div class="container nf">
+        <div class="eyebrow">Error 404</div>
+        <h1 class="nf__h1 font-display">Page not found.</h1>
+        <p class="nf__lede">
+          There is no page at this address. It may be mistyped, or the page may
+          have moved. These links lead back to the show.
+        </p>
+        <Rule wide />
+        <nav aria-label="Back to the site">
+          <ul class="nf__links" data-not-found-links>
+            {links.map((link) => (
+              <li>
+                <a href={link.href} class="link-u nf__link">{link.label} →</a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </div>
+    </section>
+  </main>
+</Layout>
+
+<style>
+  .nf {
+    padding-top: 64px;
+    padding-bottom: 96px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+  @media (min-width: 768px) {
+    .nf {
+      padding-top: 96px;
+    }
+  }
+  .nf__h1 {
+    font-weight: 300;
+    line-height: 0.98;
+    letter-spacing: -0.02em;
+    font-size: clamp(48px, 7vw, 88px);
+  }
+  .nf__lede {
+    max-width: 62ch;
+    font-size: 16.5px;
+    line-height: 1.65;
+    color: var(--ink-soft);
+  }
+  .nf__links {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px 40px;
+  }
+  .nf__link {
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 12px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--accent);
+    padding: 6px 0;
+  }
+</style>

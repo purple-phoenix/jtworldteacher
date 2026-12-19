@@ -123,7 +123,8 @@ jtworldteacher/
 ├── site/
 │   ├── astro.config.mjs          # site URL = jtworldteacher.com
 │   ├── scripts/
-│   │   ├── test-head.mjs            # page metadata and sitemap
+│   │   ├── test-head.mjs            # page metadata, sitemap and the 404 page
+│   │   ├── test-not-found.py        # local browser check: wrong addresses lead back (needs Playwright)
 │   │   ├── test-pubdate-tz.mjs      # publication dates across time zones
 │   │   ├── test-topic-timestamps.mjs # topic links and timestamps
 │   │   ├── test-episode-quotes.mjs   # episode quotes
@@ -137,6 +138,7 @@ jtworldteacher/
 │   │   ├── layouts/Layout.astro  # site-wide layout (<head>, SEO meta, nav + footer)
 │   │   └── pages/
 │   │       ├── index.astro       # home
+│   │       ├── 404.astro         # page for wrong addresses (noindex, not in the sitemap)
 │   │       ├── about.astro, writing.astro, consultations.astro
 │   │       ├── feed.xml.ts       # RSS feed (iTunes + podcast namespace)
 │   │       ├── podcast/

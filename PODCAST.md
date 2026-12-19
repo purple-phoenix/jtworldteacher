@@ -261,6 +261,16 @@ On `/podcast/`, the title is each row's one link for keyboards and screen reader
 python3 site/scripts/test-podcast-rows.py
 ```
 
+## Page for wrong addresses
+
+GitHub Pages answers any address with no file behind it with `404.html`, built from `site/src/pages/404.astro`. Its links (home, all episodes, all topics) start from the build base, because the same file is served at every depth, such as `/podcast/nope/extra/`. The layout's `noindex` prop marks it for search engines and drops its canonical address, and `sitemap.xml.ts` leaves it out. `npm run test:head` fails if the file is missing, loses a link, loses `noindex` or enters the sitemap.
+
+If you change that page, run its browser check after a build. It serves `404.html` for wrong addresses the way the host does, blocks every script and follows each link by keyboard at a phone and a desktop width. Like the checks above, it needs Python with Playwright and runs locally, from the repository root (add `--base /your/base/` for a build made with `--base`):
+
+```bash
+python3 site/scripts/test-not-found.py
+```
+
 ## File layout
 
 ```
@@ -277,6 +287,7 @@ site/
 │   │   └── Layout.astro
 │   └── pages/
 │       ├── index.astro                 # home
+│       ├── 404.astro                   # page for wrong addresses (noindex, not in the sitemap)
 │       ├── feed.xml.ts                 # RSS feed (the podcast feed)
 │       ├── podcast/
 │       │   ├── index.astro             # episode list
