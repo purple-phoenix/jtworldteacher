@@ -12,7 +12,8 @@
     "test:head": "node scripts/test-head.mjs",
     "test:topics": "node --test scripts/test-topic-timestamps.test.mjs && node scripts/test-topic-timestamps.mjs",
     "test:quotes": "node scripts/test-episode-quotes.mjs",
-    "test:a11y": "node scripts/test-a11y.mjs"
+    "test:a11y": "node scripts/test-a11y.mjs",
+    "test:nav-current": "node scripts/test-nav-current.mjs"
   },
   "dependencies": {
     "@astrojs/rss": "^4.0.18",
